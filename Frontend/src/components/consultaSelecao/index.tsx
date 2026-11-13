@@ -14,6 +14,7 @@ import { Botao, GrupoBotoes } from '../botao/style';
 import { ModalOverlay, ModalCard, AcoesBotoes } from '../modal/style';
 import { Toolbar, InputBusca, Alerta } from '../pagina/style';
 import { TabelaWrapper, Tabela, TrSelecionavel, RodapeTabela, Paginacao, PaginacaoInfo } from '../tabela/style';
+import { classeAlinhamento } from '../tabela/colunas';
 
 interface Props < T >
 {
@@ -92,7 +93,7 @@ export function ConsultaSelecao < T > (
                   <tr key={ headerGroup.id }>
                     {
                       headerGroup.headers.map ( ( header ) => (
-                        <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                        <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                           { flexRender ( header.column.columnDef.header, header.getContext() ) }
                           { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                         </th>
@@ -113,7 +114,7 @@ export function ConsultaSelecao < T > (
                   >
                     {
                       row.getVisibleCells().map ( ( cell ) => (
-                        <td key={ cell.id }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
+                        <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
                       ))
                     }
                   </TrSelecionavel>

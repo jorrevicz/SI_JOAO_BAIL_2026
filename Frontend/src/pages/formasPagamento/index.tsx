@@ -17,6 +17,7 @@ import {
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
 } from './style';
 import { FormaPagamentoForm } from './FormaPagamentoForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < FormaPagamento >();
 
@@ -56,11 +57,11 @@ export function FormasPagamentoPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'codFormaDePag', { header: 'Código' } ),
+    columnHelper.accessor ( 'codFormaDePag', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 'formaDePag', { header: 'Forma de Pagamento' } ),
     columnHelper.accessor (
       'prazoCompensacao',
-      { header: 'Prazo (dias)', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'Prazo (dias)', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'dtCriacao',
@@ -70,7 +71,7 @@ export function FormasPagamentoPage ()
           'dtEdicao',
           { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
     columnHelper.display ({
       id: 'acoes',
@@ -131,7 +132,7 @@ export function FormasPagamentoPage ()
             { table.getHeaderGroups().map ( ( headerGroup ) => (
               <tr key={ headerGroup.id }>
                 { headerGroup.headers.map ( ( header ) => (
-                  <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                  <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                     { flexRender ( header.column.columnDef.header, header.getContext() ) }
                     { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                   </th>
@@ -143,7 +144,7 @@ export function FormasPagamentoPage ()
             { table.getRowModel().rows.map ( ( row ) => (
               <tr key={ row.id }>
                 { row.getVisibleCells().map ( ( cell ) => (
-                  <td key={ cell.id }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
+                  <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
                 ))}
               </tr>
             ))}

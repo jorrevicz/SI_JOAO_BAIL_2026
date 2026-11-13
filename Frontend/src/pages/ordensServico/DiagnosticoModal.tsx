@@ -432,9 +432,9 @@ export default function DiagnosticoModal ( { os, onSalvo, onCancelar }: Props )
               <Tabela>
                 <thead>
                   <tr>
-                    <th>Código da Peça</th>
+                    <th className="numerico">Código da Peça</th>
                     <th>Peça</th>
-                    <th>Valor de Venda</th>
+                    <th className="numerico">Valor de Venda</th>
                     <th>Aprovado?</th>
                     <th>Ações</th>
                   </tr>
@@ -443,9 +443,9 @@ export default function DiagnosticoModal ( { os, onSalvo, onCancelar }: Props )
                   {
                     orcamentoPecas.map ( ( item ) => (
                       <tr key={ item._uid }>
-                        <td>{ item.codPeca }</td>
+                        <td className="numerico">{ item.codPeca }</td>
                         <td>{ item.nomePeca }</td>
-                        <td>{ item.vlrPv }</td>
+                        <td className="numerico">{ item.vlrPv }</td>
                         <td>{ item.aprovado ? 'Sim' : 'Não' }</td>
                         <td>
                           <GrupoBotoes>

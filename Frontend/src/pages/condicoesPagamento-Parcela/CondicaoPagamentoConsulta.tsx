@@ -30,6 +30,7 @@ import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
 import CondicaoPagamentoForm from './CondicaoPagamentoForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props
 {
@@ -99,7 +100,7 @@ export function CondicaoPagamentoConsulta ( { onSelecionar, onCancelar }: Props 
     }
 
     const columns = [
-        columnHelper.accessor ( 'codCondDePag', { header: 'Código' } ),
+        columnHelper.accessor ( 'codCondDePag', { meta: { numerico: true }, header: 'Código' } ),
         columnHelper.accessor ( 'descricao', { 
                     header: 'Descrição',
                     cell: ( info ) => (
@@ -111,15 +112,15 @@ export function CondicaoPagamentoConsulta ( { onSelecionar, onCancelar }: Props 
         ),
         columnHelper.accessor (
             'juroCondPag',
-            { header: 'Juros (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
+            { meta: { numerico: true }, header: 'Juros (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
         ),
         columnHelper.accessor (
             'multaCondPag',
-            { header: 'Multa (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
+            { meta: { numerico: true }, header: 'Multa (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
         ),
         columnHelper.accessor (
             'descontoCondPag',
-            { header: 'Desconto (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
+            { meta: { numerico: true }, header: 'Desconto (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
         ),
         columnHelper.accessor (
             'dtCriacao',
@@ -129,7 +130,7 @@ export function CondicaoPagamentoConsulta ( { onSelecionar, onCancelar }: Props 
             'dtEdicao',
             { header: 'Edição', cell: ( info ) => formatarData ( info.getValue() ) }
         ),
-        columnHelper.accessor ( 'codUser', { header: () => <>Código<br/>Usuário</>, cell: ( info ) => info.getValue() ?? '-' } ),
+        columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: () => <>Código<br/>Usuário</>, cell: ( info ) => info.getValue() ?? '-' } ),
         columnHelper.accessor ( 'isActive', { header: 'Status' } ),
         columnHelper.display ( {
             id: 'acoes',
@@ -194,7 +195,7 @@ export function CondicaoPagamentoConsulta ( { onSelecionar, onCancelar }: Props 
                                         headerGroup.headers.map ( ( header ) =>
                                         (
                                             <th
-                                                key={ header.id }
+                                                key={ header.id } className={ classeAlinhamento ( header.column ) }
                                                 onClick={ header.column.getToggleSortingHandler() }
                                             >
                                                 {
@@ -223,7 +224,7 @@ export function CondicaoPagamentoConsulta ( { onSelecionar, onCancelar }: Props 
                                 >
                                     {
                                         row.getVisibleCells().map ( ( cell ) => (
-                                            <td key={ cell.id }>
+                                            <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>
                                                 { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                                             </td>
                                         ))

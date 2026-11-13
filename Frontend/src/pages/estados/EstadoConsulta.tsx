@@ -28,6 +28,7 @@ import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks
 import { Paginacao, TrSelecionavel, PaginacaoInfo } from '../paises/style';
 import { formatarData } from '../../utils/formatters';
 import { EstadoForm } from './EstadoForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props
 {
@@ -97,8 +98,8 @@ export function EstadoConsulta ( { onSelecionar, onCancelar }: Props )
     }
 
     const columns = [
-        columnHelper.accessor ( 'codEstado', { header: 'Código' } ),
-        columnHelper.accessor ( 'codPais', { header: 'Código País' } ),
+        columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código' } ),
+        columnHelper.accessor ( 'codPais', { meta: { numerico: true }, header: 'Código País' } ),
         columnHelper.accessor ( 'estado', { header: 'Estado' } ),
         columnHelper.accessor ( 'uf', { header: 'UF' } ),
         columnHelper.accessor (
@@ -109,7 +110,7 @@ export function EstadoConsulta ( { onSelecionar, onCancelar }: Props )
             'dtEdicao',
             { header: 'Edição', cell: ( info ) => formatarData ( info.getValue() ) }
         ),
-        columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+        columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
         columnHelper.accessor ( 'isActive', { header: 'Status' } ),
         columnHelper.display ( {
             id: 'acoes',
@@ -180,7 +181,7 @@ export function EstadoConsulta ( { onSelecionar, onCancelar }: Props )
                                                 headerGroup.headers.map ( ( header ) =>
                                                 (
                                                     <th
-                                                        key={ header.id }
+                                                        key={ header.id } className={ classeAlinhamento ( header.column ) }
                                                         onClick={ header.column.getToggleSortingHandler() }
                                                     >
                                                         {
@@ -209,7 +210,7 @@ export function EstadoConsulta ( { onSelecionar, onCancelar }: Props )
                                         >
                                             {
                                                 row.getVisibleCells().map ( ( cell ) => (
-                                                    <td key={ cell.id }>
+                                                    <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>
                                                         { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                                                     </td>
                                                 ))

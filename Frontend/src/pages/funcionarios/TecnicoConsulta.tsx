@@ -29,6 +29,7 @@ import
 } from './style';
 import { TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 export const NomeCargoNormalizado = ( nome: string ) =>
     nome.normalize ( 'NFD' ).replace ( /[̀-ͯ]/g, '' ).trim().toLowerCase();
@@ -87,9 +88,9 @@ export function TecnicoConsulta ( { onSelecionar, onCancelar }: Props )
     };
 
     const columns = [
-        columnHelper.accessor ( 'codFuncionario', { header: 'Código' } ),
+        columnHelper.accessor ( 'codFuncionario', { meta: { numerico: true }, header: 'Código' } ),
         columnHelper.accessor ( 'funcionario', { header: 'Técnico' } ),
-        columnHelper.accessor ( 'funcFone', { header: 'Telefone' } ),
+        columnHelper.accessor ( 'funcFone', { meta: { numerico: true }, header: 'Telefone' } ),
     ];
 
     // eslint-disable-next-line react-hooks/incompatible-library
@@ -136,7 +137,7 @@ export function TecnicoConsulta ( { onSelecionar, onCancelar }: Props )
                                         {
                                             headerGroup.headers.map ( ( header ) => (
                                                 <th
-                                                    key={ header.id }
+                                                    key={ header.id } className={ classeAlinhamento ( header.column ) }
                                                     onClick={ header.column.getToggleSortingHandler() }
                                                 >
                                                     {
@@ -165,7 +166,7 @@ export function TecnicoConsulta ( { onSelecionar, onCancelar }: Props )
                                     >
                                         {
                                             row.getVisibleCells().map ( ( cell ) => (
-                                                <td key={ cell.id }>
+                                                <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>
                                                     { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                                                 </td>
                                             ))

@@ -18,6 +18,7 @@ import {
   TrSelecionavel,
 } from './style';
 import PaisForm from './PaisForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props
 {
@@ -87,12 +88,12 @@ export function PaisConsulta ( { onSelecionar, onCancelar }: Props )
   }
 
   const columns = [
-    columnHelper.accessor ( 'codPais', { header: 'Código' } ),
+    columnHelper.accessor ( 'codPais', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 'pais', { header: 'País' } ),
     columnHelper.accessor ( 'sigla', { header: 'Sigla' } ),
     columnHelper.accessor (
       'ddi',
-      { header: 'DDI', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'DDI', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'moeda',
@@ -106,7 +107,7 @@ export function PaisConsulta ( { onSelecionar, onCancelar }: Props )
       'dtEdicao',
       { header: 'Edição', cell: ( info ) => formatarData ( info.getValue() ) }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
     columnHelper.display (
     {
@@ -177,7 +178,7 @@ export function PaisConsulta ( { onSelecionar, onCancelar }: Props )
                       {
                         headerGroup.headers.map ( ( header ) => (
                           <th
-                            key={ header.id }
+                            key={ header.id } className={ classeAlinhamento ( header.column ) }
                             onClick={ header.column.getToggleSortingHandler() }
                           >
                             { flexRender ( header.column.columnDef.header, header.getContext() ) }
@@ -199,7 +200,7 @@ export function PaisConsulta ( { onSelecionar, onCancelar }: Props )
                     >
                       {
                         row.getVisibleCells().map ( ( cell ) => (
-                          <td key={ cell.id }>
+                          <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>
                             { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                           </td>
                         ))

@@ -163,7 +163,7 @@ export function ServicoOdSForm ( { onAdicionar }: Props )
         </FormCampo>
 
         <FormCampo label="Valor Unitário" colunas={ 3 } htmlFor="valorUnitario" erro={ erroValor }>
-          <input
+          <input className="numerico"
             id="valorUnitario"
             value={ valorUnitario }
             onChange={ ( evento ) =>

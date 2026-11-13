@@ -48,6 +48,17 @@ export const Tabela = styled.table`
     display: flex;
     gap: ${ ( { theme } ) => theme.espacamento.sm };
   }
+
+  /* Valores numéricos (códigos, quantidades, valores, percentuais) alinhados à direita. */
+  th.numerico,
+  td.numerico {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  td.numerico:last-child {
+    justify-content: flex-end;
+  }
 `;
 
 export const TrSelecionavel = styled.tr < { $selecionado?: boolean } >`

@@ -321,14 +321,14 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
         {/* Documento e emitente — vêm da compra de origem */}
         <FormSecao>
           <FormCampo label="Modelo" colunas={ 1 } erro={ erros.numero }>
-            <input disabled readOnly value={ chaveCompra.modelo } />
+            <input className="numerico" disabled readOnly value={ chaveCompra.modelo } />
           </FormCampo>
           <FormCampo label="Série" colunas={ 1 }>
-            <input disabled readOnly value={ chaveCompra.serie } />
+            <input className="numerico" disabled readOnly value={ chaveCompra.serie } />
           </FormCampo>
 
           <FormCampo label="Número" colunas={ 2 }>
-            <input disabled readOnly value={ chaveCompra.numero } />
+            <input className="numerico" disabled readOnly value={ chaveCompra.numero } />
           </FormCampo>
         </FormSecao>
 
@@ -377,7 +377,7 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
 
         <FormSecao>
           <FormCampo label="Cód. Fornecedor" colunas={ 1.5 }>
-            <input disabled readOnly value={ chaveCompra.codForn } />
+            <input className="numerico" disabled readOnly value={ chaveCompra.codForn } />
           </FormCampo>
           <FormCampo label="Emitente" colunas={ 6 }>
             <input disabled readOnly value={ origem?.fornecedor ?? nota?.fornecedor ?? '' } />
@@ -412,7 +412,7 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
               <>
                 <FormSecao>
                   <FormCampo label="Cód. Transportadora" colunas={ 1.5 }>
-                    <input disabled readOnly value={ origem?.codTransp ?? '' } />
+                    <input className="numerico" disabled readOnly value={ origem?.codTransp ?? '' } />
                   </FormCampo>
                   <FormCampo label="Razão social" colunas={ 5 }>
                     <input disabled readOnly value={ origem?.transportadora ?? '' } />
@@ -438,17 +438,17 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
               <tr>
                 <th>Produto</th>
                 <th>Und.</th>
-                <th>Qtd.</th>
-                <th>Valor unit. (R$)</th>
-                <th>Desconto (R$)</th>
-                <th>Valor (R$)</th>
-                <th>CFOP</th>
-                <th>CSOSN</th>
-                <th>Alíq. ICMS (%)</th>
-                <th>Base ICMS (R$)</th>
-                <th>ICMS (R$)</th>
-                <th>Alíq. IPI (%)</th>
-                <th>IPI (R$)</th>
+                <th className="numerico">Qtd.</th>
+                <th className="numerico">Valor unit. (R$)</th>
+                <th className="numerico">Desconto (R$)</th>
+                <th className="numerico">Valor (R$)</th>
+                <th className="numerico">CFOP</th>
+                <th className="numerico">CSOSN</th>
+                <th className="numerico">Alíq. ICMS (%)</th>
+                <th className="numerico">Base ICMS (R$)</th>
+                <th className="numerico">ICMS (R$)</th>
+                <th className="numerico">Alíq. IPI (%)</th>
+                <th className="numerico">IPI (R$)</th>
               </tr>
             </thead>
             <tbody>
@@ -461,11 +461,11 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
                     <tr key={ item.codProduto }>
                       <td><InfoBlock>{ item.produto }</InfoBlock></td>
                       <td>{ item.undProduto }</td>
-                      <td style={ { textAlign: 'right' } }>{ item.quantidade }</td>
-                      <td style={ { textAlign: 'right' } }>{ item.valorUnitario }</td>
-                      <td style={ { textAlign: 'right' } }>{ item.desconto }</td>
-                      <td style={ { textAlign: 'right' } }>{ 'valorProduto' in item ? item.valorProduto : '—' }</td>
-                      <td>
+                      <td className="numerico">{ item.quantidade }</td>
+                      <td className="numerico">{ item.valorUnitario }</td>
+                      <td className="numerico">{ item.desconto }</td>
+                      <td className="numerico">{ 'valorProduto' in item ? item.valorProduto : '—' }</td>
+                      <td className="numerico">
                         {
                           gerando
                             ? (
@@ -482,7 +482,7 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
                             : ( 'cfop' in item ? item.cfop : '' )
                         }
                       </td>
-                      <td>
+                      <td className="numerico">
                         {
                           gerando
                             ? (
@@ -497,7 +497,7 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
                             : ( 'csosn' in item ? item.csosn : '' )
                         }
                       </td>
-                      <td>
+                      <td className="numerico">
                         {
                           gerando
                             ? (
@@ -515,9 +515,9 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
                             : ( 'aliqIcms' in item ? item.aliqIcms : '' )
                         }
                       </td>
-                      <td style={ { textAlign: 'right' } }>{ 'baseIcms' in item ? item.baseIcms : '—' }</td>
-                      <td style={ { textAlign: 'right' } }>{ 'valorIcms' in item ? item.valorIcms : '—' }</td>
-                      <td>
+                      <td className="numerico">{ 'baseIcms' in item ? item.baseIcms : '—' }</td>
+                      <td className="numerico">{ 'valorIcms' in item ? item.valorIcms : '—' }</td>
+                      <td className="numerico">
                         {
                           gerando
                             ? (
@@ -535,7 +535,7 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
                             : ( 'aliqIpi' in item ? item.aliqIpi : '' )
                         }
                       </td>
-                      <td style={ { textAlign: 'right' } }>{ 'valorIpi' in item ? item.valorIpi : '—' }</td>
+                      <td className="numerico">{ 'valorIpi' in item ? item.valorIpi : '—' }</td>
                     </tr>
                   );
                 } )
@@ -554,31 +554,31 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
 
         <FormSecao>
           <FormCampo label="Base do ICMS (R$)" colunas={ 3 }>
-            <input disabled readOnly value={ calculo?.totalBaseIcms ?? '—' } />
+            <input className="numerico" disabled readOnly value={ calculo?.totalBaseIcms ?? '—' } />
           </FormCampo>
           <FormCampo label="ICMS (R$)" colunas={ 3 }>
-            <input disabled readOnly value={ calculo?.totalIcms ?? '—' } />
+            <input className="numerico" disabled readOnly value={ calculo?.totalIcms ?? '—' } />
           </FormCampo>
           <FormCampo label="IPI (R$)" colunas={ 3 }>
-            <input disabled readOnly value={ calculo?.totalIpi ?? '—' } />
+            <input className="numerico" disabled readOnly value={ calculo?.totalIpi ?? '—' } />
           </FormCampo>
           <FormCampo label="Total dos produtos (R$)" colunas={ 3 }>
-            <input disabled readOnly value={ calculo?.totalProdutos ?? '—' } />
+            <input className="numerico" disabled readOnly value={ calculo?.totalProdutos ?? '—' } />
           </FormCampo>
         </FormSecao>
 
         <FormSecao>
           <FormCampo label="Frete (R$)" colunas={ 3 }>
-            <input disabled readOnly value={ origem?.frete ?? nota?.frete ?? '' } />
+            <input className="numerico" disabled readOnly value={ origem?.frete ?? nota?.frete ?? '' } />
           </FormCampo>
           <FormCampo label="Seguro (R$)" colunas={ 3 }>
-            <input disabled readOnly value={ origem?.seguro ?? nota?.seguro ?? '' } />
+            <input className="numerico" disabled readOnly value={ origem?.seguro ?? nota?.seguro ?? '' } />
           </FormCampo>
           <FormCampo label="Outras despesas (R$)" colunas={ 3 }>
-            <input disabled readOnly value={ origem?.despesas ?? nota?.despesas ?? '' } />
+            <input className="numerico" disabled readOnly value={ origem?.despesas ?? nota?.despesas ?? '' } />
           </FormCampo>
           <FormCampo label="Total da nota (R$)" colunas={ 3 }>
-            <input disabled readOnly value={ calculo?.vlrTotalNota ?? '—' } style={ { fontWeight: 600 } } />
+            <input className="numerico" disabled readOnly value={ calculo?.vlrTotalNota ?? '—' } style={ { fontWeight: 600 } } />
           </FormCampo>
         </FormSecao>
 
@@ -599,10 +599,10 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
           <Tabela>
             <thead>
               <tr>
-                <th>Nº</th>
+                <th className="numerico">Nº</th>
                 <th>Vencimento</th>
                 <th>Forma de pagamento</th>
-                <th>Valor (R$)</th>
+                <th className="numerico">Valor (R$)</th>
               </tr>
             </thead>
             <tbody>
@@ -615,10 +615,10 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
                   )
                   : ( origem?.parcelas ?? [] ).map ( ( parcela ) => (
                     <tr key={ parcela.numParcela }>
-                      <td>{ parcela.numParcela }</td>
+                      <td className="numerico">{ parcela.numParcela }</td>
                       <td>{ formatarDataHora ( parcela.dtVencimento ) }</td>
                       <td>{ parcela.formaDePag }</td>
-                      <td style={ { textAlign: 'right' } }>{ parcela.valor }</td>
+                      <td className="numerico">{ parcela.valor }</td>
                     </tr>
                   ) )
               }

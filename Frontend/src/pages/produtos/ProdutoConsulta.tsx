@@ -30,6 +30,7 @@ import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData, formatarCusto } from '../../utils/formatters';
 import ProdutoForm from './ProdutoForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props
 {
@@ -99,7 +100,7 @@ export function ProdutoConsulta ( { onSelecionar, onCancelar }: Props )
     }
 
     const columns = [
-        columnHelper.accessor ( 'codProd', { header: 'Código' } ),
+        columnHelper.accessor ( 'codProd', { meta: { numerico: true }, header: 'Código' } ),
         columnHelper.accessor ( 'produto', { header: 'Produto',
             cell: ( info ) => (
                 <InfoBlock title={ info.getValue() }>
@@ -107,9 +108,9 @@ export function ProdutoConsulta ( { onSelecionar, onCancelar }: Props )
                 </InfoBlock>
             ), } ),
         columnHelper.accessor ( 'undProduto', { header: 'Unidade', cell: ( info ) => info.getValue() ?? '—' } ),
-        columnHelper.accessor ( 'estoque', { header: 'Estoque' } ),
-        columnHelper.accessor ( 'custoMedioProd', { header: 'Custo médio (R$)', cell: ( info ) => formatarCusto ( info.getValue() ) } ),
-        columnHelper.accessor ( 'precoVenda', { header: 'Preço de venda (R$)' } ),
+        columnHelper.accessor ( 'estoque', { meta: { numerico: true }, header: 'Estoque' } ),
+        columnHelper.accessor ( 'custoMedioProd', { meta: { numerico: true }, header: 'Custo médio (R$)', cell: ( info ) => formatarCusto ( info.getValue() ) } ),
+        columnHelper.accessor ( 'precoVenda', { meta: { numerico: true }, header: 'Preço de venda (R$)' } ),
         columnHelper.accessor (
             'dtCriacao',
             { header: 'Criação', cell: ( info ) => formatarData ( info.getValue() ) }
@@ -187,7 +188,7 @@ export function ProdutoConsulta ( { onSelecionar, onCancelar }: Props )
                                             {
                                                 headerGroup.headers.map ( ( header ) => (
                                                     <th
-                                                        key={ header.id }
+                                                        key={ header.id } className={ classeAlinhamento ( header.column ) }
                                                         onClick={ header.column.getToggleSortingHandler() }
                                                     >
                                                         {
@@ -216,7 +217,7 @@ export function ProdutoConsulta ( { onSelecionar, onCancelar }: Props )
                                         >
                                             {
                                                 row.getVisibleCells().map ( ( cell ) => (
-                                                    <td key={ cell.id }>
+                                                    <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>
                                                         { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                                                     </td>
                                                 ))

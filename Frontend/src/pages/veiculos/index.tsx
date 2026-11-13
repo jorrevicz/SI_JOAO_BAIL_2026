@@ -17,6 +17,7 @@ import {
 } from './style';
 import { VeiculoForm } from './VeiculoForm';
 import { InfoBlock } from '../../components/tabela/style';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < Veiculo >();
 
@@ -58,10 +59,10 @@ export default function VeiculosPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'codVeiculo', { header: 'Código' } ),
+    columnHelper.accessor ( 'codVeiculo', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 'placaVeiculo', { header: 'Placa' } ),
-    columnHelper.accessor ( 'codEstado', { header: 'Código Estado' } ),
-    columnHelper.accessor ( 'codAntt', { header: 'Código ANTT' } ),
+    columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código Estado' } ),
+    columnHelper.accessor ( 'codAntt', { meta: { numerico: true }, header: 'Código ANTT' } ),
     columnHelper.accessor (
       'modeloVeiculo',
       { header: 'Modelo', 
@@ -88,7 +89,7 @@ export default function VeiculosPage ()
           'dtEdicao',
           { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
     columnHelper.display ( {
       id:     'acoes',
@@ -149,7 +150,7 @@ export default function VeiculosPage ()
             { table.getHeaderGroups().map ( ( headerGroup ) => (
               <tr key={ headerGroup.id }>
                 { headerGroup.headers.map ( ( header ) => (
-                  <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                  <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                     { flexRender ( header.column.columnDef.header, header.getContext() ) }
                     { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                   </th>
@@ -166,7 +167,7 @@ export default function VeiculosPage ()
                   { 
                     row.getVisibleCells().map ( ( cell ) => (
                       <td 
-                        key={ cell.id }
+                        key={ cell.id } className={ classeAlinhamento ( cell.column ) }
                       >
                         { 
                           flexRender ( cell.column.columnDef.cell, cell.getContext() ) 

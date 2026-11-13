@@ -22,6 +22,7 @@ import DiagnosticoModal from './DiagnosticoModal';
 import ExecucaoModal from './ExecucaoModal';
 import ProcedimentoModal from './ProcedimentoModal';
 import { ClienteConsulta } from '../clientes/ClienteConsulta';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < OrdemServico >();
 
@@ -75,8 +76,8 @@ export default function OrdensServicoPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'numOdS', { header: 'Número' } ),
-    columnHelper.accessor ( 'codCliente', { header: 'Código Cliente' } ),
+    columnHelper.accessor ( 'numOdS', { meta: { numerico: true }, header: 'Número' } ),
+    columnHelper.accessor ( 'codCliente', { meta: { numerico: true }, header: 'Código Cliente' } ),
     columnHelper.accessor ( 'atendente', { header: 'Atendente', cell: ( info ) => <InfoBlock>{ info.getValue() }</InfoBlock> } ),
     columnHelper.accessor (
       'dtAtendimento',
@@ -86,7 +87,7 @@ export default function OrdensServicoPage ()
       'dtExecucao',
       { header: () => <>Data de<br/>Execução</>, cell: ( info ) => <InfoBlock>{ info.getValue() ? formatarData ( info.getValue()! ) : '-' }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codAparelho', { header: () => <>Código do<br/>Aparelho</> } ),
+    columnHelper.accessor ( 'codAparelho', { meta: { numerico: true }, header: () => <>Código do<br/>Aparelho</> } ),
     columnHelper.accessor (
       'acessorio',
       {
@@ -146,6 +147,7 @@ export default function OrdensServicoPage ()
     columnHelper.accessor (
       'codEquipamento',
       {
+        meta: { numerico: true },
         header: () => <>Código do<br/>Equipamento</>,
         cell:   ( info ) => info.getValue() ?? '-',
       }
@@ -185,7 +187,7 @@ export default function OrdensServicoPage ()
       { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.display ( {
       id:     'acoes',
       header: 'Ações',
@@ -286,7 +288,7 @@ export default function OrdensServicoPage ()
                 <tr key={ headerGroup.id }>
                   {
                     headerGroup.headers.map ( ( header ) => (
-                      <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                      <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                         { flexRender ( header.column.columnDef.header, header.getContext() ) }
                         { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                       </th>
@@ -300,7 +302,7 @@ export default function OrdensServicoPage ()
             { table.getRowModel().rows.map ( ( row ) => (
               <tr key={ row.id }>
                 { row.getVisibleCells().map ( ( cell ) => (
-                  <td key={ cell.id }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
+                  <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
                 ))}
               </tr>
             ))}

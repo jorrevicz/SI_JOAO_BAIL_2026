@@ -19,6 +19,7 @@ import {
 // import BotaoConsultar from '../../components/botaoConsultar';
 import CondicaoPagamentoForm from './CondicaoPagamentoForm';
 import { InfoBlock } from '../../components/tabela/style';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 // import { TrSelecionavel } from '../paises/style';
 
 const columnHelper = createColumnHelper < CondicaoPagamento >();
@@ -85,7 +86,7 @@ export default function CondicoesPagamentoPage ()
   // }
 
   const columns = [
-    columnHelper.accessor ( 'codCondDePag', { header: 'Código' } ),
+    columnHelper.accessor ( 'codCondDePag', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor (
       'descricao',
       { 
@@ -99,15 +100,15 @@ export default function CondicoesPagamentoPage ()
     ),
     columnHelper.accessor (
       'juroCondPag',
-      { header: 'Juros (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
+      { meta: { numerico: true }, header: 'Juros (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
     ),
     columnHelper.accessor (
       'multaCondPag',
-      { header: 'Multa (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
+      { meta: { numerico: true }, header: 'Multa (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
     ),
     columnHelper.accessor (
       'descontoCondPag',
-      { header: 'Desconto (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
+      { meta: { numerico: true }, header: 'Desconto (%)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) + '%' : '—' }
     ),
     columnHelper.accessor (
       'dtCriacao',
@@ -117,7 +118,7 @@ export default function CondicoesPagamentoPage ()
           'dtEdicao',
           { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
     columnHelper.display ({
       id: 'acoes',
@@ -183,7 +184,7 @@ export default function CondicoesPagamentoPage ()
             { table.getHeaderGroups().map ( ( headerGroup ) => (
               <tr key={ headerGroup.id }>
                 { headerGroup.headers.map ( ( header ) => (
-                  <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                  <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                     { flexRender ( header.column.columnDef.header, header.getContext() ) }
                     { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                   </th>
@@ -200,7 +201,7 @@ export default function CondicoesPagamentoPage ()
                   {
                     row.getVisibleCells().map ( ( cell ) => (
                       <td 
-                        key={ cell.id }
+                        key={ cell.id } className={ classeAlinhamento ( cell.column ) }
                       >
                         { 
                           flexRender ( cell.column.columnDef.cell, cell.getContext() ) 

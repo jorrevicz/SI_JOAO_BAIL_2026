@@ -91,7 +91,7 @@ export default function PaisForm ( { inicial, onSalvo, onCancelar }: Props )
         </FormCampo>
 
         <FormCampo label="DDI" obrigatorio colunas={ 1 } htmlFor="ddi" erro={ errosCampo.ddi }>
-          <input
+          <input className="numerico"
             id="ddi"
             type='string'
             value={ form.ddi }

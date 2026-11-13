@@ -30,6 +30,7 @@ import { TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { CaixaSelecao } from '../../components/caixaSelecao';
 import ProcedimentoForm from './ProcedimentoForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props
 {
@@ -88,7 +89,7 @@ export function ProcedimentoConsulta ( { onSelecionarVarios, onCancelar }: Props
                 </span>
             ),
         } ),
-        columnHelper.accessor ( 'codProcedimento', { header: 'Código' } ),
+        columnHelper.accessor ( 'codProcedimento', { meta: { numerico: true }, header: 'Código' } ),
         columnHelper.accessor ( 'procedimento', { header: 'Procedimento' } ),
         columnHelper.accessor ( 'isActive', { header: 'Status' } ),
         columnHelper.display ( {
@@ -171,7 +172,7 @@ export function ProcedimentoConsulta ( { onSelecionarVarios, onCancelar }: Props
                                             {
                                                 headerGroup.headers.map ( ( header ) => (
                                                     <th
-                                                        key={ header.id }
+                                                        key={ header.id } className={ classeAlinhamento ( header.column ) }
                                                         onClick={ header.column.getToggleSortingHandler() }
                                                     >
                                                         {
@@ -200,7 +201,7 @@ export function ProcedimentoConsulta ( { onSelecionarVarios, onCancelar }: Props
                                         >
                                             {
                                                 row.getVisibleCells().map ( ( cell ) => (
-                                                    <td key={ cell.id }>
+                                                    <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>
                                                         { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                                                     </td>
                                                 ))

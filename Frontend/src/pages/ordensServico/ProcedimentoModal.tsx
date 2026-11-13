@@ -185,7 +185,7 @@ export default function ProcedimentoModal ( { os, onSalvo, onCancelar }: Props )
                 <Tabela>
                   <thead>
                     <tr>
-                      <th>Ordem</th>
+                      <th className="numerico">Ordem</th>
                       <th>Procedimento</th>
                     </tr>
                   </thead>
@@ -197,7 +197,7 @@ export default function ProcedimentoModal ( { os, onSalvo, onCancelar }: Props )
                           onClick={ () => setSelecionadoUid ( ( atual ) => ( atual === item._uid ? null : item._uid ) ) }
                           $selecionado={ selecionadoUid === item._uid }
                         >
-                          <td>{ indice + 1 }</td>
+                          <td className="numerico">{ indice + 1 }</td>
                           <td>{ item.nomeProcedimento }</td>
                         </TrSelecionavel>
                       ))

@@ -30,6 +30,7 @@ import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
 import FornecedorForm from './FornecedorForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props
 {
@@ -99,7 +100,7 @@ export function FornecedorConsulta ( { onSelecionar, onCancelar }: Props )
     }
 
     const columns = [
-        columnHelper.accessor ( 'codForn', { header: 'Código' } ),
+        columnHelper.accessor ( 'codForn', { meta: { numerico: true }, header: 'Código' } ),
         columnHelper.accessor ( 'fornecedor', { header: 'Fornecedor',
             cell: ( info ) => (
                 <InfoBlock>
@@ -112,7 +113,7 @@ export function FornecedorConsulta ( { onSelecionar, onCancelar }: Props )
         ),
         columnHelper.accessor (
             'cpfCnpjForn',
-            { header: 'CPF / CNPJ', cell: ( info ) => info.getValue() ?? '—' }
+            { meta: { numerico: true }, header: 'CPF / CNPJ', cell: ( info ) => info.getValue() ?? '—' }
         ),
         columnHelper.accessor (
             'dtCriacao',
@@ -191,7 +192,7 @@ export function FornecedorConsulta ( { onSelecionar, onCancelar }: Props )
                                             {
                                                 headerGroup.headers.map ( ( header ) => (
                                                     <th
-                                                        key={ header.id }
+                                                        key={ header.id } className={ classeAlinhamento ( header.column ) }
                                                         onClick={ header.column.getToggleSortingHandler() }
                                                     >
                                                         {
@@ -220,7 +221,7 @@ export function FornecedorConsulta ( { onSelecionar, onCancelar }: Props )
                                         >
                                             {
                                                 row.getVisibleCells().map ( ( cell ) => (
-                                                    <td key={ cell.id }>
+                                                    <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>
                                                         { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                                                     </td>
                                                 ))

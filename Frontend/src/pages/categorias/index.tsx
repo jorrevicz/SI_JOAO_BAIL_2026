@@ -18,6 +18,7 @@ import {
 } from './style';
 // import BotaoConsultar from '../../components/botaoConsultar';
 import CategoriaForm from './CategoriaForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < Categoria >();
 
@@ -82,7 +83,7 @@ export default function CategoriasPage ()
   // };
 
   const columns = [
-    columnHelper.accessor ( 'codCategoria', { header: 'Código' } ),
+    columnHelper.accessor ( 'codCategoria', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 'categoria', { header: 'Categoria' } ),
     columnHelper.accessor (
       'dtCriacao',
@@ -92,7 +93,7 @@ export default function CategoriasPage ()
       'dtEdicao',
       { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
     columnHelper.display ( {
       id:     'acoes',
@@ -158,7 +159,7 @@ export default function CategoriasPage ()
                   { 
                     headerGroup.headers.map ( ( header ) => (
                       <th 
-                        key={ header.id } 
+                        key={ header.id } className={ classeAlinhamento ( header.column ) } 
                         onClick={ header.column.getToggleSortingHandler() }
                       >
                         { flexRender ( header.column.columnDef.header, header.getContext() ) }
@@ -178,7 +179,7 @@ export default function CategoriasPage ()
                 { 
                   row.getVisibleCells().map ( ( cell ) => (
                     <td 
-                      key={ cell.id }
+                      key={ cell.id } className={ classeAlinhamento ( cell.column ) }
                     >
                       { 
                         flexRender ( cell.column.columnDef.cell, cell.getContext() ) 

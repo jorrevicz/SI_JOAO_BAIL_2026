@@ -222,7 +222,7 @@ export default function TransportadoraForm ( { inicial, onSalvo, onCancelar }: P
 
               <FormSecao>
                 <FormCampo label="RG" colunas={ 2.7 } htmlFor="rg" erro={ errosCampo.rg }>
-                  <input
+                  <input className="numerico"
                     id="rg"
                     value={ form.rg ?? '' }
                     onChange={ ( evento ) => setForm ( { ...form, rg: evento.target.value.toUpperCase() || undefined } ) }
@@ -293,7 +293,7 @@ export default function TransportadoraForm ( { inicial, onSalvo, onCancelar }: P
                 </FormCampo>
 
                 <FormCampo label="Inscrição estadual" colunas={ 5 } htmlFor="inscEstTransp" erro={ errosCampo.inscEstTransp }>
-                  <input
+                  <input className="numerico"
                     id="inscEstTransp"
                     type='text'
                     value={ form.inscEstTransp }

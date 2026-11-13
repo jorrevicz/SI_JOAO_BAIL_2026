@@ -29,6 +29,7 @@ import { Paginacao, TrSelecionavel, PaginacaoInfo } from "../paises/style";
 import { formatarData } from '../../utils/formatters';
 import { VeiculoForm } from "./VeiculoForm";
 import { InfoBlock } from "../../components/tabela/style";
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props
 {
@@ -96,9 +97,9 @@ export function VeiculoConsulta ( { onSelecionar, onCancelar }: Props )
     }
 
     const columns = [
-        columnHelper.accessor ( 'codVeiculo', { header: 'Código' } ),
-        columnHelper.accessor ( 'codEstado', { header: 'Código Estado' }),
-        columnHelper.accessor ( 'codAntt', { header: 'Código ANTT' } ),
+        columnHelper.accessor ( 'codVeiculo', { meta: { numerico: true }, header: 'Código' } ),
+        columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código Estado' }),
+        columnHelper.accessor ( 'codAntt', { meta: { numerico: true }, header: 'Código ANTT' } ),
         columnHelper.accessor ( 'placaVeiculo', { header: 'Placa' } ),
         columnHelper.accessor (
           'modeloVeiculo',
@@ -128,7 +129,7 @@ export function VeiculoConsulta ( { onSelecionar, onCancelar }: Props )
               'dtEdicao',
               { header: 'Edição', cell: ( info ) => formatarData ( info.getValue() ) }
         ),
-        columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+        columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
         columnHelper.accessor ( 'isActive', { header: 'Status' } ),
         columnHelper.display ({
           id:     'acoes',
@@ -199,7 +200,7 @@ export function VeiculoConsulta ( { onSelecionar, onCancelar }: Props )
                                                 headerGroup.headers.map ( ( header ) => 
                                                 (
                                                     <th
-                                                        key={ header.id }
+                                                        key={ header.id } className={ classeAlinhamento ( header.column ) }
                                                         onClick={ header.column.getToggleSortingHandler() }
                                                     >
                                                         {
@@ -229,7 +230,7 @@ export function VeiculoConsulta ( { onSelecionar, onCancelar }: Props )
                                             {
                                                 row.getVisibleCells().map ( ( cell ) => (
                                                     <td
-                                                        key={ cell.id }
+                                                        key={ cell.id } className={ classeAlinhamento ( cell.column ) }
                                                     >
                                                         { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                                                     </td>

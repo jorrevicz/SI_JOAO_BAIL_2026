@@ -18,6 +18,7 @@ import {
 } from './style';
 import ProdutoForm from './ProdutoForm';
 import { InfoBlock } from '../../components/tabela/style';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < Produto >();
 
@@ -78,7 +79,7 @@ export default function ProdutosPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'codProd', { header: 'Código' } ), 
+    columnHelper.accessor ( 'codProd', { meta: { numerico: true }, header: 'Código' } ), 
     columnHelper.accessor ( 'produto', {
         header: 'Produto',
         cell: ( info ) => (
@@ -94,7 +95,7 @@ export default function ProdutosPage ()
     ),
     columnHelper.accessor (
       'estoque',
-      { header: 'Estoque', cell: ( info ) => ( info.getValue() ) }
+      { meta: { numerico: true }, header: 'Estoque', cell: ( info ) => ( info.getValue() ) }
     ),
     columnHelper.accessor (
       ( row ) => ( categoriasPorProduto [ row.codProd ] ?? [] ).join ( ', ' ),
@@ -110,23 +111,23 @@ export default function ProdutosPage ()
     ),
     columnHelper.accessor (
       'pesoBruto',
-      { header: 'Peso bruto (kg)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 3 ) : '—' }
+      { meta: { numerico: true }, header: 'Peso bruto (kg)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 3 ) : '—' }
     ),
     columnHelper.accessor (
       'pesoLiq',
-      { header: 'Peso líquido (kg)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 3 ) : '—' }
+      { meta: { numerico: true }, header: 'Peso líquido (kg)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 3 ) : '—' }
     ),
     columnHelper.accessor (
       'custoProd',
-      { header: 'Custo (R$)', cell: ( info ) => formatarCusto ( info.getValue() ) }
+      { meta: { numerico: true }, header: 'Custo (R$)', cell: ( info ) => formatarCusto ( info.getValue() ) }
     ),
     columnHelper.accessor (
       'custoMedioProd',
-      { header: 'Custo médio (R$)', cell: ( info ) => formatarCusto ( info.getValue() ) }
+      { meta: { numerico: true }, header: 'Custo médio (R$)', cell: ( info ) => formatarCusto ( info.getValue() ) }
     ),
     columnHelper.accessor (
       'precoVenda',
-      { header: 'Preço de venda (R$)', cell: ( info ) => parseFloat ( info.getValue() ).toFixed ( 2 ) }
+      { meta: { numerico: true }, header: 'Preço de venda (R$)', cell: ( info ) => parseFloat ( info.getValue() ).toFixed ( 2 ) }
     ),
     columnHelper.accessor (
       'dtCriacao',
@@ -138,7 +139,7 @@ export default function ProdutosPage ()
     ),
     columnHelper.accessor ( 
       'codUser', 
-      { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } 
+      { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } 
     ),
     columnHelper.accessor ( 
       'isActive', 
@@ -211,7 +212,7 @@ export default function ProdutosPage ()
                   { 
                     headerGroup.headers.map ( ( header ) => (
                       <th 
-                        key={ header.id } 
+                        key={ header.id } className={ classeAlinhamento ( header.column ) } 
                         onClick={ header.column.getToggleSortingHandler() }
                       >
                         { flexRender ( header.column.columnDef.header, header.getContext() ) }
@@ -231,7 +232,7 @@ export default function ProdutosPage ()
                 { 
                   row.getVisibleCells().map ( ( cell ) => (
                     <td 
-                      key={ cell.id }
+                      key={ cell.id } className={ classeAlinhamento ( cell.column ) }
                     >
                       { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                     </td>

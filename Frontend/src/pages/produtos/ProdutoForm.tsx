@@ -282,7 +282,7 @@ export default function ProdutoForm ( { inicial, codCategoriaFixa, onSalvo, onCa
               <Tabela>
                 <thead>
                   <tr>
-                    <th style={ { width: '1%', whiteSpace: 'nowrap' } }>Código</th>
+                    <th className="numerico" style={ { width: '1%', whiteSpace: 'nowrap' } }>Código</th>
                     <th>Categoria</th>
                     <th style={ { width: '1%', whiteSpace: 'nowrap' } }>Ações</th>
                   </tr>
@@ -291,7 +291,7 @@ export default function ProdutoForm ( { inicial, codCategoriaFixa, onSalvo, onCa
                   {
                     categorias.map ( ( categoria ) => (
                       <tr key={ categoria._uid }>
-                        <td style={ { width: '1%', whiteSpace: 'nowrap' } }>{ categoria.codCategoria }</td>
+                        <td className="numerico" style={ { width: '1%', whiteSpace: 'nowrap' } }>{ categoria.codCategoria }</td>
                         <td style={ { textAlign: 'left' } }>{ categoria.nomeCategoria }</td>
                         <td style={ { width: '1%', whiteSpace: 'nowrap' } }>
                           <GrupoBotoes>

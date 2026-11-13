@@ -53,7 +53,7 @@ export function ParcelaCompraEdicaoModal ( { parcela, onSalvar, onFechar }: Prop
     <FormModal titulo={ `Editar parcela ${ parcela.numParcela }` } onFechar={ onFechar } onSubmit={ ( evento ) => { void submit ( evento ); } }>
       <FormSecao>
         <FormCampo label="Nº da parcela" colunas={ 1.5 } htmlFor="editarParcelaNumero">
-          <input id="editarParcelaNumero" value={ parcela.numParcela } disabled readOnly />
+          <input className="numerico" id="editarParcelaNumero" value={ parcela.numParcela } disabled readOnly />
         </FormCampo>
 
         <CampoConsulta

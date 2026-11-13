@@ -17,6 +17,7 @@ import {
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
 } from './style';
 import { CidadeForm } from './CidadeForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < Cidade >();
 
@@ -56,12 +57,12 @@ export function CidadesPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'codCidade', { header: 'Código' } ),
-    columnHelper.accessor ( 'codEstado', { header: 'Código Estado' } ),
+    columnHelper.accessor ( 'codCidade', { meta: { numerico: true }, header: 'Código' } ),
+    columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código Estado' } ),
     columnHelper.accessor ( 'cidade', { header: 'Cidade' } ),
     columnHelper.accessor (
       'ddd',
-      { header: 'DDD', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'DDD', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'dtCriacao',
@@ -71,7 +72,7 @@ export function CidadesPage ()
       'dtEdicao',
       { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
     columnHelper.display ( {
       id: 'acoes',
@@ -134,7 +135,7 @@ export function CidadesPage ()
                   { 
                     headerGroup.headers.map ( ( header ) => (
                       <th 
-                        key={ header.id } 
+                        key={ header.id } className={ classeAlinhamento ( header.column ) } 
                         onClick={ header.column.getToggleSortingHandler() }
                       >
                         { flexRender ( header.column.columnDef.header, header.getContext() ) }
@@ -150,7 +151,7 @@ export function CidadesPage ()
             { table.getRowModel().rows.map ( ( row ) => (
               <tr key={ row.id }>
                 { row.getVisibleCells().map ( ( cell ) => (
-                  <td key={ cell.id }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
+                  <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
                 ))}
               </tr>
             ))}

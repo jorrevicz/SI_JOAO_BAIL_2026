@@ -17,6 +17,7 @@ import {
 } from './style';
 import FornecedorForm from './FornecedorForm';
 import { InfoBlock } from '../../components/tabela/style';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < Fornecedor >();
 
@@ -60,7 +61,7 @@ export default function FornecedoresPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'codForn', { header: 'Código' } ),
+    columnHelper.accessor ( 'codForn', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 'fornecedor', { header: 'Fornecedor',
       cell: ( info ) => (
         <InfoBlock>
@@ -86,7 +87,7 @@ export default function FornecedoresPage ()
     ),
     columnHelper.accessor (
       'rg',
-      { header: 'RG', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'RG', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'dtNascimento',
@@ -107,7 +108,7 @@ export default function FornecedoresPage ()
     ),
     columnHelper.accessor (
       'foneFixo',
-      { header: 'Telefone fixo', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'Telefone fixo', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'email',
@@ -115,32 +116,32 @@ export default function FornecedoresPage ()
     ),
     columnHelper.accessor (
       'codCidade',
-      { header: 'Código Cidade' }
+      { meta: { numerico: true }, header: 'Código Cidade' }
     ),
-    columnHelper.accessor ( 'codCondDePag', { header: () => <>Código<br/>Condição de Pagamento</> } ),
+    columnHelper.accessor ( 'codCondDePag', { meta: { numerico: true }, header: () => <>Código<br/>Condição de Pagamento</> } ),
     columnHelper.accessor ( 'enderecoForn', { header: 'Endereço',
       cell: ( info ) => (
         <InfoBlock>
           { info.getValue() }
         </InfoBlock>
       ), } ),
-    columnHelper.accessor ( 'numeroForn', { header: 'Número', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'numeroForn', { meta: { numerico: true }, header: 'Número', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'bairroForn', { header: 'Bairro', 
       cell: ( info ) => (
         <InfoBlock>
           { info.getValue() }
         </InfoBlock>
       ), } ),
-    columnHelper.accessor ( 'cepForn', { header: 'CEP', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'cepForn', { meta: { numerico: true }, header: 'CEP', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor (
         'foneForn',
-        { header: 'Telefone', cell: ( info ) => info.getValue() ?? '—' }
+        { meta: { numerico: true }, header: 'Telefone', cell: ( info ) => info.getValue() ?? '—' }
       ),
     columnHelper.accessor (
       'cpfCnpjForn',
-      { header: 'CPF / CNPJ', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'CPF / CNPJ', cell: ( info ) => info.getValue() ?? '—' }
     ),
-    columnHelper.accessor ( 'inscEstSubTrib', { header: 'Inscrição estadual tributária', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'inscEstSubTrib', { meta: { numerico: true }, header: 'Inscrição estadual tributária', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor (
       'dtCriacao',
       { header: 'Criação', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
@@ -149,7 +150,7 @@ export default function FornecedoresPage ()
           'dtEdicao',
           { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
     columnHelper.display ( {
       id:     'acoes',
@@ -215,7 +216,7 @@ export default function FornecedoresPage ()
             { table.getHeaderGroups().map ( ( headerGroup ) => (
               <tr key={ headerGroup.id }>
                 { headerGroup.headers.map ( ( header ) => (
-                  <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                  <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                     { flexRender ( header.column.columnDef.header, header.getContext() ) }
                     { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                   </th>
@@ -229,7 +230,7 @@ export default function FornecedoresPage ()
                 key={ row.id }
               >
                 { row.getVisibleCells().map ( ( cell ) => (
-                  <td key={ cell.id }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
+                  <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
                 ))}
               </tr>
             ))}

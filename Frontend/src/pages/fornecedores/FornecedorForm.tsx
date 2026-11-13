@@ -214,7 +214,7 @@ export default function FornecedorForm ( { inicial, onSalvo, onCancelar }: Props
 
               <FormSecao>
                 <FormCampo label="RG" colunas={ 2.7 } htmlFor="rg" erro={ errosCampo.rg }>
-                  <input
+                  <input className="numerico"
                     id="rg"
                     value={ form.rg ?? '' }
                     onChange={ ( evento ) => setForm ( { ...form, rg: evento.target.value.toUpperCase() || undefined } ) }
@@ -284,7 +284,7 @@ export default function FornecedorForm ( { inicial, onSalvo, onCancelar }: Props
                 </FormCampo>
 
                 <FormCampo label="Inscrição estadual / Sub. trib." colunas={ 5 } htmlFor="inscEstSubTrib" erro={ errosCampo.inscEstSubTrib }>
-                  <input
+                  <input className="numerico"
                     id="inscEstSubTrib"
                     type='text'
                     value={ form.inscEstSubTrib }

@@ -25,6 +25,7 @@ import CompraForm, { type ModoCompra } from './CompraForm';
 import { notasFiscaisService } from '../../services/notasFiscais';
 import NotaFiscalForm, { type ModoNotaFiscal } from '../notasFiscais/NotaFiscalForm';
 import type { NotaFiscalDetalhe } from '../../services/notasFiscais';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < Compra >();
 
@@ -116,10 +117,10 @@ export default function ComprasPage ()
   };
 
   const columns = [ 
-    columnHelper.accessor ( 'modelo', { header: 'Modelo' } ),
-    columnHelper.accessor ( 'serie', { header: 'Série' } ),
-    columnHelper.accessor ( 'numero', { header: 'Número' } ), 
-    columnHelper.accessor ( 'codForn', { header: 'Cód. Fornecedor' } ),
+    columnHelper.accessor ( 'modelo', { meta: { numerico: true }, header: 'Modelo' } ),
+    columnHelper.accessor ( 'serie', { meta: { numerico: true }, header: 'Série' } ),
+    columnHelper.accessor ( 'numero', { meta: { numerico: true }, header: 'Número' } ), 
+    columnHelper.accessor ( 'codForn', { meta: { numerico: true }, header: 'Cód. Fornecedor' } ),
     columnHelper.accessor ( 'fornecedor', { header: 'Fornecedor', cell: ( info ) => <InfoBlock title={ info.getValue() }>{ info.getValue() }</InfoBlock> } ),
     columnHelper.accessor (
       'dtEmissao',
@@ -133,12 +134,12 @@ export default function ComprasPage ()
       'dtEntrada',
       { header: 'Entrada', cell: ( info ) => <InfoBlock>{ formatarDataHora ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codTransp', { header: 'Cód. Transportadora', cell: ( info ) => info.getValue() ?? '—' } ),
-    columnHelper.accessor ( 'codCondDePag', { header: 'Cód. Cond. Pagamento' } ),
-    columnHelper.accessor ( 'frete', { header: 'Frete (R$)' } ),
-    columnHelper.accessor ( 'seguro', { header: 'Seguro (R$)' } ),
-    columnHelper.accessor ( 'despesas', { header: 'Despesas (R$)' } ),
-    columnHelper.accessor ( 'vlrTotal', { header: 'Total (R$)' } ),
+    columnHelper.accessor ( 'codTransp', { meta: { numerico: true }, header: 'Cód. Transportadora', cell: ( info ) => info.getValue() ?? '—' } ),
+    columnHelper.accessor ( 'codCondDePag', { meta: { numerico: true }, header: 'Cód. Cond. Pagamento' } ),
+    columnHelper.accessor ( 'frete', { meta: { numerico: true }, header: 'Frete (R$)' } ),
+    columnHelper.accessor ( 'seguro', { meta: { numerico: true }, header: 'Seguro (R$)' } ),
+    columnHelper.accessor ( 'despesas', { meta: { numerico: true }, header: 'Despesas (R$)' } ),
+    columnHelper.accessor ( 'vlrTotal', { meta: { numerico: true }, header: 'Total (R$)' } ),
     columnHelper.accessor ( 'situacaoNotaFiscal', { header: 'NF-e', cell: ( info ) => info.getValue() ?? '—' } ),
     columnHelper.accessor ( ( compra ) => DescricaoSituacao ( compra ), { header: 'Situação', id: 'situacao', cell: ( info ) => <InfoBlock>{ info.getValue() }</InfoBlock> } ),
     columnHelper.accessor (
@@ -153,7 +154,7 @@ export default function ComprasPage ()
       'dtEdicao',
       { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarDataHora ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Cód. Usuário', cell: ( info ) => info.getValue() ?? '—' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Cód. Usuário', cell: ( info ) => info.getValue() ?? '—' } ),
     columnHelper.accessor ( 'isActive', { header: 'Ativo', cell: ( info ) => ( info.getValue() ? 'Sim' : 'Não' ) } ),
     columnHelper.display ( {
       id:     'acoes',
@@ -230,7 +231,7 @@ export default function ComprasPage ()
             { table.getHeaderGroups().map ( ( headerGroup ) => (
               <tr key={ headerGroup.id }>
                 { headerGroup.headers.map ( ( header ) => (
-                  <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                  <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                     { flexRender ( header.column.columnDef.header, header.getContext() ) }
                     { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                   </th>
@@ -242,7 +243,7 @@ export default function ComprasPage ()
             { table.getRowModel().rows.map ( ( row ) => (
               <tr key={ `${ row.original.numero }-${ row.original.modelo }-${ row.original.serie }-${ row.original.codForn }` }>
                 { row.getVisibleCells().map ( ( cell ) => (
-                  <td key={ cell.id }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
+                  <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
                 ))}
               </tr>
             ))}

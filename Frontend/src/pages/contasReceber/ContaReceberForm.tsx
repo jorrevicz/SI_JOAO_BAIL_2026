@@ -342,7 +342,7 @@ export default function ContaReceberForm ( { modo, inicial, onSalvo, onCancelar 
       >
         <FormSecao>
           <FormCampo label="Modelo" obrigatorio colunas={ 1 } htmlFor="modelo" erro={ errosCampo.modelo }>
-            <input
+            <input className="numerico"
               id="modelo"
               value={ form.modelo }
               onChange={ ( evento ) =>
@@ -359,7 +359,7 @@ export default function ContaReceberForm ( { modo, inicial, onSalvo, onCancelar 
           </FormCampo>
 
           <FormCampo label="Série" obrigatorio colunas={ 1 } htmlFor="serie" erro={ errosCampo.serie }>
-            <input
+            <input className="numerico"
               id="serie"
               value={ form.serie }
               onChange={ ( evento ) =>
@@ -376,7 +376,7 @@ export default function ContaReceberForm ( { modo, inicial, onSalvo, onCancelar 
           </FormCampo>
 
           <FormCampo label="Número" obrigatorio colunas={ 2 } htmlFor="numero" erro={ errosCampo.numero }>
-            <input
+            <input className="numerico"
               id="numero"
               value={ form.numero }
               onChange={ ( evento ) =>

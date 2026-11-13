@@ -288,7 +288,7 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
       >
         <FormSecao>
           <FormCampo label="Modelo" obrigatorio colunas={ 1 } htmlFor="modelo" erro={ errosCampo.modelo }>
-            <input
+            <input className="numerico"
               id="modelo"
               value={ form.modelo }
               onChange={ ( evento ) =>
@@ -305,7 +305,7 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
           </FormCampo>
 
           <FormCampo label="Série" obrigatorio colunas={ 1 } htmlFor="serie" erro={ errosCampo.serie }>
-            <input
+            <input className="numerico"
               id="serie"
               value={ form.serie }
               onChange={ ( evento ) =>
@@ -322,7 +322,7 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
           </FormCampo>
 
           <FormCampo label="Número" obrigatorio colunas={ 2 } htmlFor="numero" erro={ errosCampo.numero }>
-            <input
+            <input className="numerico"
               id="numero"
               value={ form.numero }
               onChange={ ( evento ) =>

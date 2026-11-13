@@ -113,7 +113,7 @@ export default function OrdemServicoForm ( { onSalvo, onCancelar }: Props )
             {
               (
                 <span style={ { fontSize: '0.875rem' } }>
-                  <input 
+                  <input className="numerico" 
                     disabled={ true }
                     readOnly={ true }
                     value={ campoCliente.entidade?.foneCl ?? '' }

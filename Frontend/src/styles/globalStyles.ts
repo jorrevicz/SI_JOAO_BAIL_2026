@@ -31,5 +31,19 @@ export const MainGlobalStyles = createGlobalStyle`
     font-family: inherit;
     font-size: inherit;
   }
+
+  /*
+   * Valores numéricos alinhados à direita (mesma convenção das tabelas): campos
+   * type="number", campos com teclado numérico/decimal (CPF/CNPJ, CEP, telefone,
+   * códigos de consulta…) e campos de texto marcados com a classe "numerico"
+   * (chave do documento, RG, inscrição estadual, totais somente leitura…).
+   */
+  input[type="number"],
+  input[inputmode="numeric"],
+  input[inputmode="decimal"],
+  input.numerico {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
 `;
 

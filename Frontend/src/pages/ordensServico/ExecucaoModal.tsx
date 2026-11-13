@@ -166,10 +166,10 @@ export default function ExecucaoModal ( { os, onSalvo, onCancelar }: Props )
               <Tabela>
                 <thead>
                   <tr>
-                    <th>Código do Serviço</th>
+                    <th className="numerico">Código do Serviço</th>
                     <th>Descrição</th>
-                    <th>Quantidade</th>
-                    <th>Valor Total</th>
+                    <th className="numerico">Quantidade</th>
+                    <th className="numerico">Valor Total</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
@@ -177,10 +177,10 @@ export default function ExecucaoModal ( { os, onSalvo, onCancelar }: Props )
                   {
                     servicos.map ( ( item ) => (
                       <tr key={ item._uid }>
-                        <td>{ item.codServico }</td>
+                        <td className="numerico">{ item.codServico }</td>
                         <td>{ item.nomeServico }</td>
-                        <td>{ item.qtdServico }</td>
-                        <td>{ CalcularValorTotal ( item ) }</td>
+                        <td className="numerico">{ item.qtdServico }</td>
+                        <td className="numerico">{ CalcularValorTotal ( item ) }</td>
                         <td>
                           <GrupoBotoes>
                             <Botao
@@ -211,10 +211,10 @@ export default function ExecucaoModal ( { os, onSalvo, onCancelar }: Props )
               <Tabela>
                 <thead>
                   <tr>
-                    <th>Código da Peça</th>
+                    <th className="numerico">Código da Peça</th>
                     <th>Peça</th>
-                    <th>Quantidade</th>
-                    <th>Valor Unitário</th>
+                    <th className="numerico">Quantidade</th>
+                    <th className="numerico">Valor Unitário</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
@@ -222,10 +222,10 @@ export default function ExecucaoModal ( { os, onSalvo, onCancelar }: Props )
                   {
                     substituicaoPecas.map ( ( item ) => (
                       <tr key={ item._uid }>
-                        <td>{ item.codPeca }</td>
+                        <td className="numerico">{ item.codPeca }</td>
                         <td>{ item.nomePeca }</td>
-                        <td>{ item.qtdPeca }</td>
-                        <td>{ item.vlrUnitarioPeca }</td>
+                        <td className="numerico">{ item.qtdPeca }</td>
+                        <td className="numerico">{ item.vlrUnitarioPeca }</td>
                         <td>
                           <GrupoBotoes>
                             <Botao

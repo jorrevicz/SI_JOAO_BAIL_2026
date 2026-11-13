@@ -17,6 +17,7 @@ import {
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
 } from './style';
 import PaisForm from './PaisForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < Pais >();
 
@@ -59,12 +60,12 @@ export function PaisesPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'codPais', { header: 'Código' } ),
+    columnHelper.accessor ( 'codPais', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 'pais', { header: 'País' } ),
     columnHelper.accessor ( 'sigla', { header: 'Sigla' } ),
     columnHelper.accessor (
       'ddi',
-      { header: 'DDI', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'DDI', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'moeda',
@@ -78,7 +79,7 @@ export function PaisesPage ()
       'dtEdicao',
       { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
     columnHelper.display ( {
       id: 'acoes',
@@ -145,7 +146,7 @@ export function PaisesPage ()
                   { 
                     headerGroup.headers.map ( ( header ) => (
                       <th 
-                        key={ header.id } onClick={ header.column.getToggleSortingHandler() }
+                        key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }
                       >
                         { flexRender ( header.column.columnDef.header, header.getContext() ) }
                         { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
@@ -165,7 +166,7 @@ export function PaisesPage ()
                   { 
                     row.getVisibleCells().map ( ( cell ) => (
                       <td 
-                        key={ cell.id }
+                        key={ cell.id } className={ classeAlinhamento ( cell.column ) }
                       >
                         {
                           flexRender ( cell.column.columnDef.cell, cell.getContext() ) 

@@ -17,6 +17,7 @@ import {
 } from './style';
 import ClienteForm from './ClienteForm';
 import { InfoBlock } from '../../components/tabela/style';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < Cliente >();
 
@@ -60,7 +61,7 @@ export default function ClientesPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'codCliente', { header: 'Código' } ),
+    columnHelper.accessor ( 'codCliente', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 
       'cliente', 
       { 
@@ -72,8 +73,8 @@ export default function ClientesPage ()
         ),
        } 
     ),
-    columnHelper.accessor ( 'codCidade', { header: 'Código Cidade' } ),
-    columnHelper.accessor ( 'codCondDePag', { header: () => <>Código<br/>Condição de Pagamento</> } ), 
+    columnHelper.accessor ( 'codCidade', { meta: { numerico: true }, header: 'Código Cidade' } ),
+    columnHelper.accessor ( 'codCondDePag', { meta: { numerico: true }, header: () => <>Código<br/>Condição de Pagamento</> } ), 
     columnHelper.accessor (
       'tipoPessoa',
       { 
@@ -83,15 +84,15 @@ export default function ClientesPage ()
     ),
     columnHelper.accessor (
       'foneCl',
-      { header: 'Telefone', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'Telefone', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'cpfCnpjCl',
-      { header: 'CPF / CNPJ', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'CPF / CNPJ', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'inscEstCl',
-      { header: 'Inscrição estadual', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'Inscrição estadual', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'apelido',
@@ -103,7 +104,7 @@ export default function ClientesPage ()
     ),
     columnHelper.accessor (
       'rg',
-      { header: 'RG', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'RG', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'dtNascimento',
@@ -122,7 +123,7 @@ export default function ClientesPage ()
     ),
     columnHelper.accessor (
       'foneFixo',
-      { header: 'Telefone fixo', cell: ( info ) => info.getValue() ?? '—' }
+      { meta: { numerico: true }, header: 'Telefone fixo', cell: ( info ) => info.getValue() ?? '—' }
     ),
     columnHelper.accessor (
       'email',
@@ -136,7 +137,7 @@ export default function ClientesPage ()
           { info.getValue() }
         </InfoBlock>
       ), } ),
-    columnHelper.accessor ( 'numeroCl', { header: 'Número', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'numeroCl', { meta: { numerico: true }, header: 'Número', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor (
       'bairroCl',
       { 
@@ -150,7 +151,7 @@ export default function ClientesPage ()
     ),
     columnHelper.accessor ( 
       'cepCl', 
-      { header: 'CEP' } 
+      { meta: { numerico: true }, header: 'CEP' } 
     ),
     columnHelper.accessor (
       'dtCriacao',
@@ -168,7 +169,8 @@ export default function ClientesPage ()
     ),
     columnHelper.accessor ( 
       'codUser', 
-      { 
+      {
+        meta: { numerico: true },
         header: 'Código Usuário', 
         cell: ( info ) => info.getValue() ?? '-' 
       } 
@@ -238,7 +240,7 @@ export default function ClientesPage ()
             { table.getHeaderGroups().map ( ( headerGroup ) => (
               <tr key={ headerGroup.id }>
                 { headerGroup.headers.map ( ( header ) => (
-                  <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                  <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                     { flexRender ( header.column.columnDef.header, header.getContext() ) }
                     { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                   </th>
@@ -252,7 +254,7 @@ export default function ClientesPage ()
                 key={ row.id }
               >
                 { row.getVisibleCells().map ( ( cell ) => (
-                  <td key={ cell.id }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
+                  <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
                 ))}
               </tr>
             ))}

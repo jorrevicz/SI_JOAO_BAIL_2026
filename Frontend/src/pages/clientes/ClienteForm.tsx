@@ -201,7 +201,7 @@ export default function ClienteForm ( { inicial, onSalvo, onCancelar }: Props )
 
               <FormSecao>
                 <FormCampo label="RG" colunas={ 2.7 } htmlFor="rg" erro={ errosCampo.rg }>
-                  <input
+                  <input className="numerico"
                     id="rg"
                     value={ form.rg ?? '' }
                     onChange={ ( evento ) => setForm ( { ...form, rg: evento.target.value.toLocaleUpperCase() || undefined } ) }
@@ -271,7 +271,7 @@ export default function ClienteForm ( { inicial, onSalvo, onCancelar }: Props )
                 </FormCampo>
 
                 <FormCampo label="Inscrição estadual" colunas={ 5 } htmlFor="inscEstCl" erro={ errosCampo.inscEstCl }>
-                  <input
+                  <input className="numerico"
                     id="inscEstCl"
                     type='text'
                     value={ form.inscEstCl }

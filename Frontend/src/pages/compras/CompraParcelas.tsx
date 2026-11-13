@@ -179,10 +179,10 @@ export function CompraParcelas ( { parcelas, onAlterar, somenteLeitura, totalCom
             <Tabela>
               <thead>
                 <tr>
-                  <th>Nº</th>
-                  <th>Cód. forma</th>
+                  <th className="numerico">Nº</th>
+                  <th className="numerico">Cód. forma</th>
                   <th>Forma de pagamento</th>
-                  <th>Valor (R$)</th>
+                  <th className="numerico">Valor (R$)</th>
                   <th>Vencimento</th>
                   {/* { !somenteLeitura && <th>Ações</th> } */}
                 </tr>
@@ -191,10 +191,10 @@ export function CompraParcelas ( { parcelas, onAlterar, somenteLeitura, totalCom
                 {
                   [ ...parcelas ].sort ( ( primeira, segunda ) => primeira.numParcela - segunda.numParcela ).map ( ( parcela ) => (
                     <tr key={ parcela.numParcela }>
-                      <td>{ parcela.numParcela }</td>
-                      <td>{ parcela.codFormaDePag }</td>
+                      <td className="numerico">{ parcela.numParcela }</td>
+                      <td className="numerico">{ parcela.codFormaDePag }</td>
                       <td>{ nomeDaForma ( parcela.codFormaDePag ) }</td>
-                      <td style={ { textAlign: 'right' } }>{ Number ( parcela.valor || 0 ).toFixed ( 2 ) }</td>
+                      <td className="numerico">{ Number ( parcela.valor || 0 ).toFixed ( 2 ) }</td>
                       <td>{ parcela.dtVencimento}</td>
                       {/* ? formatarDataHora ( doInputUtcParaIso ( parcela.dtVencimento ) ) : '—' }</td>
                       {

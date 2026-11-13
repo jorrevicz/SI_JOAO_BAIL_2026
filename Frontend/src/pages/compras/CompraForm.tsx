@@ -488,7 +488,7 @@ export default function CompraForm ( { compra, modo, onConcluido, onFechar }: Pr
         {/* Documento (RN007) */}
         <FormSecao>
           <FormCampo label="Modelo" obrigatorio colunas={ 1 } htmlFor="modelo" erro={ erros.modelo }>
-            <input
+            <input className="numerico"
               id="modelo"
               value={ chave.modelo }
               onChange={ ( evento ) => AlterarChave ( 'modelo', evento.target.value ) }
@@ -500,7 +500,7 @@ export default function CompraForm ( { compra, modo, onConcluido, onFechar }: Pr
           </FormCampo>
 
           <FormCampo label="Série" obrigatorio colunas={ 1 } htmlFor="serie" erro={ erros.serie }>
-            <input
+            <input className="numerico"
               id="serie"
               value={ chave.serie }
               onChange={ ( evento ) => AlterarChave ( 'serie', evento.target.value ) }
@@ -512,7 +512,7 @@ export default function CompraForm ( { compra, modo, onConcluido, onFechar }: Pr
           </FormCampo> 
 
           <FormCampo label="Número" obrigatorio colunas={ 2 } htmlFor="numero" erro={ erros.numero }>
-            <input
+            <input className="numerico"
               id="numero"
               value={ chave.numero }
               onChange={ ( evento ) => AlterarChave ( 'numero', evento.target.value ) }
@@ -615,16 +615,16 @@ export default function CompraForm ( { compra, modo, onConcluido, onFechar }: Pr
                   <Tabela>
                     <thead>
                       <tr>
-                        <th>Código</th>
+                        <th className="numerico">Código</th>
                         <th>Produto</th>
                         <th>Un.</th>
-                        <th>Qtd.</th>
-                        <th>Valor unit. (R$)</th>
-                        <th>Desconto (R$)</th>
-                        <th>Total (R$)</th>
-                        <th>Porcentagem <br/>de Rateio</th>
-                        <th>Valor <br/>de Rateio (R$)</th>
-                        <th>Custo unit. (R$)</th>
+                        <th className="numerico">Qtd.</th>
+                        <th className="numerico">Valor unit. (R$)</th>
+                        <th className="numerico">Desconto (R$)</th>
+                        <th className="numerico">Total (R$)</th>
+                        <th className="numerico">Porcentagem <br/>de Rateio</th>
+                        <th className="numerico">Valor <br/>de Rateio (R$)</th>
+                        <th className="numerico">Custo unit. (R$)</th>
                         { produtosLiberados && <th>Ações</th> }
                       </tr>
                     </thead>
@@ -636,16 +636,16 @@ export default function CompraForm ( { compra, modo, onConcluido, onFechar }: Pr
 
                           return (
                             <tr key={ item.codProduto }>
-                              <td>{ item.codProduto }</td>
+                              <td className="numerico">{ item.codProduto }</td>
                               <td><InfoBlock title={ item.produto }>{ item.produto }</InfoBlock></td>
                               <td>{ item.unidade }</td>
-                              <td style={ { textAlign: 'right' } }>{ item.quantidade }</td>
-                              <td style={ { textAlign: 'right' } }>{ paraDecimal ( item.valorUnitario ) }</td>
-                              <td style={ { textAlign: 'right' } }>{ paraDecimal ( item.desconto ) }</td>
-                              <td style={ { textAlign: 'right' } }>{ calculado?.valorLiquido ?? '—' }</td>
-                              <td style={ { textAlign: 'right' } }>{ `${Math.round(Number (calculado?.valorRateio ?? "0"))}%` }</td>
-                              <td style={ { textAlign: 'right' } }>{ calculado?.valorRateio ?? '—' }</td>
-                              <td style={ { textAlign: 'right' } }>{ calculado ? formatarCusto ( calculado.custoMedioProduto ) : '—' }</td>
+                              <td className="numerico">{ item.quantidade }</td>
+                              <td className="numerico">{ paraDecimal ( item.valorUnitario ) }</td>
+                              <td className="numerico">{ paraDecimal ( item.desconto ) }</td>
+                              <td className="numerico">{ calculado?.valorLiquido ?? '—' }</td>
+                              <td className="numerico">{ `${Math.round(Number (calculado?.valorRateio ?? "0"))}%` }</td>
+                              <td className="numerico">{ calculado?.valorRateio ?? '—' }</td>
+                              <td className="numerico">{ calculado ? formatarCusto ( calculado.custoMedioProduto ) : '—' }</td>
                               {
                                 produtosLiberados && (
                                   <td>
@@ -671,10 +671,10 @@ export default function CompraForm ( { compra, modo, onConcluido, onFechar }: Pr
                         <tfoot>
                           <tr>
                             <th colSpan={ 3 }>Totais</th>
-                            <th style={ { textAlign: 'right' } }>{ calculo.totalQuantidade }</th>
-                            <th style={ { textAlign: 'right' } }>{ calculo.totalValorUnitario }</th>
-                            <th style={ { textAlign: 'right' } }>{ calculo.totalDescontos }</th>
-                            <th style={ { textAlign: 'right' } }>{ calculo.totalProdutos }</th> 
+                            <th className="numerico">{ calculo.totalQuantidade }</th>
+                            <th className="numerico">{ calculo.totalValorUnitario }</th>
+                            <th className="numerico">{ calculo.totalDescontos }</th>
+                            <th className="numerico">{ calculo.totalProdutos }</th> 
                             { produtosLiberados && <th /> }
                           </tr>
                         </tfoot>
@@ -757,7 +757,7 @@ export default function CompraForm ( { compra, modo, onConcluido, onFechar }: Pr
                   <div></div>
                 </FormCampo>
                 <FormCampo label="Total da compra" colunas={ 1.3 }>
-                  <input disabled readOnly value={ calculo?.vlrTotal ?? '0.00' } style={ { fontWeight: 700 } } />
+                  <input className="numerico" disabled readOnly value={ calculo?.vlrTotal ?? '0.00' } style={ { fontWeight: 700 } } />
                 </FormCampo>
               </FormSecao> 
             </>
@@ -843,10 +843,10 @@ export default function CompraForm ( { compra, modo, onConcluido, onFechar }: Pr
                   <thead>
                     <tr>
                       <th>Produto</th>
-                      <th>Estoque atual</th>
-                      { modo === 'novo' && <th>Saldo após o lançamento</th> }
-                      { modo === 'novo' && <th>Custo médio após o lançamento (R$)</th> }
-                      <th>Preço de venda (R$)</th>
+                      <th className="numerico">Estoque atual</th>
+                      { modo === 'novo' && <th className="numerico">Saldo após o lançamento</th> }
+                      { modo === 'novo' && <th className="numerico">Custo médio após o lançamento (R$)</th> }
+                      <th className="numerico">Preço de venda (R$)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -854,10 +854,10 @@ export default function CompraForm ( { compra, modo, onConcluido, onFechar }: Pr
                       calculo.itens.map ( ( item ) => (
                         <tr key={ item.codProduto }>
                           <td><InfoBlock title={ item.produto }>{ item.produto }</InfoBlock></td>
-                          <td>{ item.estoqueAtual }</td>
-                          { modo === 'novo' && <td>{ item.estoqueResultante }</td> }
-                          { modo === 'novo' && <td>{ formatarCusto ( item.custoMedioResultante ) }</td> }
-                          <td>{ item.precoVenda }</td>
+                          <td className="numerico">{ item.estoqueAtual }</td>
+                          { modo === 'novo' && <td className="numerico">{ item.estoqueResultante }</td> }
+                          { modo === 'novo' && <td className="numerico">{ formatarCusto ( item.custoMedioResultante ) }</td> }
+                          <td className="numerico">{ item.precoVenda }</td>
                         </tr>
                       ))
                     }

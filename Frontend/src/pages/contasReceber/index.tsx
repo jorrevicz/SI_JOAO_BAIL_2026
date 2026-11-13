@@ -17,6 +17,7 @@ import {
 } from './style';
 import ContaReceberForm, { type ModoConta } from './ContaReceberForm';
 import { InfoBlock } from '../../components/tabela/style';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < ContaAReceber >();
 
@@ -53,12 +54,12 @@ export default function ContasReceberPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'modelo', { header: 'Modelo' } ),
-    columnHelper.accessor ( 'serie', { header: 'Série' } ),
-    columnHelper.accessor ( 'numero', { header: 'Número' } ), 
-    columnHelper.accessor ( 'parcela', { header: 'Parcela' } ),
-    columnHelper.accessor ( 'codCliente', { header: () => <>Código<br/>Cliente</> } ),
-    columnHelper.accessor ( 'codFormaDePag', { header: () => <>Código<br/>Forma de Pagamento</> } ),
+    columnHelper.accessor ( 'modelo', { meta: { numerico: true }, header: 'Modelo' } ),
+    columnHelper.accessor ( 'serie', { meta: { numerico: true }, header: 'Série' } ),
+    columnHelper.accessor ( 'numero', { meta: { numerico: true }, header: 'Número' } ), 
+    columnHelper.accessor ( 'parcela', { meta: { numerico: true }, header: 'Parcela' } ),
+    columnHelper.accessor ( 'codCliente', { meta: { numerico: true }, header: () => <>Código<br/>Cliente</> } ),
+    columnHelper.accessor ( 'codFormaDePag', { meta: { numerico: true }, header: () => <>Código<br/>Forma de Pagamento</> } ),
     columnHelper.accessor (
       'dtBaixa',
       { header: 'Data da Baixa', cell: ( info ) => <InfoBlock>{ info.getValue() ? formatarData ( info.getValue()! ) : '—' }</InfoBlock> }
@@ -67,11 +68,11 @@ export default function ContasReceberPage ()
       'dtVencimento',
       { header: 'Vencimento', cell: ( info ) => <InfoBlock>{ info.getValue() ? formatarDataHora ( info.getValue()! ) : '—' }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'valor', { header: 'Valor' } ),
-    columnHelper.accessor ( 'juro', { header: 'Juro' } ),
-    columnHelper.accessor ( 'desconto', { header: 'Desconto' } ),
-    columnHelper.accessor ( 'multa', { header: 'Multa' } ),
-    columnHelper.accessor ( 'valorBaixa', { header: 'Valor Recebido', cell: ( info ) => info.getValue() ?? '—' } ),
+    columnHelper.accessor ( 'valor', { meta: { numerico: true }, header: 'Valor' } ),
+    columnHelper.accessor ( 'juro', { meta: { numerico: true }, header: 'Juro' } ),
+    columnHelper.accessor ( 'desconto', { meta: { numerico: true }, header: 'Desconto' } ),
+    columnHelper.accessor ( 'multa', { meta: { numerico: true }, header: 'Multa' } ),
+    columnHelper.accessor ( 'valorBaixa', { meta: { numerico: true }, header: 'Valor Recebido', cell: ( info ) => info.getValue() ?? '—' } ),
     columnHelper.accessor (
       'justificativaCancelamento',
       { header: 'Cancelamento',
@@ -89,7 +90,7 @@ export default function ContasReceberPage ()
       'dtEdicao',
       { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status', cell: ( info ) => ( info.getValue() ? 'Ativo' : 'Inativo' ) } ),
     columnHelper.display ( {
       id:     'acoes',
@@ -162,7 +163,7 @@ export default function ContasReceberPage ()
             { table.getHeaderGroups().map ( ( headerGroup ) => (
               <tr key={ headerGroup.id }>
                 { headerGroup.headers.map ( ( header ) => (
-                  <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                  <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                     { flexRender ( header.column.columnDef.header, header.getContext() ) }
                     { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                   </th>
@@ -174,7 +175,7 @@ export default function ContasReceberPage ()
             { table.getRowModel().rows.map ( ( row ) => (
               <tr key={ ChaveConta ( row.original ) }>
                 { row.getVisibleCells().map ( ( cell ) => (
-                  <td key={ cell.id }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
+                  <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
                 ))}
               </tr>
             ))}

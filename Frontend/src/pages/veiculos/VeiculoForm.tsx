@@ -172,7 +172,7 @@ export function VeiculoForm ( { inicial, onSalvo, onCancelar }: Props )
           </FormCampo>
 
           <FormCampo label="Código ANTT" obrigatorio colunas={ 1.7 } htmlFor="codAntt" erro={ errosCampo.codAntt }>
-            <input
+            <input className="numerico"
               id="codAntt"
               type='text'
               max={9}

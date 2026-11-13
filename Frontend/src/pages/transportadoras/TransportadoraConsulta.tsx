@@ -30,6 +30,7 @@ import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
 import TransportadoraForm from './TransportadoraForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props
 {
@@ -99,7 +100,7 @@ export function TransportadoraConsulta ( { onSelecionar, onCancelar }: Props )
     }
 
     const columns = [
-        columnHelper.accessor ( 'codTransp', { header: 'Código' } ),
+        columnHelper.accessor ( 'codTransp', { meta: { numerico: true }, header: 'Código' } ),
         columnHelper.accessor ( 'transportadora', { header: 'Transportadora',
             cell: ( info ) => (
                 <InfoBlock>
@@ -107,7 +108,7 @@ export function TransportadoraConsulta ( { onSelecionar, onCancelar }: Props )
                 </InfoBlock>
             ), } ),
         columnHelper.accessor ( 'nomeFantasia', { header: 'Nome fantasia', cell: ( info ) => info.getValue() ?? '—' } ),
-        columnHelper.accessor ( 'cpfCnpjTransp', { header: 'CPF / CNPJ', cell: ( info ) => info.getValue() ?? '—' } ),
+        columnHelper.accessor ( 'cpfCnpjTransp', { meta: { numerico: true }, header: 'CPF / CNPJ', cell: ( info ) => info.getValue() ?? '—' } ),
         columnHelper.accessor (
             'dtCriacao',
             { header: 'Criação', cell: ( info ) => formatarData ( info.getValue() ) }
@@ -185,7 +186,7 @@ export function TransportadoraConsulta ( { onSelecionar, onCancelar }: Props )
                                             {
                                                 headerGroup.headers.map ( ( header ) => (
                                                     <th
-                                                        key={ header.id }
+                                                        key={ header.id } className={ classeAlinhamento ( header.column ) }
                                                         onClick={ header.column.getToggleSortingHandler() }
                                                     >
                                                         {
@@ -214,7 +215,7 @@ export function TransportadoraConsulta ( { onSelecionar, onCancelar }: Props )
                                         >
                                             {
                                                 row.getVisibleCells().map ( ( cell ) => (
-                                                    <td key={ cell.id }>
+                                                    <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>
                                                         { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                                                     </td>
                                                 ))

@@ -232,11 +232,11 @@ export default function CondicaoPagamentoForm ( { inicial, onSalvo, onCancelar }
               <Tabela>
                 <thead>
                   <tr>
-                    <th>Nº da Parcela</th>
-                    <th>Código da Forma de Pagamento</th>
+                    <th className="numerico">Nº da Parcela</th>
+                    <th className="numerico">Código da Forma de Pagamento</th>
                     <th>Forma de Pagamento</th>
-                    <th>Percentual (%)</th>
-                    <th>Dias</th>
+                    <th className="numerico">Percentual (%)</th>
+                    <th className="numerico">Dias</th>
                     <th>Status</th>
                     <th>Ações</th>
                   </tr>
@@ -245,11 +245,11 @@ export default function CondicaoPagamentoForm ( { inicial, onSalvo, onCancelar }
                   {
                     parcelas.map ( ( parcela ) => (
                       <tr key={ parcela._uid }>
-                        <td>{ parcela.numParcela }</td>
-                        <td>{ parcela.codFormaDePag }</td>
+                        <td className="numerico">{ parcela.numParcela }</td>
+                        <td className="numerico">{ parcela.codFormaDePag }</td>
                         <td>{ parcela.nomeFormaPag }</td>
-                        <td>{ parcela.percentual.toFixed ( 2 ) }%</td>
-                        <td>{ parcela.numDias === 1 ? 'À vista' : `${ parcela.numDias }d` }</td>
+                        <td className="numerico">{ parcela.percentual.toFixed ( 2 ) }%</td>
+                        <td className="numerico">{ parcela.numDias === 1 ? 'À vista' : `${ parcela.numDias }d` }</td>
                         <td>{ parcela.isActive ? 'Ativo' : 'Inativo' }</td>
                         <td>
                           <GrupoBotoes>

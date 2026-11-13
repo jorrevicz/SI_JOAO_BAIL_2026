@@ -121,7 +121,7 @@ export function SubstituirPecaOdSForm ( { onAdicionar }: Props )
       </FormCampo>
 
       <FormCampo label="Valor Unitário" obrigatorio colunas={ 2 } htmlFor="vlrUnitarioPeca" erro={ erroValor }>
-        <input
+        <input className="numerico"
           id="vlrUnitarioPeca"
           value={ vlrUnitarioPeca }
           onChange={ ( evento ) => setVlrUnitarioPeca ( evento.target.value ) }

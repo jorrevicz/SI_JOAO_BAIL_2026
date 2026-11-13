@@ -103,7 +103,7 @@ export function OrcamentoPecaOdSForm ( { onAdicionar }: Props )
       </FormCampo>
 
       <FormCampo label="Valor PV" obrigatorio colunas={ 2 } htmlFor="vlrPv" erro={ erroValor }>
-        <input
+        <input className="numerico"
           id="vlrPv"
           value={ vlrPv }
           onChange={ ( evento ) =>

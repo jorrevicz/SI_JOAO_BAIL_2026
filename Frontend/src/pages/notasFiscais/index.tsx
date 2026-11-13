@@ -21,6 +21,7 @@ import {
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
 } from './style';
 import NotaFiscalForm, { type ModoNotaFiscal } from './NotaFiscalForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < NotaFiscal >();
 
@@ -72,18 +73,18 @@ export default function NotasFiscaisPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'modelo', { header: 'Modelo' } ),
-    columnHelper.accessor ( 'serie', { header: 'Série' } ),
-    columnHelper.accessor ( 'numero', { header: 'Número' } ), 
-    columnHelper.accessor ( 'codFornecedor', { header: 'Cód. Fornecedor' } ),
+    columnHelper.accessor ( 'modelo', { meta: { numerico: true }, header: 'Modelo' } ),
+    columnHelper.accessor ( 'serie', { meta: { numerico: true }, header: 'Série' } ),
+    columnHelper.accessor ( 'numero', { meta: { numerico: true }, header: 'Número' } ), 
+    columnHelper.accessor ( 'codFornecedor', { meta: { numerico: true }, header: 'Cód. Fornecedor' } ),
     columnHelper.accessor ( 'fornecedor', { header: 'Fornecedor', cell: ( info ) => <InfoBlock title={ info.getValue() }>{ info.getValue() }</InfoBlock> } ),
-    columnHelper.accessor ( 'chaveAcessoNfe', { header: 'Chave de acesso', cell: ( info ) => <InfoBlock title={ info.getValue() }>{ info.getValue() }</InfoBlock> } ),
+    columnHelper.accessor ( 'chaveAcessoNfe', { meta: { numerico: true }, header: 'Chave de acesso', cell: ( info ) => <InfoBlock title={ info.getValue() }>{ info.getValue() }</InfoBlock> } ),
     columnHelper.accessor (
       'dhEmiNfe',
       { header: 'Emissão', cell: ( info ) => <InfoBlock>{ formatarDataHora ( info.getValue() ) }</InfoBlock> }
     ),
     columnHelper.accessor ( 'fretePorConta', { header: 'Frete por conta' } ),
-    columnHelper.accessor ( 'vlrTotalNota', { header: 'Total (R$)' } ),
+    columnHelper.accessor ( 'vlrTotalNota', { meta: { numerico: true }, header: 'Total (R$)' } ),
     columnHelper.accessor ( ( nota ) => ( nota.isActive ? 'Gerada' : 'Cancelada' ), { header: 'Situação', id: 'situacao' } ),
     columnHelper.accessor (
       'justificativaCancelamento',
@@ -97,7 +98,7 @@ export default function NotasFiscaisPage ()
       'dtEdicao',
       { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarDataHora ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Cód. Usuário', cell: ( info ) => info.getValue() ?? '—' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Cód. Usuário', cell: ( info ) => info.getValue() ?? '—' } ),
     columnHelper.accessor ( 'isActive', { header: 'Ativo', cell: ( info ) => ( info.getValue() ? 'Sim' : 'Não' ) } ),
     columnHelper.display ( {
       id:     'acoes',
@@ -159,7 +160,7 @@ export default function NotasFiscaisPage ()
             { table.getHeaderGroups().map ( ( headerGroup ) => (
               <tr key={ headerGroup.id }>
                 { headerGroup.headers.map ( ( header ) => (
-                  <th key={ header.id } onClick={ header.column.getToggleSortingHandler() }>
+                  <th key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }>
                     { flexRender ( header.column.columnDef.header, header.getContext() ) }
                     { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
                   </th>
@@ -171,7 +172,7 @@ export default function NotasFiscaisPage ()
             { table.getRowModel().rows.map ( ( row ) => (
               <tr key={ `${ row.original.numero }-${ row.original.modelo }-${ row.original.serie }-${ row.original.codFornecedor }` }>
                 { row.getVisibleCells().map ( ( cell ) => (
-                  <td key={ cell.id }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
+                  <td key={ cell.id } className={ classeAlinhamento ( cell.column ) }>{ flexRender ( cell.column.columnDef.cell, cell.getContext() ) }</td>
                 ))}
               </tr>
             ))}

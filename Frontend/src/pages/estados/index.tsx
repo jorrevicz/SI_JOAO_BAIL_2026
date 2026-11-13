@@ -17,6 +17,7 @@ import {
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
 } from './style';
 import { EstadoForm } from './EstadoForm';
+import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper < Estado >();
 
@@ -58,8 +59,8 @@ export function EstadosPage ()
   };
 
   const columns = [
-    columnHelper.accessor ( 'codEstado', { header: 'Código' } ),
-    columnHelper.accessor ( 'codPais', { header: 'Código País' } ),
+    columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código' } ),
+    columnHelper.accessor ( 'codPais', { meta: { numerico: true }, header: 'Código País' } ),
     columnHelper.accessor ( 'estado', { header: 'Estado' } ),
     columnHelper.accessor ( 'uf', { header: 'UF' } ),
     columnHelper.accessor (
@@ -70,7 +71,7 @@ export function EstadosPage ()
       'dtEdicao',
       { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
-    columnHelper.accessor ( 'codUser', { header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
+    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
     columnHelper.accessor ( 'isActive', { header: 'Status' } ),
     columnHelper.display ( {
       id: 'acoes',
@@ -139,7 +140,7 @@ export function EstadosPage ()
                   { 
                     headerGroup.headers.map ( ( header ) => (
                       <th 
-                        key={ header.id } 
+                        key={ header.id } className={ classeAlinhamento ( header.column ) } 
                         onClick={ header.column.getToggleSortingHandler() }
                       >
                         { flexRender ( header.column.columnDef.header, header.getContext() ) }
@@ -159,7 +160,7 @@ export function EstadosPage ()
                 { 
                   row.getVisibleCells().map ( ( cell ) => (
                     <td  
-                      key={ cell.id }
+                      key={ cell.id } className={ classeAlinhamento ( cell.column ) }
                     >
                       { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
                     </td>
