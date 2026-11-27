@@ -6,8 +6,8 @@ import
     vencimentoDocumentoFiscalSchema,
 } from '../../shared/documento-fiscal/documentoFiscal.schema';
 
-// A conta nasce já baixada (valorBaixa e dtBaixa obrigatórios): não há edição nem baixa
-// posterior. Também não há cancelamento avulso — a conta só é desativada junto com a compra
+// A conta pode nascer em aberto (`dtBaixa` opcional; `valorBaixa` é sempre calculado pelo
+// Backend como o valor total da conta). Não há edição avulsa. Também não há cancelamento avulso — a conta só é desativada junto com a compra
 // cancelada do mesmo documento (ver `CancelarContasDaCompra`).
 // Chave natural da conta: o documento (número, modelo, série) mais o fornecedor e a parcela.
 export const chaveContaAPagarSchema = z.object
@@ -47,11 +47,11 @@ const camposContaAPagar = {
         .coerce.string ( { message: "O valor da conta deve ser uma string decimal."})
         .regex ( /^[0-9]+\.[0-9]{2}$/, "O valor da conta deve ser um decimal e positivo." )
         .refine ( ( valor ) => !/^[0-9]+\.[0-9]{2}$/.test ( valor ) || Number ( valor ) > 0, "O valor da conta deve ser maior que zero." ),
-    valorBaixa: z
-        .coerce.string ( { message: "O valor da baixa deve ser uma string decimal."})
-        .regex ( /^[0-9]+\.[0-9]{2}$/, "O valor da baixa deve ser um decimal e positivo." )
-        .refine ( ( valor ) => !/^[0-9]+\.[0-9]{2}$/.test ( valor ) || Number ( valor ) > 0, "O valor da baixa deve ser maior que zero." ),
-    dtBaixa: CampoDataDia ( "A data da baixa é inválida" ),
+    // Opcional: a conta pode nascer em aberto (ex.: gerada pela compra) e a data da baixa
+    // é registrada depois. O `valorBaixa` não é informado — o Backend o grava como o valor
+    // total da conta (valor + juro + multa − desconto).
+    dtBaixa: CampoDataDia ( "A data da baixa é inválida" )
+        .nullish(),
     isActive: z
         .boolean()
         .default ( true )
@@ -59,6 +59,17 @@ const camposContaAPagar = {
 
 export const createContasAPagarSchema = z
     .object ( camposContaAPagar );
+
+// Baixa de uma conta em aberto: só a data da baixa — o valor da baixa já foi gravado na
+// criação como o valor total da conta.
+export const baixarContaAPagarSchema = z.object
+(
+    {
+        dtBaixa: CampoDataDia ( "A data da baixa é inválida" ),
+    }
+);
+
+export type BaixarContaAPagarInput = z.infer < typeof baixarContaAPagarSchema >;
 
 // Prévia do valor total (valor + juro + multa − desconto): só os campos que entram na conta.
 export const calcularTotalContaSchema = z.object

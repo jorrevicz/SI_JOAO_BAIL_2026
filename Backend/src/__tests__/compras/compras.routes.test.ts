@@ -31,6 +31,11 @@ describe ( 'Compras routes', () =>
             SELECT "codPais" FROM "Estados" WHERE "codEstado" = ${ cidade.codEstado }
         `;
 
+        // Contas a pagar geradas pelas compras do fornecedor de teste.
+        await sql`
+            DELETE FROM "ContasAPagar"
+            WHERE "codFornecedor" = ${ compra.codForn }
+        `;
         await sql`
             DELETE FROM "CompraParcelas"
             WHERE ( "numero", "modelo", "serie" ) IN
@@ -42,15 +47,6 @@ describe ( 'Compras routes', () =>
                   ( SELECT "numero", "modelo", "serie" FROM "Compras" WHERE "codForn" = ${ compra.codForn } )
         `;
         await sql`DELETE FROM "Compras"             WHERE "codForn"      = ${ compra.codForn }`;
-        // Conta a pagar criada no ciclo completo — removida pela chave primária completa.
-        await sql`
-            DELETE FROM "ContasAPagar"
-            WHERE "numero"        = '080000002'
-            AND   "modelo"        = '55'
-            AND   "serie"         = '01'
-            AND   "codFornecedor" = ${ compra.codForn }
-            AND   "parcela"       = 1
-        `;
         await sql`DELETE FROM "FormaDePagamento"    WHERE "codFormaDePag" = ${ compra.codFormaDePag }`;
         await sql`DELETE FROM "Produtos"            WHERE "codProd"      = ${ compra.codProduto }`;
         await sql`DELETE FROM "Fornecedores"        WHERE "codForn"      = ${ compra.codForn }`;
@@ -384,18 +380,16 @@ describe ( 'Compras routes', () =>
         expect ( ( await request ( app ).patch ( `${ id }/lancar` ) ).status ).toBe ( 404 );
         expect ( ( await request ( app ).delete ( id ) ).status ).toBe ( 404 );
 
-        // Conta a pagar do mesmo documento: só cai junto com a compra.
+        // Conta a pagar do mesmo documento: gerada automaticamente pelo lançamento da compra.
         const contaId = `/api/contas-pagamento/080000002/55/01/${ compra.codForn }/1`;
-        const conta   = await request ( app )
-            .post ( '/api/contas-pagamento' )
-            .send ({
-                numero: '080000002', modelo: '55', serie: '01', parcela: 1,
-                codFornecedor: compra.codForn, codFormaDePag: compra.codFormaDePag,
-                dtEmissao: '2026-01-01T10:00:00.000Z', dtVencimento: '2026-01-10',
-                valor: '156.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '156.00', dtBaixa: '2026-01-11',
-            });
-        expect ( conta.status ).toBe ( 201 );
+        const conta   = await request ( app ).get ( contaId );
+        expect ( conta.status ).toBe ( 200 );
+        expect ( conta.body ).toMatchObject
+        ({
+            numero: '080000002', modelo: '55', serie: '01', parcela: 1,
+            codFornecedor: compra.codForn, codFormaDePag: compra.codFormaDePag,
+            valor: '156.00', valorBaixa: '156.00', dtBaixa: null, isActive: true,
+        });
 
         const semJustificativa = await request ( app ).patch ( `${ id }/cancelar` ).send ( {} );
         expect ( semJustificativa.status ).toBe ( 400 );
@@ -420,5 +414,21 @@ describe ( 'Compras routes', () =>
             .patch ( `${ id }/cancelar` )
             .send ( { justificativaCancelamento: 'De novo' } );
         expect ( recancelada.status ).toBe ( 409 );
+    });
+
+    it ( 'PATCH /api/compras/:id/cancelar retorna 409 quando há conta a pagar já baixada (RN007)', async () =>
+    {
+        const idStr = '080000003';
+        const criada = await request ( app ).post ( BASE ).send ( NovaCompra ( idStr, { parcelas: [ { numParcela: 1, codFormaDePag: compra.codFormaDePag, valor: '150.00', dtVencimento: Dia ( 10 ) } ] } ) );
+        expect ( criada.status ).toBe ( 201 );
+
+        const contaId = `/api/contas-pagamento/${ idStr }/55/01/${ compra.codForn }/1`;
+        const baixada = await request ( app ).patch ( `${ contaId }/baixar` ).send ( { dtBaixa: Dia ( 0 ) } );
+        expect ( baixada.status ).toBe ( 200 );
+
+        const compraId = `${ BASE }/${ idStr }/55/01/${ compra.codForn }`;
+        const res = await request ( app ).patch ( `${ compraId }/cancelar` ).send ( { justificativaCancelamento: 'Tentando cancelar conta baixada' } );
+        expect ( res.status ).toBe ( 409 );
+        expect ( res.body.mensagem ).toContain ( 'contas a pagar já baixadas' );
     });
 });

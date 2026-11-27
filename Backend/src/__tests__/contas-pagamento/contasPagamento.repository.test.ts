@@ -33,7 +33,7 @@ describe ( 'ContasPagamentoRepository (rollback)', () =>
                     dtVencimento: '2026-01-10', valor: '150.00',
                     juro: '0.00',
                     desconto: '0.00',
-                    multa: '0.00', valorBaixa: '100.00', dtBaixa: '2026-01-15',
+                    multa: '0.00', dtBaixa: '2026-01-15',
                 } as never,
                 1,
                 transaction
@@ -41,7 +41,8 @@ describe ( 'ContasPagamentoRepository (rollback)', () =>
 
             expect ( nova.numero ).toBe ( '000000001' );
             expect ( parseFloat ( nova.valor! ) ).toBe ( 150.00 );
-            expect ( parseFloat ( nova.valorBaixa ) ).toBe ( 100.00 );
+            expect ( parseFloat ( nova.valorBaixa! ) ).toBe ( 150.00 );
+            expect ( nova.dtBaixa ).toEqual ( '2026-01-15' );
             expect ( nova.justificativaCancelamento ).toBeNull();
 
             const achada = await repo.FindById
@@ -51,6 +52,57 @@ describe ( 'ContasPagamentoRepository (rollback)', () =>
             );
 
             expect ( achada?.codFornecedor ).toBe ( codFornecedor );
+        });
+    });
+
+    it ( 'Create grava a conta em aberto (dtBaixa nula) e valorBaixa como o valor total da conta', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const codFornecedor = await criarFornecedorDeTeste ( transaction );
+            const codFormaDePag = await criarFormaDePagamentoDeTeste ( transaction );
+
+            const nova = await repo.Create
+            (
+                {
+                    numero: '000000001', modelo: '01', serie: '01', parcela: 1,
+                    codFornecedor, codFormaDePag,
+                    dtVencimento: '2026-01-10', valor: '100.00',
+                    juro: '5.00', desconto: '2.00', multa: '1.00',
+                } as never,
+                1,
+                transaction
+            );
+
+            expect ( nova.dtBaixa ).toBeNull();
+            expect ( nova.valorBaixa ).toBe ( '104.00' );
+        });
+    });
+
+    it ( 'Baixar registra a data só uma vez: a segunda tentativa não atualiza nenhuma linha', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const codFornecedor = await criarFornecedorDeTeste ( transaction );
+            const codFormaDePag = await criarFormaDePagamentoDeTeste ( transaction );
+            const id: ContaAPagarId = { numero: '000000001', modelo: '01', serie: '01', codFornecedor, parcela: 1 };
+
+            await repo.Create
+            (
+                {
+                    ...id, codFormaDePag,
+                    dtVencimento: '2026-01-10', valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00',
+                } as never,
+                1,
+                transaction
+            );
+
+            const dtBaixa = '2026-02-01';
+            const baixada = await repo.Baixar ( id, dtBaixa, 1, transaction );
+
+            expect ( baixada?.dtBaixa ).toEqual ( dtBaixa );
+            expect ( baixada?.valorBaixa ).toBe ( '100.00' );
+            expect ( await repo.Baixar ( id, '2026-02-02', 1, transaction ) ).toBeNull();
         });
     });
 

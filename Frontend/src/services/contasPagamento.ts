@@ -23,9 +23,9 @@ export interface ContaAPagar
   juro:                        string;
   desconto:                    string;
   multa:                       string;
-  valorBaixa:                  string;
+  valorBaixa:                  string | null;
   vlrTotal:                    string;
-  dtBaixa:                     string;
+  dtBaixa:                     string | null;
   justificativaCancelamento:   string | null;
   dtCriacao:                   string;
   dtEdicao:                    string;
@@ -46,10 +46,10 @@ export interface CreateContaAPagarInput
   juro:          string;
   desconto:      string;
   multa:         string;
-  // A conta nasce já baixada: não há edição nem baixa posterior. O cancelamento só acontece
-  // pela compra do mesmo documento (PATCH /api/compras/.../cancelar).
-  valorBaixa:    string;
-  dtBaixa:       string;
+  // A conta pode nascer em aberto: a data da baixa é opcional e registrada depois por
+  // `baixar`. O valor da baixa não é enviado — o Backend grava o valor total da conta. O
+  // cancelamento só acontece pela compra do mesmo documento (PATCH /api/compras/.../cancelar).
+  dtBaixa?:      string;
   isActive:      boolean;
 }
 
@@ -90,6 +90,14 @@ export const contasPagamentoService = {
     dados: CreateContaAPagarInput
   ) => api
     .post < ContaAPagar > ( '/api/contas-pagamento', dados )
+    .then ( ( resposta ) => resposta.data ),
+
+  // Registra a data da baixa de uma conta em aberto (PATCH .../baixar).
+  baixar: (
+    id: ContaAPagarId,
+    dtBaixa: string
+  ) => api
+    .patch < ContaAPagar > ( `/api/contas-pagamento/${ montarPath ( id ) }/baixar`, { dtBaixa } )
     .then ( ( resposta ) => resposta.data ),
 
   validarChave: (

@@ -167,8 +167,8 @@ export class ComprasService
      * A compra nasce já lançada (não há rascunho nem edição — RN013): numa única transação
      * (RNF06) grava cabeçalho, itens e parcelas e dá entrada de cada item no estoque,
      * recalculando o custo médio ponderado do produto (RN018). Rateio, custo unitário dos
-     * itens e vlrTotal são sempre calculados aqui, nunca aceitos do cliente. Não gera
-     * Contas a Pagar.
+     * itens e vlrTotal são sempre calculados aqui, nunca aceitos do cliente. Gera
+     * automaticamente uma Conta a Pagar por parcela da compra (RN004 de Contas a Pagar).
      */
     async CreateCompra ( data: CreateCompraInput, codUser: number )
     {
@@ -217,6 +217,8 @@ export class ComprasService
                     transaction
                 );
             }
+
+            await this.contasPagamentoService.CreatePagamentosPorCompra ( id, codUser, transaction );
         } );
 
         return this.FindCompra ( id );

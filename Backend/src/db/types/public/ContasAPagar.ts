@@ -48,9 +48,9 @@ export default interface ContasAPagar {
 
   multa: string;
 
-  valorBaixa: string;
+  valorBaixa: string | null;
 
-  dtBaixa: string;
+  dtBaixa: string | null;
 
   justificativaCancelamento: string | null;
 }
@@ -90,9 +90,9 @@ export interface ContasAPagarInitializer {
 
   multa: string;
 
-  valorBaixa: string;
+  valorBaixa?: string | null;
 
-  dtBaixa: string;
+  dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
 }
@@ -129,9 +129,9 @@ export interface ContasAPagarMutator {
 
   multa?: string;
 
-  valorBaixa?: string;
+  valorBaixa?: string | null;
 
-  dtBaixa?: string;
+  dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
 }

@@ -136,7 +136,7 @@ dividida em lotes, backend-first e consultas primeiro, com TDD em todo *service*
 (sem coluna `situacao`). O cadastro/lançamento, numa única transação, grava a compra e soma a quantidade ao
 `estoque`, recalcula `custoMedioProd` (média ponderada; se ainda for 0, parte de
 `custoProd`), grava `custoProd` com o custo unitário da compra e preenche `dtEntrada`
-(RN018). **Não gera Contas a Pagar** — elas continuam lançadas manualmente. Cancelar uma
+(RN018). **Gera uma Conta a Pagar por parcela** (em aberto; o financeiro consulta e registra a baixa — sem cadastro manual de conta). Cancelar uma
 compra lançada estorna estoque e custo médio e exclui (soft delete), na mesma transação, as
 contas a pagar do mesmo documento — único caminho de exclusão de conta a pagar (sem
 `PATCH /api/contas-pagamento/.../cancelar` nem botão na tela); "cancelada" é derivada de

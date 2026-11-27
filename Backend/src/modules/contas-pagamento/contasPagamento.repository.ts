@@ -1,5 +1,6 @@
 import type postgres from 'postgres';
 import sql from '../../lib/db';
+import { CalcularVlrTotalConta } from '../../shared/conta/contaTotal';
 import type ContasAPagar from '../../db/types/public/ContasAPagar';
 import type { CreateContasAPAgarInput, ChaveContaAPagar } from './contasPagamento.schema';
 
@@ -123,8 +124,8 @@ export class ContasPagamentoRepository
                 ${ conta.juro ?? null },
                 ${ conta.desconto ?? null },
                 ${ conta.multa ?? null },
-                ${ conta.valorBaixa },
-                ${ conta.dtBaixa },
+                ${ CalcularVlrTotalConta ( conta ) },
+                ${ conta.dtBaixa ?? null },
                 ${ codUser }
             )
             RETURNING *
@@ -184,6 +185,36 @@ export class ContasPagamentoRepository
             AND    "codFornecedor" = ${ id.codFornecedor }
             AND    "parcela" = ${ id.parcela }
             AND    "justificativaCancelamento" IS NULL
+            RETURNING *
+        `;
+
+        return row ?? null;
+    }
+
+    // Registra a data da baixa de uma conta em aberto. O `WHERE` exige a chave primária
+    // completa e que a conta esteja ativa e sem baixa (`dtBaixa IS NULL`), então uma conta
+    // já baixada ou cancelada nunca é alterada. Devolve null quando nada foi atualizado.
+    async Baixar
+    (
+        id: ContaAPagarId,
+        dtBaixa: string,
+        codUser: number,
+        transaction?: postgres.TransactionSql
+    ): Promise < ContasAPagar | null >
+    {
+        const client = transaction ?? sql;
+        const [ row ] = await client < ContasAPagar[] >`
+            UPDATE "ContasAPagar"
+            SET    "dtBaixa"  = ${ dtBaixa },
+                   "codUser"  = ${ codUser },
+                   "dtEdicao" = CURRENT_TIMESTAMP
+            WHERE  "numero"  = ${ id.numero }
+            AND    "modelo"  = ${ id.modelo }
+            AND    "serie"   = ${ id.serie }
+            AND    "codFornecedor" = ${ id.codFornecedor }
+            AND    "parcela" = ${ id.parcela }
+            AND    "isActive" = true
+            AND    "dtBaixa" IS NULL
             RETURNING *
         `;
 

@@ -266,7 +266,7 @@ compra e financeiro. Web API REST + SPA.
 > `desconto`/`percentualRateio`/`valorRateio`) e módulo `compras` (`GET` lista com filtros
 > `codForn`/`situacao` e cursor sobre a chave natural, `/validar` — RN007, detalhe com
 > itens), com testes TDD. Decisões: lançar a
-> compra só movimenta estoque/custo médio (**não gera Contas a Pagar**); `vlrTotal` = total
+> compra movimenta estoque/custo médio e (decisão posterior — ver nota "Contas a Pagar geradas pela compra") gera as Contas a Pagar; `vlrTotal` = total
 > dos produtos + frete + seguro + despesas (sem encargos da condição); reautenticação do
 > cancelamento é só um popup no Frontend até o EP-10.
 >
@@ -293,7 +293,7 @@ compra e financeiro. Web API REST + SPA.
 > `CompraForm` substitui o "Salvar" (com confirmação), e a listagem perdeu o filtro de
 > situação e as ações Editar/Lançar/Excluir (modos `editar`/`excluir` removidos).
 >
-> **Contas a Pagar/Receber nascem já baixadas (sem estado "em aberto"):** migration
+> **Contas a Pagar/Receber nascem já baixadas (sem estado "em aberto") — para Contas a Pagar, superado pela nota "Contas a Pagar geradas pela compra":** migration
 > `contas-nascem-baixadas` torna `valorBaixa`/`dtBaixa` (e `dtPagamento`, em Receber)
 > `NOT NULL`, com backfill das contas ainda abertas. `POST` exige os campos de baixa; `PUT`,
 > `DELETE` e `PATCH .../baixa` (e os métodos de service/repository) foram removidos — restam
@@ -339,8 +339,8 @@ compra e financeiro. Web API REST + SPA.
 > `compras.calculo.ts`) gera as parcelas pela condição escolhida; `CompraParcelas.tsx` permite
 > ajustar valor/vencimento/forma e adicionar/remover linhas só na compra; `POST`/`PUT` exigem
 > ≥ 1 parcela, vencimentos crescentes e posteriores à emissão (Zod) e soma = `vlrTotal`
-> (service, 400). Detalhe/`PUT` da compra devolvem `parcelas`. Lançar continua **não** gerando
-> Contas a Pagar. Regra de cálculo definida (docs/05, RN011/RN012 em docs/07, docs/09):
+> (service, 400). Detalhe/`PUT` da compra devolvem `parcelas`. Lançar passa a gerar uma
+> Conta a Pagar por parcela (nota "Contas a Pagar geradas pela compra"). Regra de cálculo definida (docs/05, RN011/RN012 em docs/07, docs/09):
 > líquido = (valor unitário − desconto) × quantidade; total dos produtos = Σ líquidos;
 > `vlrTotal` = total dos produtos + frete + seguro + despesas; rateio do item = (líquido ÷
 > total dos produtos) × (frete + seguro + despesas); custo unitário = (líquido + rateio) ÷
@@ -385,6 +385,19 @@ compra e financeiro. Web API REST + SPA.
 > item da compra, a média ponderada e o estorno (`compras.calculo.ts`) são calculados em
 > BigInt (micro-reais) com um único arredondamento no resultado; o Frontend exibe até 6 casas
 > (mínimo 2) via `formatarCusto` e o campo "Custo inicial" aceita `step` de 0,000001.
+>
+> **Contas a Pagar geradas pela compra (requisito atualizado nos `docs/`; implementação pendente):**
+> lançar uma compra deve gerar, na mesma transação (RNF06), **uma conta a pagar por parcela**
+> (`CompraParcelas`), já preenchida e **em aberto** — herda `numero`/`modelo`/`serie`/
+> `codFornecedor` da compra e `parcela`, `codFormaDePag`, `dtVencimento` e `valor` da parcela;
+> `juro`/`desconto`/`multa` = 0; `valorBaixa`/`dtBaixa` nulos. A conta **não é criada pelo
+> usuário nem a partir de outra conta** (sem `POST` nem botão de cadastro): o responsável
+> financeiro só **consulta** e **registra a baixa** (`PATCH .../baixa`; `valorBaixa` em branco =
+> `vlrTotal`). A geração exige que a compra esteja efetivamente lançada (existente e ativa).
+> A exclusão continua só pelo `cancelarCompra()`. Supersede, para Contas a Pagar, as notas
+> "nascem já baixadas" e "não gera Contas a Pagar" acima; **Contas a Receber não mudou**.
+> Implementação exige migration (`valorBaixa`/`dtBaixa` voltam a ser anuláveis), `GerarContasDaCompra`
+> no service de contas e a volta de `RegistrarBaixa` + modal de baixa no Frontend.
 >
 > **Produtos com campos opcionais:** `custoProd`, `estoque`, `precoVenda`, `pesoBruto` e
 > `pesoLiq` passaram a ser anuláveis (migration `produtos-campos-opcionais`; supersede o

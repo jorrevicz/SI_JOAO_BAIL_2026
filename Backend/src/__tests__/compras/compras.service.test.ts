@@ -78,7 +78,7 @@ describe ( 'ComprasService', () =>
         produtosRepo        = MakeMock ( [ 'FindById', 'FindByIdForUpdate', 'AtualizarEstoqueCusto' ] );
         parcelasCondicaoRepo = MakeMock ( [ 'List' ] );
         formasPagamentoRepo  = MakeMock ( [ 'FindById' ] );
-        contasPagamentoService = MakeMock ( [ 'CancelarContasDaCompra' ] );
+        contasPagamentoService = MakeMock ( [ 'CreatePagamentosPorCompra', 'CancelarContasDaCompra' ] );
 
         // Por padrão todas as referências existem; cada teste derruba só a que interessa.
         fornecedoresRepo.FindById.mockResolvedValue    ( { codForn: 3 } );
@@ -450,6 +450,15 @@ describe ( 'ComprasService', () =>
             (
                 2, 8, { estoque: 40, custoMedioProd: '178.416750', custoProd: '113.667000' }, 1, {}
             );
+        });
+
+        it ( 'gera as contas a pagar da compra na mesma transação (RN004 de Contas a Pagar)', async () =>
+        {
+            produtosRepo.FindByIdForUpdate.mockResolvedValue ( { codProd: 7, estoque: 0, custoMedioProd: '0.00', custoProd: '0.00' } );
+
+            await service.CreateCompra ( NOVA_COMPRA, 1 );
+
+            expect ( contasPagamentoService.CreatePagamentosPorCompra ).toHaveBeenCalledWith ( ID_TESTE, 1, {} );
         });
 
         it ( 'lança 409 (e a transação reverte) quando um produto não está mais ativo', async () =>

@@ -195,8 +195,10 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 - `dtVencimento` e `valor` são a nomenclatura unificada dos antigos `vencFatura`/`vlrFatura`
   — mesmo nome usado em `ContasAReceber`.
 - `juro`, `desconto` e `multa` são os encargos apurados no título. `valorBaixa` e `dtBaixa`
-  registram o valor e a data em que o título foi efetivamente quitado — **obrigatórios no
-  cadastro**: a conta nasce já baixada (sem estado "em aberto") e não há baixa posterior. `justificativaCancelamento`
+  registram o valor e a data em que o título foi efetivamente quitado — **nulos até a
+  baixa**: a conta é **gerada automaticamente em aberto** por `adicionarCompra()` (uma por parcela da compra,
+  com `valor`, `dtVencimento` e `codFormaDePag` da parcela e `juro`/`desconto`/`multa` = 0); o responsável
+  financeiro a consulta e registra a baixa (`registrarBaixa()`), que exige ambos. `justificativaCancelamento`
   é preenchida pelo cancelamento da **compra** do mesmo documento, com a justificativa dela.
 - **Exclusão só pela compra cancelada:** não há edição, baixa, exclusão nem cancelamento
   avulso de conta a pagar (nem pela API — `PATCH .../cancelar` removido —, nem por botão na
@@ -208,7 +210,7 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
   fornecedor + `parcela`). Conta a pagar sem compra correspondente não pode ser excluída.
 - **Ordenação da listagem:** fornecedor → número da nota (`numero`) → número da parcela (`parcela`).
 - `vlrTotal` *(calculado, não persistido — 3FN)* — `valor + juro + multa − desconto`, calculado pelo Backend a cada leitura (`shared/conta/contaTotal.ts`) e devolvido junto da conta; `POST .../calcular` dá a prévia ao formulário, que o exibe sob os campos de valor e encargos.
-- **Operações:** `consultarContasPagar()`, `adicionarContaPagar()` (já baixada); a exclusão é interna a `cancelarCompra()` (`CancelarContasDaCompra`)
+- **Operações:** `consultarContasPagar()`, `registrarBaixa()` (financeiro); a criação é interna a `adicionarCompra()` (uma conta por parcela, sem cadastro manual); a exclusão é interna a `cancelarCompra()` (`CancelarContasDaCompra`)
 
 ### ContasAReceber
 - **Atributos:** `numero`, `modelo`, `serie`, `parcela`, `codCliente`, `codFormaDePag`, `dtVencimento`, `valor`, `juro`, `desconto`, `multa`, `valorBaixa`, `dtBaixa`, `justificativaCancelamento`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
@@ -262,8 +264,8 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
 - **Lançamento (`adicionarCompra()`):** o cadastro é o lançamento; numa única transação, soma a `quantidade`
   de cada item ao `estoque` do produto, recalcula `custoMedioProd` (média ponderada; se
   ainda for 0, a média parte de `custoProd`), grava `custoProd` com o custo unitário do
-  item e preenche `dtEntrada` (além de gravar cabeçalho, itens e parcelas). **Não gera Contas a Pagar** — os títulos continuam
-  cadastrados manualmente. Cancelar uma compra lançada estorna estoque e custo médio.
+  item e preenche `dtEntrada` (além de gravar cabeçalho, itens e parcelas). **Gera uma Conta a Pagar por parcela da compra**
+  (em aberto, na mesma transação). Cancelar uma compra lançada estorna estoque e custo médio.
 - **Totais e fechamento (RN012, RN015):** o total dos produtos aparece logo após a
   tabela de itens; o total da compra vem depois dos subtotais; ao final, o formulário
   apresenta **saldo** e **preço de venda**.
@@ -303,7 +305,7 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
   suas `Parcelas` originais (RN023). Ficam persistidas em `CompraParcelas` (ver abaixo),
   gravadas junto com a compra e sem edição posterior, como `CompraProduto`; a compra
   exige **≥ 1 parcela**, vencimentos crescentes e posteriores à emissão e **soma = `vlrTotal`**
-  (400 se divergir). Continua valendo: lançar a compra **não gera Contas a Pagar**.
+  (400 se divergir). Lançar a compra **gera uma Conta a Pagar para cada parcela** (valor, vencimento e forma de pagamento da parcela).
 - **Validação prévia do documento (RN007):** numa compra nova, `numero`/`modelo`/`serie`
   devem ser validados (formato e inexistência prévia no banco, via
   `validarDocumentoCompra()`) antes de liberar os demais campos do formulário.

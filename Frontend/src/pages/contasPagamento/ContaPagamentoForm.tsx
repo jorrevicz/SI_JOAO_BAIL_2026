@@ -20,11 +20,12 @@ import { comErroDoCampo, validarDecimal, validarDigitos } from '../../utils/vali
 // Novo: o botão "Lançar conta" cadastra a conta já baixada (sem edição, baixa posterior nem
 // exclusão). consulta: só leitura. Não há cancelamento/exclusão por esta tela: a conta a
 // pagar só é desativada pelo cancelamento da compra do mesmo documento (tela de Compras).
-export type ModoConta = 'consulta';
+export type ModoConta = 'consulta' | 'baixar';
 
 const TITULOS: Record < ModoConta, string > =
 {
   consulta: 'Consultar conta a pagar',
+  baixar:   'Registrar baixa da conta a pagar',
 };
 
 interface Props
@@ -50,9 +51,8 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
     juro:          inicial.juro          ?? '0.00',
     desconto:      inicial.desconto      ?? '0.00',
     multa:         inicial.multa         ?? '0.00',
-    // A conta nasce baixada: valor em branco = valor total calculado pelo Backend.
-    valorBaixa:    inicial.valorBaixa    ?? '',
-    dtBaixa:       inicial.dtBaixa       ? paraDataInput ( inicial.dtBaixa ) : hojeLocalParaDataInput(),
+    // Em baixa, preenche com data atual se vazio; em consulta, exibe a data existente ou vazio.
+    dtBaixa:       inicial.dtBaixa       ? paraDataInput ( inicial.dtBaixa ) : ( modo === 'baixar' ? hojeLocalParaDataInput() : '' ),
     isActive:      inicial.isActive ?? true,
   } );
 
@@ -115,11 +115,10 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
 
   const editando = !!( inicial.numero && inicial.modelo && inicial.serie && inicial.codFornecedor && inicial.parcela );
 
-  // Sem edição: fora do modo novo (consulta) tudo fica somente leitura. Uma conta cancelada
-  // (pela compra) mostra a justificativa só para leitura.
+  // Sem edição: fora do modo novo (consulta ou baixa) tudo fica bloqueado para edição.
+  // Uma conta cancelada (pela compra) mostra a justificativa só para leitura.
   const contaCancelada  = !!inicial.justificativaCancelamento;
-  const somenteLeitura  = modo !== undefined;
-  const edicaoBloqueada = somenteLeitura;
+  const edicaoBloqueada = modo !== undefined;
 
   // A chave (numero/modelo/serie/fornecedor/parcela) precisa ser validada — formato e
   // inexistência prévia — antes de liberar a edição dos demais campos (ver docs/02-arquitetura.md).
@@ -229,6 +228,43 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
     setErro ( '' );
     setErrosCampo ( {} );
 
+    if ( modo === 'baixar' )
+    {
+      setSalvando ( true );
+      try
+      {
+        const dtBaixaFinal = form.dtBaixa || hojeLocalParaDataInput();
+
+        await contasPagamentoService.baixar (
+          {
+            numero:        form.numero,
+            modelo:        form.modelo,
+            serie:         form.serie,
+            codFornecedor: campoFornecedor.codigo,
+            parcela:       form.parcela,
+          },
+          dtBaixaFinal
+        );
+        onSalvo();
+      }
+      catch ( err )
+      {
+        if ( err instanceof ApiError && err.erros )
+        {
+          setErrosCampo ( err.erros );
+        }
+        else
+        {
+          setErro ( ( err as Error ).message );
+        }
+      }
+      finally
+      {
+        setSalvando ( false );
+      }
+      return;
+    }
+
     const validacoes = await Promise.all ( [ campoFornecedor.validar(), campoFormaPag.validar() ] );
 
     if ( validacoes.includes ( false ) )
@@ -250,8 +286,7 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
       juro:          Number ( form.juro ).toFixed ( 2 ),
       desconto:      Number ( form.desconto ).toFixed ( 2 ),
       multa:         Number ( form.multa ).toFixed ( 2 ),
-      valorBaixa:    Number ( form.valorBaixa || vlrTotal ).toFixed ( 2 ),
-      dtBaixa:       form.dtBaixa,
+      dtBaixa:       form.dtBaixa || undefined,
       isActive:      form.isActive,
     };
 
@@ -379,14 +414,13 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
         </FormSecao>
 
         <FormSecao>
-          <FormCampo label="Data da baixa" obrigatorio colunas={ 3 } htmlFor="dtBaixa" erro={ errosCampo.dtBaixa }>
+          <FormCampo label="Data da baixa" colunas={ 3 } htmlFor="dtBaixa" erro={ errosCampo.dtBaixa }>
             <input
               id="dtBaixa"
               type="date"
               value={ form.dtBaixa }
               onChange={ ( evento ) => setForm ( { ...form, dtBaixa: evento.target.value } ) }
-              required
-              disabled={ !editando && !chaveValidada || edicaoBloqueada }
+              disabled={ modo === 'consulta' || ( !editando && !chaveValidada ) }
             />
           </FormCampo>
 
@@ -494,18 +528,14 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
         </FormSecao>
 
         <FormSecao>
-          <FormCampo label="Valor da baixa" colunas={ 2 } htmlFor="valorBaixa" erro={ errosCampo.valorBaixa }>
+          <FormCampo label="Valor da baixa" colunas={ 2 } htmlFor="valorBaixa">
             <input
               id="valorBaixa"
               type="number"
               step="0.01"
               min="0"
-              value={ form.valorBaixa }
-              onChange={ ( evento ) =>
-              {
-                setForm ( { ...form, valorBaixa: evento.target.value } );
-                setErrosCampo ( ( anterior ) => comErroDoCampo ( anterior, 'valorBaixa', validarDecimal ( evento.target.value, 2, 'O valor da baixa' ) ) );
-              } }
+              // Calculado pelo Backend: a conta é baixada pelo valor total.
+              value={ inicial.valorBaixa ?? vlrTotal }
               placeholder={ vlrTotal }
               disabled={ !editando && !chaveValidada || edicaoBloqueada }
               readOnly
@@ -545,10 +575,17 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
 
         <FormAcoes>
           <Botao type="button" $variante="secundario" onClick={ onCancelar }>
-            { somenteLeitura ? 'Voltar' : 'Cancelar' }
+            { modo === 'consulta' ? 'Voltar' : 'Cancelar' }
           </Botao>
           {
-            !somenteLeitura && (
+            modo === 'baixar' && (
+              <Botao type="submit" disabled={ salvando }>
+                { salvando ? 'Registrando baixa…' : 'Confirmar registro da baixa' }
+              </Botao>
+            )
+          }
+          {
+            !modo && (
               <Botao type="submit" disabled={ salvando || ( !editando && !chaveValidada ) || edicaoBloqueada }>
                 { salvando ? 'Lançando…' : 'Lançar conta' }
               </Botao>

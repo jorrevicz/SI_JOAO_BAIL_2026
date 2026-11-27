@@ -134,4 +134,20 @@ export class ContasPagamentoController
             next ( err );
         }
     }
+
+    BaixarContaController = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) =>
+    {
+        try
+        {
+            res.status ( 200 ).json ( await this.service.BaixarConta ( ExtrairId ( req ), req.body.dtBaixa, req.codUser! ) );
+        }
+        catch ( err )
+        {
+            next ( err );
+        }
+    }
 }

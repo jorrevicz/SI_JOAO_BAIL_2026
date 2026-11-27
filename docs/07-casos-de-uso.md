@@ -114,9 +114,10 @@ Ativação comum: **clicar no item de menu** correspondente.
   [regras transversais](#regras-de-negócio-transversais).
 - **RN007 — Cancelamento só antes do pagamento:** uma parcela só pode ser **cancelada
   enquanto não tiver sido paga** — isto é, enquanto o título gerado a partir dela
-  (conta a pagar/receber) não tiver `valorBaixa`/`dtBaixa`. *Observação:* como as contas
-  agora nascem já baixadas, esta regra deixou de ter efeito prático para títulos novos
-  (ver [Contas a Pagar](#gerenciar-contas-a-pagar), RN004).
+  (conta a pagar/receber) não tiver `valorBaixa`/`dtBaixa`. *Observação:* as contas a pagar
+  são geradas pela compra a partir de `CompraParcelas` (não de `Parcelas`), então a regra
+  só se aplica a títulos sem vínculo formal com a parcela (ver
+  [Contas a Pagar](#gerenciar-contas-a-pagar), RN004).
 - Parcela **não** é alvo do [RN004 transversal](#regras-de-negócio-transversais):
   `ContasAPagar`/`ContasAReceber` guardam apenas `codFormaDePag` (não `codParcela` — o
   vínculo formal foi removido, ver migration `fix-contas-a-pagar`), então nenhuma tabela
@@ -170,10 +171,19 @@ Ativação comum: **clicar no item de menu** correspondente.
 - **RN003 (transversal):** a exclusão da conta a pagar acontece dentro de
   `cancelarCompra()`, que exige reautenticação — ver
   [regras transversais](#regras-de-negócio-transversais).
-- **RN004 — Conta nasce já baixada (sem estado "em aberto"):** `valorBaixa` e `dtBaixa`
-  são **obrigatórios no cadastro** — o botão do formulário passa a ser **Lançar conta** e
-  grava a conta já baixada (valor em branco = `vlrTotal` calculado pelo Backend). Não há
-  edição, exclusão nem baixa posterior (`PUT`, `DELETE` e `PATCH .../baixa` removidos).
+- **RN004 — Geração automática pela compra lançada:** a conta a pagar **não é criada
+  pelo usuário nem a partir de outra conta** (não há `POST` nem botão de cadastro na tela
+  de Contas a Pagar). Ao **lançar uma compra** ([Gerenciar Compras](#gerenciar-compras),
+  RN013), o sistema gera, na mesma transação (RNF06), **uma conta a pagar para cada
+  parcela** da compra (`CompraParcelas`), já preenchida: `numero`/`modelo`/`serie`/
+  `codFornecedor` da compra, `parcela` (número da parcela), `codFormaDePag`,
+  `dtVencimento` e `valor` da parcela; `juro`, `desconto` e `multa` nascem 0. A conta
+  nasce **em aberto** (sem `valorBaixa`/`dtBaixa`).
+- **RN008 — Baixa pelo responsável financeiro:** o usuário responsável pelo financeiro
+  **consulta** a conta e **registra a baixa** (`registrarBaixa()`, `PATCH .../baixa`),
+  informando `valorBaixa` (em branco = `vlrTotal` calculado pelo Backend) e `dtBaixa`.
+  Conta já baixada ou cancelada não pode ser baixada de novo (409). Não há edição nem
+  exclusão avulsa (`PUT` e `DELETE` inexistentes).
 - **RN007 — Exclusão só a partir da compra cancelada:** a conta a pagar **não** pode ser
   cancelada nem excluída pela própria tela/API de Contas a Pagar (`PATCH .../cancelar`
   removido; a listagem só tem **Consultar**). Ela é excluída (soft delete:
@@ -184,17 +194,17 @@ Ativação comum: **clicar no item de menu** correspondente.
   cancela cada parcela pela **chave primária completa**. Conta a pagar sem compra
   correspondente permanece ativa.
 - **RN005 — Data da baixa no lugar da emissão:** a conta **não tem `dtEmissao`** (migration
-  `remove-data-emissao-das-contas`): como nasce já baixada, `dtBaixa` ocupa esse papel.
-  `dtVencimento` e `dtBaixa` são obrigatórios, armazenados como `TimestampTz(3)` (data **e
-  hora**, com fuso explícito). Não há checagem cruzada entre as duas datas — pagar depois
+  `remove-data-emissao-das-contas`): o vencimento vem da parcela da compra e `dtBaixa` registra o pagamento.
+  `dtVencimento` é obrigatório (preenchido na geração) e `dtBaixa` é obrigatória na baixa, armazenados como `Date` (só **dia, mês e
+  ano**, `AAAA-MM-DD`, sem horário nem fuso — migration `datas-de-negocio-somente-dia`). Não há checagem cruzada entre as duas datas — pagar depois
   do vencimento é legítimo (com juro e multa). O Frontend usa
-  `<input type="datetime-local">` (sempre em UTC — ver princípio de datas em
-  [docs/06](06-modelo-de-dados.md#princípios-de-modelagem)) e pré-preenche, na criação, o
-  vencimento com o fim do dia de hoje (23:59 UTC) e a baixa com a data/hora atual.
+  `<input type="date">` (ver princípio de datas em
+  [docs/06](06-modelo-de-dados.md#princípios-de-modelagem)) no modal de baixa, pré-preenchido
+  com a data de hoje.
 - **RN006 — Ordenação da listagem:** a listagem é ordenada por **fornecedor**, depois
   por **número da nota** (`numero`) e, por fim, por **número da parcela** (`parcela`).
-- **Pós-condição:** cadastrar (já baixada) e consultar contas a pagar; a exclusão vem do
-  cancelamento da compra.
+- **Pós-condição:** contas geradas pela compra lançada; consultar e registrar a baixa; a
+  exclusão vem do cancelamento da compra.
 
 ### Gerenciar Contas a Receber
 - **Ator:** Usuário · **RF:** RF12
@@ -323,7 +333,8 @@ Ativação comum: **clicar no item de menu** correspondente.
   "Salvar": ele cadastra a compra e efetiva a entrada numa única transação (RNF06) —
   grava cabeçalho, itens e parcelas, soma as quantidades ao estoque, recalcula o custo
   médio ponderado, atualiza o custo da última compra de cada produto e preenche
-  `dtEntrada` — e **não gera Contas a Pagar** (cadastradas à parte). Antes de lançar o
+  `dtEntrada` — e **gera automaticamente uma Conta a Pagar para cada parcela** da compra
+  ([Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar), RN004). Antes de lançar o
   Frontend pede confirmação. Não há `PUT`, `DELETE` nem `PATCH .../lancar`: a compra
   lançada só pode ser **cancelada** (com estorno de estoque e custo médio — RN014).
 - **RN014 — Fluxo de cancelamento:** o botão **Cancelar** abre o formulário da compra

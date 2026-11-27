@@ -154,7 +154,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000210', modelo: '01', serie: '01', parcela: 1,
                 codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '10.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         const res = await request ( app )
@@ -186,8 +186,6 @@ describe ( 'ContasPagamento routes', () =>
                 'O valor do desconto deve ser um decimal e positivo.',
                 'O valor da multa deve ser um decimal e positivo.',
                 'O valor da conta deve ser um decimal e positivo.',
-                'O valor da baixa deve ser um decimal e positivo.',
-                'A data da baixa é inválida',
             ].join ( '; ' ),
             erros: {
                 numero:        'O identificador deve conter apenas números.',
@@ -201,8 +199,6 @@ describe ( 'ContasPagamento routes', () =>
                 desconto:      'O valor do desconto deve ser um decimal e positivo.',
                 multa:         'O valor da multa deve ser um decimal e positivo.',
                 valor:         'O valor da conta deve ser um decimal e positivo.',
-                valorBaixa:    'O valor da baixa deve ser um decimal e positivo.',
-                dtBaixa:       'A data da baixa é inválida',
             },
         });
     });
@@ -215,7 +211,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000000', modelo: '01', serie: '01', parcela: 1,
                 codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         expect ( res.status ).toBe ( 400 );
@@ -230,7 +226,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000211', modelo: '00', serie: '00', parcela: 1,
                 codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         expect ( res.status ).toBe ( 400 );
@@ -246,7 +242,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000212', modelo: '01', serie: '01', parcela: 1,
                 codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '0.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         expect ( res.status ).toBe ( 400 );
@@ -261,7 +257,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000201', modelo: '01', serie: '01', parcela: 1,
                 codFornecedor: 999999, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         expect ( res.status ).toBe ( 400 );
@@ -276,7 +272,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000202', modelo: '01', serie: '01', parcela: 1,
                 codFornecedor, codFormaDePag: 999999, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         expect ( res.status ).toBe ( 400 );
@@ -291,7 +287,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000203', modelo: '01', serie: '01', parcela: 1,
                 codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '150.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         expect ( res.status ).toBe ( 201 );
@@ -302,8 +298,66 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000203', codFornecedor, codFormaDePag,
                 dtVencimento: DT_VENCIMENTO_ISO,
                 valor: '150.00', juro: '0.00', desconto: '0.00', multa: '0.00',
+                valorBaixa: '150.00',
             })
         );
+    });
+
+    it ( 'POST /api/contas-pagamento sem dtBaixa cria a conta em aberto, com valorBaixa igual ao valor total', async () =>
+    {
+        const res = await request ( app )
+            .post ( BASE )
+            .send ({
+                numero: '000000213', modelo: '01', serie: '01', parcela: 1,
+                codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
+                valor: '100.00', juro: '5.00', desconto: '2.00', multa: '1.00',
+            });
+
+        expect ( res.status ).toBe ( 201 );
+        expect ( res.body.dtBaixa ).toBeNull();
+        expect ( res.body.valorBaixa ).toBe ( '104.00' );
+        expect ( res.body.vlrTotal ).toBe ( '104.00' );
+    });
+
+    it ( 'PATCH /api/contas-pagamento/.../baixar registra a data da baixa de uma conta em aberto', async () =>
+    {
+        await request ( app )
+            .post ( BASE )
+            .send ({
+                numero: '000000214', modelo: '01', serie: '01', parcela: 1,
+                codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
+                valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00',
+            });
+
+        const url = `${ BASE }/000000214/01/01/${ codFornecedor }/1/baixar`;
+
+        const res = await request ( app ).patch ( url ).send ( { dtBaixa: '2026-02-01' } );
+
+        expect ( res.status ).toBe ( 200 );
+        expect ( res.body.dtBaixa ).toBe ( '2026-02-01' );
+        expect ( res.body.valorBaixa ).toBe ( '100.00' );
+
+        const repetida = await request ( app ).patch ( url ).send ( { dtBaixa: '2026-02-02' } );
+
+        expect ( repetida.status ).toBe ( 409 );
+        expect ( repetida.body.mensagem ).toBe ( 'Esta conta a pagar já foi baixada.' );
+    });
+
+    it ( 'PATCH /api/contas-pagamento/.../baixar sem dtBaixa retorna 400', async () =>
+    {
+        const res = await request ( app ).patch ( `${ BASE }/000000214/01/01/${ codFornecedor }/1/baixar` ).send ( {} );
+
+        expect ( res.status ).toBe ( 400 );
+        expect ( res.body.erros.dtBaixa ).toBe ( 'A data da baixa é inválida' );
+    });
+
+    it ( 'PATCH /api/contas-pagamento/.../baixar de conta inexistente retorna 404', async () =>
+    {
+        const res = await request ( app )
+            .patch ( `${ BASE }/000000999/01/01/${ codFornecedor }/1/baixar` )
+            .send ( { dtBaixa: '2026-02-01' } );
+
+        expect ( res.status ).toBe ( 404 );
     });
 
     it ( 'POST /api/contas-pagamento com a mesma chave (número, modelo, série, fornecedor e parcela) retorna 409', async () =>
@@ -314,7 +368,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000203', modelo: '01', serie: '01', parcela: 1,
                 codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '150.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         expect ( res.status ).toBe ( 409 );
@@ -329,7 +383,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000203', modelo: '01', serie: '01', parcela: 2,
                 codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '150.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         expect ( res.status ).toBe ( 201 );
@@ -344,7 +398,7 @@ describe ( 'ContasPagamento routes', () =>
                 numero: '000000206', modelo: '01', serie: '01', parcela: 1,
                 codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
                 valor: '80.00', juro: '0.00', desconto: '0.00', multa: '0.00',
-                valorBaixa: '10.00', dtBaixa: '2026-01-11',
+                dtBaixa: '2026-01-11',
             });
 
         const id = `${ BASE }/000000206/01/01/${ codFornecedor }/1`;

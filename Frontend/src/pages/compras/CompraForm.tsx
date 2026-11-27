@@ -367,7 +367,7 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
       return;
     }
 
-    if (!window.confirm('Lançar a compra? O estoque e o custo médio dos produtos serão atualizados e a compra não poderá mais ser editada.')) {
+    if (!window.confirm('Lançar a compra? O estoque e o custo médio dos produtos serão atualizados, as contas a pagar serão geradas no financeiro e a compra não poderá mais ser editada.')) {
       return;
     }
 

@@ -16,6 +16,7 @@ function MakeRepo
         Create:          vi.fn(),
         ListAtivasPorDocumento: vi.fn(),
         Cancelar:        vi.fn(),
+        Baixar:          vi.fn(),
         ...over,
     };
 }
@@ -27,6 +28,7 @@ function MakeComprasRepo
 {
     return {
         FindById: vi.fn(),
+        ListParcelas: vi.fn(),
         ...over,
     };
 }
@@ -168,6 +170,24 @@ describe ( 'ContasPagamentoService', () =>
             expect ( repo.Cancelar ).not.toHaveBeenCalled();
         });
 
+        it ( 'lança 409 quando há contas a pagar já baixadas', async () =>
+        {
+            const VALORES = { valor: '50.00', juro: '0.00', multa: '0.00', desconto: '0.00' };
+            comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: false } );
+            repo.ListAtivasPorDocumento.mockResolvedValue
+            ([
+                { ...DOCUMENTO, parcela: 1, ...VALORES, dtBaixa: new Date(), justificativaCancelamento: null },
+            ]);
+
+            await expect (
+                service.CancelarContasDaCompra ( COMPRA_ID, 'Compra cancelada', 1, TRANSACAO )
+            ).rejects.toMatchObject
+            (
+                { status: 409, message: 'Não é possível cancelar a compra pois existem contas a pagar já baixadas.' }
+            );
+            expect ( repo.Cancelar ).not.toHaveBeenCalled();
+        });
+
         it ( 'exclui cada parcela do documento pela chave primária completa quando a compra está desativada', async () =>
         {
             const VALORES = { valor: '50.00', juro: '0.00', multa: '0.00', desconto: '0.00' };
@@ -196,6 +216,158 @@ describe ( 'ContasPagamentoService', () =>
 
             await expect ( service.CancelarContasDaCompra ( COMPRA_ID, 'Compra cancelada', 1, TRANSACAO ) ).resolves.toEqual ( [] );
             expect ( repo.Cancelar ).not.toHaveBeenCalled();
+        });
+    });
+
+    describe ( 'BaixarConta', () =>
+    {
+        const DT_BAIXA = '2026-02-01';
+        const VALORES  = { valor: '100.00', juro: '5.00', multa: '1.00', desconto: '2.00', valorBaixa: '104.00' };
+
+        it ( 'lança 404 quando a conta não existe', async () =>
+        {
+            repo.FindById.mockResolvedValue ( null );
+
+            await expect ( service.BaixarConta ( ID_TESTE, DT_BAIXA, 1 ) ).rejects.toMatchObject ( { status: 404 } );
+            expect ( repo.Baixar ).not.toHaveBeenCalled();
+        });
+
+        it ( 'lança 409 quando a conta está cancelada', async () =>
+        {
+            repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: false, dtBaixa: null } );
+
+            await expect ( service.BaixarConta ( ID_TESTE, DT_BAIXA, 1 ) ).rejects.toMatchObject ( { status: 409 } );
+            expect ( repo.Baixar ).not.toHaveBeenCalled();
+        });
+
+        it ( 'lança 409 quando a conta já foi baixada', async () =>
+        {
+            repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: new Date() } );
+
+            await expect ( service.BaixarConta ( ID_TESTE, DT_BAIXA, 1 ) ).rejects.toMatchObject
+            (
+                { status: 409, message: 'Esta conta a pagar já foi baixada.' }
+            );
+            expect ( repo.Baixar ).not.toHaveBeenCalled();
+        });
+
+        it ( 'lança 409 quando a baixa concorrente não atualiza nenhuma linha', async () =>
+        {
+            repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: null } );
+            repo.Baixar.mockResolvedValue ( null );
+
+            await expect ( service.BaixarConta ( ID_TESTE, DT_BAIXA, 1 ) ).rejects.toMatchObject ( { status: 409 } );
+        });
+
+        it ( 'registra a data da baixa e devolve a conta com o valor total', async () =>
+        {
+            repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: null } );
+            repo.Baixar.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: DT_BAIXA } );
+
+            const resultado = await service.BaixarConta ( ID_TESTE, DT_BAIXA, 7 );
+
+            expect ( repo.Baixar ).toHaveBeenCalledWith ( ID_TESTE, DT_BAIXA, 7 );
+            expect ( resultado ).toMatchObject ( { dtBaixa: DT_BAIXA, valorBaixa: '104.00', vlrTotal: '104.00' } );
+        });
+    });
+
+    describe ( 'CreatePagamentosPorCompra', () =>
+    {
+        const COMPRA_ID = { numero: '000000001', modelo: '01', serie: '01', codForn: 1 };
+        const TRANSACAO = {} as never;
+
+        function MakeParcela ( numParcela: number, valor: string )
+        {
+            return {
+                ...COMPRA_ID,
+                numParcela,
+                codFormaDePag: 2,
+                valor,
+                dtVencimento:  `2026-10-${ String ( 10 + numParcela ).padStart ( 2, '0' ) }`,
+            };
+        }
+
+        it ( 'lança 404 quando a compra não existe', async () =>
+        {
+            comprasRepo.FindById.mockResolvedValue ( null );
+
+            await expect ( service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO ) )
+                .rejects.toMatchObject ( { status: 404 } );
+            expect ( comprasRepo.ListParcelas ).not.toHaveBeenCalled();
+            expect ( repo.Create ).not.toHaveBeenCalled();
+        });
+
+        it ( 'chama Create uma vez para cada parcela da compra', async () =>
+        {
+            comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: true } );
+            comprasRepo.ListParcelas.mockResolvedValue
+            ([
+                MakeParcela ( 1, '100.00' ),
+                MakeParcela ( 2, '100.00' ),
+                MakeParcela ( 3, '100.00' ),
+            ]);
+
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO );
+
+            expect ( comprasRepo.FindById ).toHaveBeenCalledWith ( COMPRA_ID, TRANSACAO );
+            expect ( comprasRepo.ListParcelas ).toHaveBeenCalledWith ( COMPRA_ID, TRANSACAO );
+            expect ( repo.Create ).toHaveBeenCalledTimes ( 3 );
+        });
+
+        it ( 'cria cada conta com a chave do documento, a parcela correspondente e a mesma transação', async () =>
+        {
+            comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: true } );
+            comprasRepo.ListParcelas.mockResolvedValue ( [ MakeParcela ( 1, '60.00' ), MakeParcela ( 2, '40.00' ) ] );
+
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, 7, TRANSACAO );
+
+            expect ( repo.Create ).toHaveBeenNthCalledWith
+            (
+                1,
+                expect.objectContaining ( { numero: '000000001', modelo: '01', serie: '01', codFornecedor: 1, parcela: 1, valor: '60.00', codFormaDePag: 2 } ),
+                7,
+                TRANSACAO
+            );
+            expect ( repo.Create ).toHaveBeenNthCalledWith
+            (
+                2,
+                expect.objectContaining ( { numero: '000000001', modelo: '01', serie: '01', codFornecedor: 1, parcela: 2, valor: '40.00', codFormaDePag: 2 } ),
+                7,
+                TRANSACAO
+            );
+        });
+
+        it ( 'cria as contas em aberto: sem dtBaixa e sem valorBaixa (calculado pelo repositório)', async () =>
+        {
+            comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: true } );
+            comprasRepo.ListParcelas.mockResolvedValue ( [ MakeParcela ( 1, '60.00' ) ] );
+
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO );
+
+            const conta = repo.Create.mock.calls[ 0 ][ 0 ];
+
+            expect ( conta.dtBaixa ).toBeUndefined();
+            expect ( conta ).not.toHaveProperty ( 'valorBaixa' );
+        });
+
+        it ( 'chama Create uma única vez quando a compra tem apenas uma parcela', async () =>
+        {
+            comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: true } );
+            comprasRepo.ListParcelas.mockResolvedValue ( [ MakeParcela ( 1, '300.00' ) ] );
+
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO );
+
+            expect ( repo.Create ).toHaveBeenCalledTimes ( 1 );
+        });
+
+        it ( 'não chama Create quando a compra não possui parcelas', async () =>
+        {
+            comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: true } );
+            comprasRepo.ListParcelas.mockResolvedValue ( [] );
+
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO );
+
+            expect ( repo.Create ).not.toHaveBeenCalled();
         });
     });
 

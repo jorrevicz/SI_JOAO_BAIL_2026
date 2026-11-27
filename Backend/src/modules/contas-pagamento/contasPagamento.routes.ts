@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Validate } from '../../shared/validation/validate';
 import
 {
+    baixarContaAPagarSchema,
     calcularTotalContaSchema,
     createContasAPagarSchema,
 } from './contasPagamento.schema';
@@ -17,6 +18,7 @@ ContasPagamentoRouter.get    ( '/validar',                controller.ValidarChav
 ContasPagamentoRouter.post   ( '/calcular',               Validate ( calcularTotalContaSchema ), controller.CalcularTotalController );
 ContasPagamentoRouter.get    ( ID_PATH,                   controller.GetByIdContasController   );
 ContasPagamentoRouter.post   ( '/',                       Validate ( createContasAPagarSchema ),      controller.CreateContaController    );
+ContasPagamentoRouter.patch  ( `${ ID_PATH }/baixar`,     Validate ( baixarContaAPagarSchema ),       controller.BaixarContaController    );
 
 // Sem exclusão nem cancelamento por aqui: a conta a pagar só é desativada pelo cancelamento
 // da compra (`PATCH /api/compras/.../cancelar`), que chama `CancelarContasDaCompra`.
