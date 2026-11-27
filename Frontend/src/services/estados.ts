@@ -12,6 +12,13 @@ export interface Estado
   isActive: boolean;
 }
 
+// Linha da listagem (GET sem chave): descrições das FKs que o Backend acrescenta por
+// LEFT JOIN (nome do país), exibidas ao lado dos códigos nas tabelas.
+export interface EstadoListagem extends Estado
+{
+  pais: string | null;
+}
+
 export interface CreateEstadoInput
 {
   codPais: number;
@@ -27,7 +34,7 @@ export const estadosService = {
     codPais?: number,
     params?: { limit?: number; after?: number }
   ) => api
-    .get < Estado[] > ( '/api/estados', { params: { ...( codPais ? { codPais } : {} ), ...params } } )
+    .get < EstadoListagem[] > ( '/api/estados', { params: { ...( codPais ? { codPais } : {} ), ...params } } )
     .then ( ( resposta ) => resposta.data ),
 
   obter: (

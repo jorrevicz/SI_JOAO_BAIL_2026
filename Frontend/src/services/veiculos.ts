@@ -15,6 +15,13 @@ export interface Veiculo
   isActive:      boolean;
 }
 
+// Linha da listagem (GET sem chave): descrições das FKs que o Backend acrescenta por
+// LEFT JOIN (nome do estado), exibidas ao lado dos códigos nas tabelas.
+export interface VeiculoListagem extends Veiculo
+{
+  estado: string | null;
+}
+
 export interface CreateVeiculoInput
 {
   placaVeiculo:  string;
@@ -33,7 +40,7 @@ export const veiculosService = {
     codTransp?: number,
     params?: { limit?: number; after?: number }
   ) => api
-    .get < Veiculo[] > ( '/api/veiculos', { params: { ...( codTransp ? { codTransp } : {} ), ...params } } )
+    .get < VeiculoListagem[] > ( '/api/veiculos', { params: { ...( codTransp ? { codTransp } : {} ), ...params } } )
     .then ( ( resposta ) => resposta.data ),
 
   obter: (

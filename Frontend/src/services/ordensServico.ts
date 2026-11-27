@@ -85,6 +85,14 @@ export interface OrdemServico
   isActive:              boolean;
 }
 
+// Linha da listagem (GET sem chave): descrições das FKs que o Backend acrescenta por
+// LEFT JOIN (nome do cliente e nome do aparelho ("aparelho" é o objeto no detalhe)), exibidas ao lado dos códigos nas tabelas.
+export interface OrdemServicoListagem extends OrdemServico
+{
+  cliente:      string | null;
+  nomeAparelho: string | null;
+}
+
 export interface OrdemServicoDetalhe extends OrdemServico
 {
   aparelho:          Aparelho;
@@ -195,7 +203,7 @@ export const ordensServicoService = {
   listar: (
     params?: { limit?: number; after?: number; codCliente?: number }
   ) => api
-    .get < OrdemServico[] > ( '/api/ordens-servico', { params } )
+    .get < OrdemServicoListagem[] > ( '/api/ordens-servico', { params } )
     .then ( ( resposta ) => resposta.data ),
 
   obter: (

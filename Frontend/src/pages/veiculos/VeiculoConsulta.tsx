@@ -1,4 +1,4 @@
-import { type Veiculo, veiculosService } from "../../services/veiculos";
+import { type Veiculo, type VeiculoListagem, veiculosService } from "../../services/veiculos";
 import { useEffect, useState } from "react";
 import 
 { 
@@ -37,12 +37,12 @@ interface Props
     onCancelar: () => void;
 }
 
-const columnHelper = createColumnHelper < Veiculo >()
+const columnHelper = createColumnHelper < VeiculoListagem >()
 
 export function VeiculoConsulta ( { onSelecionar, onCancelar }: Props )
 {
     'use no memo';
-    const [ dados, setDados ] = useState < Veiculo[] >([]);
+    const [ dados, setDados ] = useState < VeiculoListagem[] >([]);
     const [ selecionado, setSel ] = useState ( false );
     const [ veicSel, setVeicSel ] = useState < Veiculo | null > ( null );
     const [ edit, setEdit ] = useState < Partial < Veiculo > | null > ( null );
@@ -98,7 +98,8 @@ export function VeiculoConsulta ( { onSelecionar, onCancelar }: Props )
 
     const columns = [
         columnHelper.accessor ( 'codVeiculo', { meta: { numerico: true }, header: 'Código' } ),
-        columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código Estado' }),
+        columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código Estado', cell: ( info ) => info.getValue() ?? '—' }),
+        columnHelper.accessor ( 'estado', { header: 'Estado', cell: ( info ) => <InfoBlock title={ info.getValue() ?? undefined }>{ info.getValue() ?? '—' }</InfoBlock> } ),
         columnHelper.accessor ( 'codAntt', { meta: { numerico: true }, header: 'Código ANTT' } ),
         columnHelper.accessor ( 'placaVeiculo', { header: 'Placa' } ),
         columnHelper.accessor (

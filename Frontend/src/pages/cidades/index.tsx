@@ -11,7 +11,7 @@ import {
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
 import { InfoBlock } from '../../components/tabela/style';
-import { cidadesService, type Cidade } from '../../services/cidades';
+import { cidadesService, type Cidade, type CidadeListagem } from '../../services/cidades';
 import {
   Toolbar, GrupoBotoes, Botao, InputBusca,
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
@@ -19,12 +19,12 @@ import {
 import { CidadeForm } from './CidadeForm';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper < Cidade >();
+const columnHelper = createColumnHelper < CidadeListagem >();
 
 export function CidadesPage ()
 {
   'use no memo';
-  const [ dados, setDados ] = useState < Cidade[] > ( [] );
+  const [ dados, setDados ] = useState < CidadeListagem[] > ( [] );
   const [ editando, setEditando ] = useState < Partial < Cidade > | null > ( null );
   const [ erro, setErro ] = useState ( '' );
   const { sorting, setSorting } = useTabelaOrdenada ( 'cidade' );
@@ -59,6 +59,7 @@ export function CidadesPage ()
   const columns = [
     columnHelper.accessor ( 'codCidade', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código Estado' } ),
+    columnHelper.accessor ( 'estado', { header: 'Estado', cell: ( info ) => <InfoBlock title={ info.getValue() ?? undefined }>{ info.getValue() ?? '—' }</InfoBlock> } ),
     columnHelper.accessor ( 'cidade', { header: 'Cidade' } ),
     columnHelper.accessor (
       'ddd',

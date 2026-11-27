@@ -29,6 +29,14 @@ export interface Fornecedor
   isActive:       boolean;
 }
 
+// Linha da listagem (GET sem chave): descrições das FKs que o Backend acrescenta por
+// LEFT JOIN (nome da cidade e descrição da condição de pagamento), exibidas ao lado dos códigos nas tabelas.
+export interface FornecedorListagem extends Fornecedor
+{
+  cidade:            string | null;
+  condicaoPagamento: string | null;
+}
+
 export interface CreateFornecedorInput
 {
   codCidade:       number;
@@ -59,7 +67,7 @@ export const fornecedoresService = {
   listar: (
     params?: { limit?: number; after?: number }
   ) => api
-    .get < Fornecedor[] > ( '/api/fornecedores', { params } )
+    .get < FornecedorListagem[] > ( '/api/fornecedores', { params } )
     .then ( ( resposta ) => resposta.data ),
 
   obter: (

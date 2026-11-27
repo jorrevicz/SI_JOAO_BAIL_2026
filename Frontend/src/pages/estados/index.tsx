@@ -11,7 +11,7 @@ import {
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
 import { InfoBlock } from '../../components/tabela/style';
-import { estadosService, type Estado } from '../../services/estados';
+import { estadosService, type Estado, type EstadoListagem } from '../../services/estados';
 import {
   Toolbar, GrupoBotoes, Botao, InputBusca,
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
@@ -19,12 +19,12 @@ import {
 import { EstadoForm } from './EstadoForm';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper < Estado >();
+const columnHelper = createColumnHelper < EstadoListagem >();
 
 export function EstadosPage ()
 {
   'use no memo';
-  const [ dados, setDados ] = useState < Estado[] > ( [] );
+  const [ dados, setDados ] = useState < EstadoListagem[] > ( [] );
   const [ editando, setEditando ] = useState < Partial < Estado > | null > ( null );
   const [ erro, setErro ] = useState ( '' );
   const { sorting, setSorting } = useTabelaOrdenada ( 'estado' );
@@ -61,6 +61,7 @@ export function EstadosPage ()
   const columns = [
     columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 'codPais', { meta: { numerico: true }, header: 'Código País' } ),
+    columnHelper.accessor ( 'pais', { header: 'País', cell: ( info ) => <InfoBlock title={ info.getValue() ?? undefined }>{ info.getValue() ?? '—' }</InfoBlock> } ),
     columnHelper.accessor ( 'estado', { header: 'Estado' } ),
     columnHelper.accessor ( 'uf', { header: 'UF' } ),
     columnHelper.accessor (

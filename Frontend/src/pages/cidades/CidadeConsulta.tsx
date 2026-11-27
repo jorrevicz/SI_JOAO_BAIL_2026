@@ -1,4 +1,4 @@
-import { type Cidade, cidadesService } from "../../services/cidades";
+import { type Cidade, type CidadeListagem, cidadesService } from "../../services/cidades";
 import { useEffect, useState } from "react";
 import { 
     useReactTable, 
@@ -33,12 +33,12 @@ interface Props
     onCancelar: () => void;
 }
 
-const columnHelper = createColumnHelper < Cidade >()
+const columnHelper = createColumnHelper < CidadeListagem >()
 
 export function CidadeConsulta ( { onSelecionar, onCancelar }: Props )
 {
     'use no memo';
-    const [ dados, setDados ] = useState < Cidade[] > ( [] );
+    const [ dados, setDados ] = useState < CidadeListagem[] > ( [] );
     const [ selecionado, setSel ] = useState ( false );
     const [ cidadeSel, setCidadeSel ] = useState < Cidade | null > ( null );
     const [ edit, setEdit ] = useState < Partial < Cidade > | null > ( null );
@@ -96,6 +96,7 @@ export function CidadeConsulta ( { onSelecionar, onCancelar }: Props )
     const columns = [
         columnHelper.accessor ( 'codCidade', { meta: { numerico: true }, header: 'Código' } ),
         columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: () => <>Código<br/>Estado</> } ),
+        columnHelper.accessor ( 'estado', { header: 'Estado', cell: ( info ) => info.getValue() ?? '—' } ),
         columnHelper.accessor ( 'cidade', { header: 'Cidade' } ),
         columnHelper.accessor (
           'ddd',

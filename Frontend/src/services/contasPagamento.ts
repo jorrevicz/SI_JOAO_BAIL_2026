@@ -33,6 +33,14 @@ export interface ContaAPagar
   isActive:                    boolean;
 }
 
+// Linha da listagem (GET sem chave): descrições das FKs que o Backend acrescenta por
+// LEFT JOIN (nome do fornecedor e descrição da forma de pagamento), exibidas ao lado dos códigos nas tabelas.
+export interface ContaAPagarListagem extends ContaAPagar
+{
+  fornecedor: string | null;
+  formaDePag: string | null;
+}
+
 export interface CreateContaAPagarInput
 {
   numero:        string;
@@ -77,7 +85,7 @@ export const contasPagamentoService = {
   listar: (
     params?: { limit?: number }
   ) => api
-    .get < ContaAPagar[] > ( '/api/contas-pagamento', { params } )
+    .get < ContaAPagarListagem[] > ( '/api/contas-pagamento', { params } )
     .then ( ( resposta ) => resposta.data ),
 
   obter: (

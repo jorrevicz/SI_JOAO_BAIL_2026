@@ -15,7 +15,9 @@ export interface Compra extends CompraId
   codForn:                   number;
   fornecedor:                string;
   codTransp:                 number | null;
+  transportadora:            string | null;
   codCondDePag:              number;
+  condicaoPagamento:         string | null;
   dtEmissao:                 string;
   dtChegada:                 string;
   dtEntrada:                 string;
@@ -62,8 +64,6 @@ export interface ParcelaCompra
 // Detalhe (GET /api/compras/:numero/:modelo/:serie): cabeçalho com as descrições das FKs + itens.
 export interface CompraDetalhe extends Compra
 {
-  transportadora:    string | null;
-  condicaoPagamento: string | null;
   itens:             ItemCompra[];
   parcelas:          ParcelaCompra[];
 }

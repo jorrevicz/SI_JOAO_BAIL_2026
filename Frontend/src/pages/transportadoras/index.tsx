@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
-import { transportadorasService, type Transportadora } from '../../services/transportadoras';
+import { transportadorasService, type Transportadora, type TransportadoraListagem } from '../../services/transportadoras';
 import {
   Toolbar, GrupoBotoes, Botao, InputBusca,
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta, 
@@ -19,12 +19,12 @@ import TransportadoraForm from './TransportadoraForm';
 import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper < Transportadora >();
+const columnHelper = createColumnHelper < TransportadoraListagem >();
 
 export default function TransportadorasPage ()
 {
   'use no memo';  
-  const [ dados, setDados ]       = useState < Transportadora[] > ( [] );
+  const [ dados, setDados ]       = useState < TransportadoraListagem[] > ( [] );
   const [ editando, setEditando ] = useState < Partial < Transportadora > | null > ( null );
   const [ erro, setErro ]         = useState ( '' );
   const { sorting, setSorting }   = useTabelaOrdenada ( 'transportadora' );
@@ -87,6 +87,7 @@ export default function TransportadorasPage ()
       { header: 'Tipo Pessoa', cell: ( info ) => info.getValue() === 'FISICA' ? 'Física' : info.getValue() === 'JURIDICA' ? 'Jurídica' : '—' }
     ),
     columnHelper.accessor ( 'codCidade', { meta: { numerico: true }, header: 'Código Cidade' } ),
+    columnHelper.accessor ( 'cidade', { header: 'Cidade', cell: ( info ) => <InfoBlock title={ info.getValue() ?? undefined }>{ info.getValue() ?? '—' }</InfoBlock> } ),
     columnHelper.accessor ( 
       'enderecoTransp', 
       { 
@@ -98,7 +99,8 @@ export default function TransportadorasPage ()
       }
     ),
     columnHelper.accessor ( 'numeroTransp', { meta: { numerico: true }, header: 'Número', cell: ( info ) => info.getValue() ?? '-' } ),
-    columnHelper.accessor ( 'codVeiculo', { meta: { numerico: true }, header: 'Código Veículo' } ), 
+    columnHelper.accessor ( 'codVeiculo', { meta: { numerico: true }, header: 'Código Veículo', cell: ( info ) => info.getValue() ?? '—' } ),
+    columnHelper.accessor ( 'placaVeiculo', { header: () => <>Placa do<br/>Veículo</>, cell: ( info ) => info.getValue() ?? '—' } ),
     columnHelper.accessor (
       'cpfCnpjTransp',
       { meta: { numerico: true }, header: 'CPF / CNPJ', cell: ( info ) => info.getValue() ?? '—' }

@@ -29,6 +29,14 @@ export interface Transportadora
   isActive:       boolean;
 }
 
+// Linha da listagem (GET sem chave): descrições das FKs que o Backend acrescenta por
+// LEFT JOIN (nome da cidade e placa do veículo), exibidas ao lado dos códigos nas tabelas.
+export interface TransportadoraListagem extends Transportadora
+{
+  cidade:       string | null;
+  placaVeiculo: string | null;
+}
+
 export interface CreateTransportadoraInput
 {
   codCidade:       number;
@@ -60,7 +68,7 @@ export const transportadorasService = {
     codForn?: number,
     params?: { limit?: number; after?: number }
   ) => api
-    .get < Transportadora[] > ( '/api/transportadoras', { params: { ...( codForn ? { codForn } : {} ), ...params } } )
+    .get < TransportadoraListagem[] > ( '/api/transportadoras', { params: { ...( codForn ? { codForn } : {} ), ...params } } )
     .then ( ( resposta ) => resposta.data ),
 
   obter: (

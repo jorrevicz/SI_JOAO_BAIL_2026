@@ -30,6 +30,14 @@ export interface Cliente
   isActive:     boolean;
 }
 
+// Linha da listagem (GET sem chave): descrições das FKs que o Backend acrescenta por
+// LEFT JOIN (nome da cidade e descrição da condição de pagamento), exibidas ao lado dos códigos nas tabelas.
+export interface ClienteListagem extends Cliente
+{
+  cidade:            string | null;
+  condicaoPagamento: string | null;
+}
+
 export interface CreateClienteInput
 {
   codCidade:     number;
@@ -60,7 +68,7 @@ export const clientesService = {
   listar: (
     params?: { limit?: number; after?: number }
   ) => api
-    .get < Cliente[] > ( '/api/clientes', { params } )
+    .get < ClienteListagem[] > ( '/api/clientes', { params } )
     .then ( ( resposta ) => resposta.data ),
 
   obter: (

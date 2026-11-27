@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
-import { ordensServicoService, type OrdemServico } from '../../services/ordensServico';
+import { ordensServicoService, type OrdemServico, type OrdemServicoListagem } from '../../services/ordensServico';
 import { type Cliente } from '../../services/clientes';
 import {
   Toolbar, GrupoBotoes, Botao, InputBusca,
@@ -24,12 +24,12 @@ import ProcedimentoModal from './ProcedimentoModal';
 import { ClienteConsulta } from '../clientes/ClienteConsulta';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper < OrdemServico >();
+const columnHelper = createColumnHelper < OrdemServicoListagem >();
 
 export default function OrdensServicoPage ()
 {
   'use no memo';
-  const [ dados, setDados ]       = useState < OrdemServico[] > ([]);
+  const [ dados, setDados ]       = useState < OrdemServicoListagem[] > ([]);
   const [ abrindo, setAbrindo ]   = useState ( false );
   const [ editandoProcedimentos, setEditandoProcedimentos ] = useState < OrdemServico | null > ( null );
   const [ diagnosticando, setDiagnosticando ] = useState < OrdemServico | null > ( null );
@@ -78,6 +78,7 @@ export default function OrdensServicoPage ()
   const columns = [
     columnHelper.accessor ( 'numOdS', { meta: { numerico: true }, header: 'Número' } ),
     columnHelper.accessor ( 'codCliente', { meta: { numerico: true }, header: 'Código Cliente' } ),
+    columnHelper.accessor ( 'cliente', { header: 'Cliente', cell: ( info ) => <InfoBlock title={ info.getValue() ?? undefined }>{ info.getValue() ?? '—' }</InfoBlock> } ),
     columnHelper.accessor ( 'atendente', { header: 'Atendente', cell: ( info ) => <InfoBlock>{ info.getValue() }</InfoBlock> } ),
     columnHelper.accessor (
       'dtAtendimento',
@@ -88,6 +89,7 @@ export default function OrdensServicoPage ()
       { header: () => <>Data de<br/>Execução</>, cell: ( info ) => <InfoBlock>{ info.getValue() ? formatarData ( info.getValue()! ) : '-' }</InfoBlock> }
     ),
     columnHelper.accessor ( 'codAparelho', { meta: { numerico: true }, header: () => <>Código do<br/>Aparelho</> } ),
+    columnHelper.accessor ( 'nomeAparelho', { header: 'Aparelho', cell: ( info ) => <InfoBlock title={ info.getValue() ?? undefined }>{ info.getValue() ?? '—' }</InfoBlock> } ),
     columnHelper.accessor (
       'acessorio',
       {

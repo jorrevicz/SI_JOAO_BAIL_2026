@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
-import { clientesService, type Cliente } from '../../services/clientes';
+import { clientesService, type Cliente, type ClienteListagem } from '../../services/clientes';
 import {
   Toolbar, GrupoBotoes, Botao, InputBusca,
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
@@ -19,12 +19,12 @@ import ClienteForm from './ClienteForm';
 import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper < Cliente >();
+const columnHelper = createColumnHelper < ClienteListagem >();
 
 export default function ClientesPage ()
 {
   'use no memo';
-  const [ dados, setDados ]       = useState < Cliente[] > ( [] );
+  const [ dados, setDados ]       = useState < ClienteListagem[] > ( [] );
   const [ editando, setEditando ] = useState < Partial < Cliente > | null > ( null );
   const [ erro, setErro ]         = useState ( '' );
   const { sorting, setSorting }   = useTabelaOrdenada ( 'cliente' );
@@ -74,7 +74,9 @@ export default function ClientesPage ()
        } 
     ),
     columnHelper.accessor ( 'codCidade', { meta: { numerico: true }, header: 'Código Cidade' } ),
-    columnHelper.accessor ( 'codCondDePag', { meta: { numerico: true }, header: () => <>Código<br/>Condição de Pagamento</> } ), 
+    columnHelper.accessor ( 'cidade', { header: 'Cidade', cell: ( info ) => <InfoBlock title={ info.getValue() ?? undefined }>{ info.getValue() ?? '—' }</InfoBlock> } ),
+    columnHelper.accessor ( 'codCondDePag', { meta: { numerico: true }, header: () => <>Código<br/>Condição de Pagamento</>, cell: ( info ) => info.getValue() ?? '—' } ),
+    columnHelper.accessor ( 'condicaoPagamento', { header: () => <>Condição de<br/>Pagamento</>, cell: ( info ) => <InfoBlock title={ info.getValue() ?? undefined }>{ info.getValue() ?? '—' }</InfoBlock> } ),
     columnHelper.accessor (
       'tipoPessoa',
       { 

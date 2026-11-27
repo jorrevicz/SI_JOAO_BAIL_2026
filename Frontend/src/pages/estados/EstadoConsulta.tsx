@@ -1,4 +1,4 @@
-import { type Estado, estadosService } from '../../services/estados';
+import { type Estado, type EstadoListagem, estadosService } from '../../services/estados';
 import { useEffect, useState } from 'react';
 import
 {
@@ -36,12 +36,12 @@ interface Props
     onCancelar: () => void;
 }
 
-const columnHelper = createColumnHelper < Estado > ( );
+const columnHelper = createColumnHelper < EstadoListagem > ( );
 
 export function EstadoConsulta ( { onSelecionar, onCancelar }: Props )
 {
     'use no memo';
-    const [ dados, setDados ]         = useState < Estado[] > ( [] );
+    const [ dados, setDados ]         = useState < EstadoListagem[] > ( [] );
     const [ selecionado, setSel ]     = useState ( false );
     const [ estadoSel, setEstadoSel ] = useState < Estado | null > ( null );
     const [ edit, setEdit ]           = useState < Partial < Estado > | null > ( null );
@@ -100,6 +100,7 @@ export function EstadoConsulta ( { onSelecionar, onCancelar }: Props )
     const columns = [
         columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código' } ),
         columnHelper.accessor ( 'codPais', { meta: { numerico: true }, header: 'Código País' } ),
+        columnHelper.accessor ( 'pais', { header: 'País', cell: ( info ) => info.getValue() ?? '—' } ),
         columnHelper.accessor ( 'estado', { header: 'Estado' } ),
         columnHelper.accessor ( 'uf', { header: 'UF' } ),
         columnHelper.accessor (

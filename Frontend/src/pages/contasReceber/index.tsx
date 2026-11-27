@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
-import { contasReceberService, type ContaAReceber } from '../../services/contasReceber';
+import { contasReceberService, type ContaAReceber, type ContaAReceberListagem } from '../../services/contasReceber';
 import {
   Toolbar, GrupoBotoes, Botao, InputBusca,
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
@@ -19,7 +19,7 @@ import ContaReceberForm, { type ModoConta } from './ContaReceberForm';
 import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper<ContaAReceber>();
+const columnHelper = createColumnHelper<ContaAReceberListagem>();
 
 function ChaveConta(conta: ContaAReceber) {
   return `${conta.numero}-${conta.modelo}-${conta.serie}-${conta.codCliente}-${conta.parcela}`;
@@ -27,7 +27,7 @@ function ChaveConta(conta: ContaAReceber) {
 
 export default function ContasReceberPage() {
   'use no memo';
-  const [dados, setDados] = useState<ContaAReceber[]>([]);
+  const [dados, setDados] = useState<ContaAReceberListagem[]>([]);
   const [editando, setEditando] = useState<Partial<ContaAReceber> | null>(null);
   const [modoForm, setModoForm] = useState<ModoConta | undefined>(undefined);
   const [erro, setErro] = useState('');
@@ -55,7 +55,9 @@ export default function ContasReceberPage() {
     columnHelper.accessor('numero', { meta: { numerico: true }, header: 'Número' }),
     columnHelper.accessor('parcela', { meta: { numerico: true }, header: 'Parcela' }),
     columnHelper.accessor('codCliente', { meta: { numerico: true }, header: () => <>Código<br />Cliente</> }),
+    columnHelper.accessor('cliente', { header: 'Cliente', cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock> }),
     columnHelper.accessor('codFormaDePag', { meta: { numerico: true }, header: () => <>Código<br />Forma de Pagamento</> }),
+    columnHelper.accessor('formaDePag', { header: () => <>Forma de<br />Pagamento</>, cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock> }),
     columnHelper.accessor(
       'dtBaixa',
       { header: 'Data da Baixa', cell: (info) => <InfoBlock>{info.getValue() ? formatarData(info.getValue()!) : '—'}</InfoBlock> }

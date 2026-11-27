@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
-import { veiculosService, type Veiculo } from '../../services/veiculos';
+import { veiculosService, type Veiculo, type VeiculoListagem } from '../../services/veiculos';
 import {
   Toolbar, GrupoBotoes, Botao, InputBusca,
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta, 
@@ -19,12 +19,12 @@ import { VeiculoForm } from './VeiculoForm';
 import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper < Veiculo >();
+const columnHelper = createColumnHelper < VeiculoListagem >();
 
 export default function VeiculosPage ()
 {
   'use no memo';
-  const [ dados, setDados ]       = useState < Veiculo[] > ([]);
+  const [ dados, setDados ]       = useState < VeiculoListagem[] > ([]);
   const [ editando, setEditando ] = useState < Partial < Veiculo > | null > ( null );
   const [ erro, setErro ]         = useState ( '' );
   const { sorting, setSorting }   = useTabelaOrdenada ( 'placaVeiculo' );
@@ -61,7 +61,8 @@ export default function VeiculosPage ()
   const columns = [
     columnHelper.accessor ( 'codVeiculo', { meta: { numerico: true }, header: 'Código' } ),
     columnHelper.accessor ( 'placaVeiculo', { header: 'Placa' } ),
-    columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código Estado' } ),
+    columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código Estado', cell: ( info ) => info.getValue() ?? '—' } ),
+    columnHelper.accessor ( 'estado', { header: 'Estado', cell: ( info ) => <InfoBlock title={ info.getValue() ?? undefined }>{ info.getValue() ?? '—' }</InfoBlock> } ),
     columnHelper.accessor ( 'codAntt', { meta: { numerico: true }, header: 'Código ANTT' } ),
     columnHelper.accessor (
       'modeloVeiculo',

@@ -12,6 +12,13 @@ export interface Cidade
   isActive: boolean;
 }
 
+// Linha da listagem (GET sem chave): descrições das FKs que o Backend acrescenta por
+// LEFT JOIN (nome do estado), exibidas ao lado dos códigos nas tabelas.
+export interface CidadeListagem extends Cidade
+{
+  estado: string | null;
+}
+
 export interface CreateCidadeInput
 {
   codEstado: number;
@@ -27,7 +34,7 @@ export const cidadesService = {
     codEstado?: number,
     params?: { limit?: number; after?: number }
   ) => api
-    .get < Cidade[] > ( '/api/cidades', { params: { ...( codEstado ? { codEstado } : {} ), ...params } } )
+    .get < CidadeListagem[] > ( '/api/cidades', { params: { ...( codEstado ? { codEstado } : {} ), ...params } } )
     .then ( ( resposta ) => resposta.data ),
 
   obter: (

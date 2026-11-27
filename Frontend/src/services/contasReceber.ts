@@ -33,6 +33,14 @@ export interface ContaAReceber
   isActive:                    boolean;
 }
 
+// Linha da listagem (GET sem chave): descrições das FKs que o Backend acrescenta por
+// LEFT JOIN (nome do cliente e descrição da forma de pagamento), exibidas ao lado dos códigos nas tabelas.
+export interface ContaAReceberListagem extends ContaAReceber
+{
+  cliente:    string | null;
+  formaDePag: string | null;
+}
+
 export interface CreateContaAReceberInput
 {
   numero:        string;
@@ -81,7 +89,7 @@ export const contasReceberService = {
   listar: (
     params?: { limit?: number }
   ) => api
-    .get < ContaAReceber[] > ( '/api/contas-receber', { params } )
+    .get < ContaAReceberListagem[] > ( '/api/contas-receber', { params } )
     .then ( ( resposta ) => resposta.data ),
 
   obter: (

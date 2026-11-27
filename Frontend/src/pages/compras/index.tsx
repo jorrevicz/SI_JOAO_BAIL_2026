@@ -121,7 +121,9 @@ export default function ComprasPage() {
       { header: 'Entrada', cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock> }
     ),
     columnHelper.accessor('codTransp', { meta: { numerico: true }, header: 'Cód. Transportadora', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('transportadora', { header: 'Transportadora', cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock> }),
     columnHelper.accessor('codCondDePag', { meta: { numerico: true }, header: 'Cód. Cond. Pagamento' }),
+    columnHelper.accessor('condicaoPagamento', { header: () => <>Condição de<br />Pagamento</>, cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock> }),
     columnHelper.accessor('frete', { meta: { numerico: true }, header: 'Frete (R$)' }),
     columnHelper.accessor('seguro', { meta: { numerico: true }, header: 'Seguro (R$)' }),
     columnHelper.accessor('despesas', { meta: { numerico: true }, header: 'Despesas (R$)' }),
