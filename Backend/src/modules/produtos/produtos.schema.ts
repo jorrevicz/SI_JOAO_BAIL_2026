@@ -66,29 +66,37 @@ const camposProduto = {
         .min ( 1, 'A unidade é obrigatória.' )
         .max ( 4, 'A unidade deve ter no máximo 4 caracteres.' ),
 
+    // Pesos, estoque, custo inicial e preço de venda são anuláveis: ausentes ou `null`
+    // significam "não informado" (o repository grava NULL). Quando informados, valem as
+    // mesmas regras de formato/limite.
     pesoBruto: z
-        .number ( { message: 'O peso bruto é obrigatório.' } )
-        .positive ( 'O peso bruto deve ser maior que zero.' ),
+        .number ( { message: 'O peso bruto deve ser um número.' } )
+        .positive ( 'O peso bruto deve ser maior que zero.' )
+        .nullish(),
 
     pesoLiq: z
-        .number ( { message: 'O peso líquido é obrigatório.' } )
-        .positive ( 'O peso líquido deve ser maior que zero.' ),
+        .number ( { message: 'O peso líquido deve ser um número.' } )
+        .positive ( 'O peso líquido deve ser maior que zero.' )
+        .nullish(),
 
     estoque: z
-        .number ( { message: 'O estoque inicial é obrigatório.' } )
+        .number ( { message: 'O estoque inicial deve ser um número.' } )
         .int ( 'O estoque deve ser um número inteiro.' )
         .nonnegative ( 'O estoque não pode ser negativo.' )
-        .max ( 99999, 'O limite do estoque de produtos são 99.999 unidades.' ),
+        .max ( 99999, 'O limite do estoque de produtos são 99.999 unidades.' )
+        .nullish(),
 
     // Custo inicial (de referência) — gravado em `custoProd`, nunca em `custoMedioProd`,
     // que só as compras lançadas calculam (custo médio ponderado).
     custoProd: z
-        .number ( { message: 'O custo inicial é obrigatório.' } )
-        .nonnegative ( 'O custo não pode ser negativo.' ),
+        .number ( { message: 'O custo inicial deve ser um número.' } )
+        .nonnegative ( 'O custo não pode ser negativo.' )
+        .nullish(),
 
     precoVenda: z
-        .number ( { message: 'O preço de venda é obrigatório.' } )
-        .positive ( 'O preço de venda deve ser maior que zero.' ),
+        .number ( { message: 'O preço de venda deve ser um número.' } )
+        .positive ( 'O preço de venda deve ser maior que zero.' )
+        .nullish(),
 };
 
 export const createProdutoSchema = z

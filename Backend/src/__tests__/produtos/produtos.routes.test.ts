@@ -154,23 +154,103 @@ describe ( 'Produtos routes', () =>
         expect ( res.body.erros ).toHaveProperty ( 'pesoLiq' );
     });
 
-    it ( 'POST /api/produtos sem preço de venda retorna 400 no campo precoVenda', async () =>
+    it ( 'POST /api/produtos sem custo, estoque, preço de venda e pesos cria o produto com nulos', async () =>
     {
         const res = await request ( app )
             .post ( '/api/produtos' )
             .send
             ({
-                produto:    nomeUnico ( 'PRODUTO SEM PRECO' ),
+                produto:    nomeUnico ( 'PRODUTO SEM OPCIONAIS' ),
+                undProduto: 'UN',
+                categorias: [ { codCategoria: primeiraCategoria } ],
+            });
+
+        expect ( res.status ).toBe ( 201 );
+
+        codigosProdutoCriados.push ( res.body.codProd );
+
+        expect ( res.body ).toMatchObject
+        ({
+            custoProd:  null,
+            estoque:    null,
+            precoVenda: null,
+            pesoBruto:  null,
+            pesoLiq:    null,
+        });
+    });
+
+    it ( 'POST /api/produtos aceita null explícito nos campos opcionais', async () =>
+    {
+        const res = await request ( app )
+            .post ( '/api/produtos' )
+            .send
+            ({
+                produto:    nomeUnico ( 'PRODUTO OPCIONAIS NULOS' ),
+                undProduto: 'UN',
+                pesoBruto:  null,
+                pesoLiq:    null,
+                estoque:    null,
+                custoProd:  null,
+                precoVenda: null,
+                categorias: [ { codCategoria: primeiraCategoria } ],
+            });
+
+        expect ( res.status ).toBe ( 201 );
+
+        codigosProdutoCriados.push ( res.body.codProd );
+
+        expect ( res.body.precoVenda ).toBeNull();
+    });
+
+    it ( 'PUT /api/produtos/:id limpa preço de venda e pesos com null', async () =>
+    {
+        const criado = await request ( app )
+            .post ( '/api/produtos' )
+            .send
+            ({
+                produto:    nomeUnico ( 'PRODUTO LIMPAR' ),
                 undProduto: 'UN',
                 pesoBruto:  1,
                 pesoLiq:    0.9,
-                estoque:    0,
-                custoProd:  0,
+                precoVenda: 10,
+                categorias: [ { codCategoria: primeiraCategoria } ],
+            });
+
+        expect ( criado.status ).toBe ( 201 );
+
+        codigosProdutoCriados.push ( criado.body.codProd );
+
+        const res = await request ( app )
+            .put ( `/api/produtos/${ criado.body.codProd }` )
+            .send
+            ({
+                produto:    criado.body.produto,
+                undProduto: 'UN',
+                pesoBruto:  null,
+                pesoLiq:    null,
+                precoVenda: null,
+                isActive:   true,
+                categorias: [ { codCategoria: primeiraCategoria } ],
+            });
+
+        expect ( res.status ).toBe ( 200 );
+        expect ( res.body ).toMatchObject ( { pesoBruto: null, pesoLiq: null, precoVenda: null } );
+    });
+
+    it ( 'POST /api/produtos com estoque negativo retorna 400 no campo estoque', async () =>
+    {
+        const res = await request ( app )
+            .post ( '/api/produtos' )
+            .send
+            ({
+                produto:    nomeUnico ( 'PRODUTO ESTOQUE NEGATIVO' ),
+                undProduto: 'UN',
+                estoque:    -1,
                 categorias: [ { codCategoria: primeiraCategoria } ],
             });
 
         expect ( res.status ).toBe ( 400 );
-        expect ( res.body.erros ).toHaveProperty ( 'precoVenda' );
+        expect ( res.body.erros ).toHaveProperty ( 'estoque' );
     });
 
     it ( 'POST /api/produtos com preço de venda zero retorna 400', async () =>

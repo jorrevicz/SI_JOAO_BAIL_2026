@@ -237,11 +237,20 @@ export function CalcularParcelasCompra
 // Movimentação de estoque e custo dos produtos (Lote C-3)
 // ------------------------------------------------------------------
 
+// `estoque` e `custoProd` são anuláveis no cadastro do produto ("não informado"); para a
+// movimentação, o nulo vale 0.
 export interface EstoqueCustoProduto
+{
+    estoque:        number | null;
+    custoMedioProd: string;
+    custoProd:      string | null;
+}
+
+export interface EstoqueCustoCalculado
 {
     estoque:        number;
     custoMedioProd: string;
-    custoProd:      string;
+    custoProd:      string | null;
 }
 
 /**
@@ -249,21 +258,23 @@ export interface EstoqueCustoProduto
  * o custo médio ponderado, `( estoque × base + quantidade × custoUnitario ) / novoEstoque`.
  * Enquanto o custo médio ainda é 0 (nenhuma compra lançada), a base é o custo inicial
  * (`custoProd`). O custo unitário da compra passa a ser o `custoProd` do produto.
+ * Estoque e custo inicial não informados (null) contam como 0.
  */
 export function CalcularEntradaEstoque
 (
     produto:       EstoqueCustoProduto,
     quantidade:    number,
     custoUnitario: string
-): EstoqueCustoProduto
+): EstoqueCustoCalculado & { custoProd: string }
 {
+    const estoqueAtual    = produto.estoque ?? 0;
     const custoMedioAtual = ParaMicro ( produto.custoMedioProd );
-    const base            = custoMedioAtual > 0n ? custoMedioAtual : ParaMicro ( produto.custoProd );
+    const base            = custoMedioAtual > 0n ? custoMedioAtual : ParaMicro ( produto.custoProd ?? '0' );
     const custoEntrada    = ParaMicro ( custoUnitario );
-    const estoque         = produto.estoque + quantidade;
+    const estoque         = estoqueAtual + quantidade;
 
     // Numerador exato em micro-reais; um único arredondamento no final.
-    const somaPonderada = BigInt ( produto.estoque ) * base + BigInt ( quantidade ) * custoEntrada;
+    const somaPonderada = BigInt ( estoqueAtual ) * base + BigInt ( quantidade ) * custoEntrada;
 
     return {
         estoque,
@@ -277,27 +288,30 @@ export function CalcularEntradaEstoque
  * remove a entrada da média, `( estoque × médio − quantidade × custoUnitario ) / novoEstoque`;
  * zerando o estoque, o custo médio volta a 0 (nunca fica negativo). `custoProd` não é
  * revertido — o custo anterior à compra não é guardado. Devolve null quando o estoque
- * atual é menor que a quantidade a estornar (parte já saiu do estoque).
+ * atual é menor que a quantidade a estornar (parte já saiu do estoque). Estoque não
+ * informado (null) conta como 0.
  */
 export function CalcularEstornoEstoque
 (
     produto:       EstoqueCustoProduto,
     quantidade:    number,
     custoUnitario: string
-): EstoqueCustoProduto | null
+): EstoqueCustoCalculado | null
 {
-    if ( produto.estoque < quantidade )
+    const estoqueAtual = produto.estoque ?? 0;
+
+    if ( estoqueAtual < quantidade )
     {
         return null;
     }
 
-    const estoque = produto.estoque - quantidade;
+    const estoque = estoqueAtual - quantidade;
 
     let custoMedio = 0n;
 
     if ( estoque > 0 )
     {
-        const restante = BigInt ( produto.estoque ) * ParaMicro ( produto.custoMedioProd ) - BigInt ( quantidade ) * ParaMicro ( custoUnitario );
+        const restante = BigInt ( estoqueAtual ) * ParaMicro ( produto.custoMedioProd ) - BigInt ( quantidade ) * ParaMicro ( custoUnitario );
 
         custoMedio = restante > 0n ? DividirArredondando ( restante, BigInt ( estoque ) ) : 0n;
     }

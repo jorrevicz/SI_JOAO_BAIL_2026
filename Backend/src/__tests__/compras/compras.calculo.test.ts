@@ -141,6 +141,15 @@ describe ( 'CalcularEntradaEstoque (lançamento — RN013)', () =>
             CalcularEntradaEstoque ( { estoque: 3, custoMedioProd: '1.234567', custoProd: '1.000000' }, 7, '2.345679' )
         ).toEqual ( { estoque: 10, custoMedioProd: '2.012345', custoProd: '2.345679' } );
     });
+
+    it ( 'trata estoque e custo inicial não informados (null) como 0', () =>
+    {
+        // (0 × 0 + 5 × 30) / 5 = 30
+        expect
+        (
+            CalcularEntradaEstoque ( { estoque: null, custoMedioProd: '0.000000', custoProd: null }, 5, '30.00' )
+        ).toEqual ( { estoque: 5, custoMedioProd: '30.000000', custoProd: '30.000000' } );
+    });
 });
 
 describe ( 'CalcularEstornoEstoque (cancelamento — RN014)', () =>
@@ -167,6 +176,14 @@ describe ( 'CalcularEstornoEstoque (cancelamento — RN014)', () =>
         expect
         (
             CalcularEstornoEstoque ( { estoque: 3, custoMedioProd: '10.00', custoProd: '10.00' }, 5, '10.00' )
+        ).toBeNull();
+    });
+
+    it ( 'trata estoque não informado (null) como 0 ao estornar', () =>
+    {
+        expect
+        (
+            CalcularEstornoEstoque ( { estoque: null, custoMedioProd: '0.000000', custoProd: null }, 1, '10.00' )
         ).toBeNull();
     });
 

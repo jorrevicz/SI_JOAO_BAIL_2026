@@ -46,8 +46,8 @@ export interface CompraItem extends CompraProduto
 {
     produto:    string;
     undProduto: string;
-    estoque:    number;
-    precoVenda: string;
+    estoque:    number | null;
+    precoVenda: string | null;
 }
 
 // Parcela da compra (RN023) com a descrição da forma de pagamento, exibida ao lado do código.

@@ -88,7 +88,7 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 ### Produtos e Catálogo
 | Tabela | PK | FKs | Campos notáveis |
 |--------|----|-----|-----------------|
-| `Produtos` | `codProd` | — (a categoria é N:N, via `ProdutoCategoria`) | `estoque` INTEGER (def. 0) — é o saldo do produto (a antiga `saldoProd` foi removida por duplicá-lo); `custoProd` Decimal(16,6) (custo inicial / da última compra); `custoMedioProd` Decimal(16,6) (def. 0, só calculado pelas compras lançadas); `precoVenda` Decimal(10,2) obrigatório |
+| `Produtos` | `codProd` | — (a categoria é N:N, via `ProdutoCategoria`) | `estoque` INTEGER anulável (def. 0) — é o saldo do produto (a antiga `saldoProd` foi removida por duplicá-lo); `custoProd` Decimal(16,6) anulável (def. 0; custo inicial / da última compra); `custoMedioProd` Decimal(16,6) (def. 0, só calculado pelas compras lançadas); `precoVenda` Decimal(10,2) anulável; `pesoBruto`/`pesoLiq` anuláveis — nulo = "não informado" (migration `produtos-campos-opcionais`); `undProduto` obrigatório |
 | `Categorias` | `codCategoria` | — | `categoria` VarChar(40) |
 | `ProdutoCategoria` | (`codProduto`, `codCategoria`) | → `Produtos`, → `Categorias` | associativa N:N — FK puras, sem auditoria nem `isActive`; remoção é exclusão física. Índice `ProdutoCategoria_codCategoria_idx` cobre o caminho categoria → produtos |
 | `ProdutoFornecedor` | (`codProd`, `codForn`) | → `Produtos`, → `Fornecedores` | associativa N:N — FK puras |

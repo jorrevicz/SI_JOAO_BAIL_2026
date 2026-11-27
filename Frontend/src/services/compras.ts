@@ -37,8 +37,8 @@ export interface ItemCompra
   codProduto:        number;
   produto:           string;
   undProduto:        string;
-  estoque:           number;
-  precoVenda:        string;
+  estoque:           number | null;
+  precoVenda:        string | null;
   quantidade:        number;
   valorUnitario:     string;
   desconto:          string;
@@ -131,10 +131,10 @@ export interface ItemCalculado extends ItemCompraInput
   custoMedioProduto:    string;
   produto:              string;
   undProduto:           string;
-  estoqueAtual:         number;
+  estoqueAtual:         number | null;
   estoqueResultante:    number;
   custoMedioResultante: string;
-  precoVenda:           string;
+  precoVenda:           string | null;
 }
 
 export interface CalculoCompra

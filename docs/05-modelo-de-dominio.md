@@ -90,8 +90,12 @@ removida do escopo do MVP — ver [Modelo de Dados](06-modelo-de-dados.md#princ�
 ### Produtos
 - **Atributos:** `codProd`, `produto`, `undProduto`, `estoque`, `pesoBruto`, `pesoLiq`, `custoProd`, `custoMedioProd`, `precoVenda`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Operações:** `consultarProdutos()`, `adicionarProduto()`, `editarProduto()`, `removerProduto()`, `consultarFornecedores()`, `consultarCategorias()`
+- **Campos opcionais (anuláveis):** `custoProd`, `estoque`, `precoVenda`, `pesoBruto` e
+  `pesoLiq` podem ficar em branco no cadastro — `null` significa "não informado". Quando
+  informados, seguem as regras de formato (pesos e preço > 0; estoque inteiro de 0 a 99.999;
+  custo ≥ 0). Na movimentação pelas compras, `estoque`/`custoProd` nulos valem 0.
 - `custoProd` — custo unitário de referência: nasce com o **custo inicial** informado no
-  cadastro e passa a ser o custo unitário da última compra lançada.
+  cadastro (ou nulo, se não informado) e passa a ser o custo unitário da última compra lançada.
 - `custoMedioProd` — custo médio ponderado; **nasce 0** e só é calculado pelas compras
   lançadas (o custo inicial não o define — Fase 4, Lote C-0). Na entrada de uma compra:
   `custoMedioProd = ( saldo × custo + quantidade × custoUnitário ) ÷ ( saldo + quantidade )`,
@@ -101,7 +105,7 @@ removida do escopo do MVP — ver [Modelo de Dados](06-modelo-de-dados.md#princ�
   `custoMedioProd` são persistidos e exibidos com **até 6 casas decimais**; o cálculo
   (custo unitário do item, média ponderada, estorno) é feito em BigInt, em milionésimos de
   real, arredondando uma única vez no resultado final.
-- `precoVenda` — preço de venda, obrigatório e **editável** no cadastro, sujeito ao mesmo
+- `precoVenda` — preço de venda, opcional e **editável** no cadastro, sujeito ao mesmo
   bloqueio de edição dos demais campos quando o produto tem compra ou NF-e vinculada
   (RN004 transversal / RN005 de Produtos); exibido no rodapé da compra (RN015 de Compras).
 - `estoque` é o saldo do produto — a antiga coluna `saldoProd` duplicava esse valor e foi

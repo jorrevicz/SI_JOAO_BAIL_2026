@@ -12,9 +12,9 @@ export default interface Produtos {
 
   undProduto: string;
 
-  pesoBruto: string;
+  pesoBruto: string | null;
 
-  pesoLiq: string;
+  pesoLiq: string | null;
 
   custoMedioProd: string;
 
@@ -26,11 +26,11 @@ export default interface Produtos {
 
   isActive: boolean;
 
-  estoque: number;
+  estoque: number | null;
 
-  custoProd: string;
+  custoProd: string | null;
 
-  precoVenda: string;
+  precoVenda: string | null;
 }
 
 /** Represents the initializer for the table public.Produtos */
@@ -41,9 +41,9 @@ export interface ProdutosInitializer {
 
   undProduto: string;
 
-  pesoBruto: string;
+  pesoBruto?: string | null;
 
-  pesoLiq: string;
+  pesoLiq?: string | null;
 
   /** Default value: 0 */
   custoMedioProd?: string;
@@ -60,12 +60,12 @@ export interface ProdutosInitializer {
   isActive?: boolean;
 
   /** Default value: 0 */
-  estoque?: number;
+  estoque?: number | null;
 
   /** Default value: 0 */
-  custoProd?: string;
+  custoProd?: string | null;
 
-  precoVenda: string;
+  precoVenda?: string | null;
 }
 
 /** Represents the mutator for the table public.Produtos */
@@ -76,9 +76,9 @@ export interface ProdutosMutator {
 
   undProduto?: string;
 
-  pesoBruto?: string;
+  pesoBruto?: string | null;
 
-  pesoLiq?: string;
+  pesoLiq?: string | null;
 
   custoMedioProd?: string;
 
@@ -90,9 +90,9 @@ export interface ProdutosMutator {
 
   isActive?: boolean;
 
-  estoque?: number;
+  estoque?: number | null;
 
-  custoProd?: string;
+  custoProd?: string | null;
 
-  precoVenda?: string;
+  precoVenda?: string | null;
 }

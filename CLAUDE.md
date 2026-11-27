@@ -84,8 +84,9 @@ compra e financeiro. Web API REST + SPA.
 > **Endurecimento de validação (campos obrigatórios e formato):** vários campos que eram
 > opcionais viraram `NOT NULL` — `tipoPessoa`/`cepCl`/`foneCl` (Clientes), `modeloVeiculo`/
 > `marca`/`codAntt` (Veículos), `tipoPessoa`/`cpfCnpjTransp`/`inscEstTransp` (Transportadoras),
-> `tipoPessoa`/`cepForn`/`foneForn`/`cpfCnpjForn`/`inscEstSubTrib` (Fornecedores), `undProduto`/
-> `pesoBruto`/`pesoLiq` (Produtos), `ddd` (Cidades), `ddi`/`moeda` (Países), `prazoCompensacao`
+> `tipoPessoa`/`cepForn`/`foneForn`/`cpfCnpjForn`/`inscEstSubTrib` (Fornecedores), `undProduto`
+> (Produtos — `pesoBruto`/`pesoLiq` voltaram a ser anuláveis, ver nota "Produtos com campos
+> opcionais"), `ddd` (Cidades), `ddi`/`moeda` (Países), `prazoCompensacao`
 > (Forma de Pagamento) — com migration de backfill para dados pré-existentes. `juroCondPag`/
 > `multaCondPag`/`descontoCondPag` continuam obrigatórios no Zod (o Backend só valida
 > presença/formato); o Frontend é quem preenche com 0.00 quando o usuário deixa em branco.
@@ -366,6 +367,14 @@ compra e financeiro. Web API REST + SPA.
 > item da compra, a média ponderada e o estorno (`compras.calculo.ts`) são calculados em
 > BigInt (micro-reais) com um único arredondamento no resultado; o Frontend exibe até 6 casas
 > (mínimo 2) via `formatarCusto` e o campo "Custo inicial" aceita `step` de 0,000001.
+>
+> **Produtos com campos opcionais:** `custoProd`, `estoque`, `precoVenda`, `pesoBruto` e
+> `pesoLiq` passaram a ser anuláveis (migration `produtos-campos-opcionais`; supersede o
+> "`precoVenda` obrigatória" do C-0 e os pesos `NOT NULL` do endurecimento de validação).
+> No Zod são `.nullish()` — ausente/`null` = "não informado", gravado como `NULL` pelo
+> repository; quando informados mantêm as regras de formato. Os `DEFAULT 0` de `estoque`/
+> `custoProd` continuam no banco (só valem para inserções que omitem a coluna). Em
+> `compras.calculo.ts`, `estoque`/`custoProd` nulos valem 0 na entrada/estorno.
 >
 > **Próximo passo:** retomar a Fase OS (telas de Cargos/Funcionarios/Servicos/Pecas e UI de
 > aprovação de orçamento de peças) — ou T-093/T-094, a confirmar.

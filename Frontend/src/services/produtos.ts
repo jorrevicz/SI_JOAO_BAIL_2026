@@ -12,12 +12,13 @@ export interface Produto
   codProd:        number;
   produto:        string;
   undProduto:     string | null;
-  estoque:        number;
+  // estoque, custo, preço de venda e pesos são opcionais: null = "não informado"
+  estoque:        number | null;
   pesoBruto:      string | null;
   pesoLiq:        string | null;
-  custoProd:      string;
+  custoProd:      string | null;
   custoMedioProd: string;
-  precoVenda:     string;
+  precoVenda:     string | null;
   dtCriacao:      string;
   dtEdicao:       string;
   codUser:        number | null;
@@ -29,11 +30,11 @@ export interface CreateProdutoInput
   produto:    string;
   categorias: CategoriaProdutoInput[];
   undProduto: string;
-  estoque:    number;
-  custoProd:  number;
-  precoVenda: number;
-  pesoBruto:  number;
-  pesoLiq:    number;
+  estoque:    number | null;
+  custoProd:  number | null;
+  precoVenda: number | null;
+  pesoBruto:  number | null;
+  pesoLiq:    number | null;
   isActive:   boolean;
 }
 
@@ -42,9 +43,9 @@ export interface UpdateProdutoInput
   produto:    string;
   categorias: CategoriaProdutoInput[];
   undProduto: string;
-  pesoBruto:  number;
-  pesoLiq:    number;
-  precoVenda: number;
+  pesoBruto:  number | null;
+  pesoLiq:    number | null;
+  precoVenda: number | null;
   isActive:   boolean;
 }
 

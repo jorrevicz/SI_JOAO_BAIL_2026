@@ -95,6 +95,22 @@ describe ( 'ProdutosService', () =>
         expect ( repo.Create ).toHaveBeenCalledWith ( dados, 7, {} );
     });
 
+    it ( 'CreateProduto aceita produto sem custo, estoque, preço de venda e pesos', async () =>
+    {
+        repo.Create.mockResolvedValue ( { codProd: 1 } );
+        categoriasRepo.FindById.mockResolvedValue ( { codCategoria: 3 } );
+
+        const dados = {
+            produto: 'Cabo HDMI', categorias: [ { codCategoria: 3 } ], undProduto: 'UN',
+            pesoBruto: null, pesoLiq: null, estoque: null, custoProd: null, precoVenda: null,
+        };
+
+        await service.CreateProduto ( dados, 7 );
+
+        expect ( repo.Create ).toHaveBeenCalledWith ( dados, 7, {} );
+        expect ( produtoCategoriasRepo.Create ).toHaveBeenCalledWith ( 1, 3, {} );
+    });
+
     it ( 'CreateProduto cria um vínculo por categoria do array', async () =>
     {
         repo.Create.mockResolvedValue ( { codProd: 1 } );

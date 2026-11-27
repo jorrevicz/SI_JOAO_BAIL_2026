@@ -80,9 +80,9 @@ export class ProdutosRepository
                 ${ prod.undProduto      ?? null },
                 ${ prod.pesoBruto       ?? null },
                 ${ prod.pesoLiq         ?? null },
-                ${ prod.estoque         ?? 0 },
-                ${ prod.custoProd       ?? 0 },
-                ${ prod.precoVenda },
+                ${ prod.estoque         ?? null },
+                ${ prod.custoProd       ?? null },
+                ${ prod.precoVenda      ?? null },
                 ${ codUser }
             )
             RETURNING *
@@ -107,7 +107,7 @@ export class ProdutosRepository
                 "undProduto"   = ${ prod.undProduto   ?? null },
                 "pesoBruto"    = ${ prod.pesoBruto    ?? null },
                 "pesoLiq"      = ${ prod.pesoLiq      ?? null },
-                "precoVenda"   = ${ prod.precoVenda },
+                "precoVenda"   = ${ prod.precoVenda   ?? null },
                 "codUser"      = ${ codUser },
                 "dtEdicao"     = CURRENT_TIMESTAMP,
                 "isActive"     = ${ prod.isActive }
@@ -171,7 +171,7 @@ export class ProdutosRepository
     async AtualizarEstoqueCusto
     (
         id:      number,
-        valores: { estoque: number; custoMedioProd: string; custoProd: string },
+        valores: { estoque: number; custoMedioProd: string; custoProd: string | null },
         codUser: number,
         transaction?: postgres.TransactionSql
 

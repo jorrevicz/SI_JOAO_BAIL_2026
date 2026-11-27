@@ -148,7 +148,7 @@ Ativação comum: **clicar no item de menu** correspondente.
   dentro do formulário de produto (mesmo padrão de Condição de Pagamento × Parcelas).
   Categoria repetida na mesma lista é recusada com 400. O botão "Salvar" fica bloqueado
   enquanto não houver ao menos uma categoria.
-- **RN004 — Estoque e custo imutáveis na edição:** `estoque` e o custo inicial (`custoProd`) são informados no cadastro e **não podem ser alterados** por edição direta; `custoMedioProd` nasce 0 e não é informado. Após a criação, somente **compras lançadas** alteram esses valores (movimentação de estoque / custo médio ponderado / custo da última compra). O backend omite esses campos do schema de update. O **preço de venda** (`precoVenda`) é obrigatório e editável, mas segue o bloqueio da RN005 abaixo (RN004 transversal), como os demais campos.
+- **RN004 — Estoque e custo imutáveis na edição:** `estoque` e o custo inicial (`custoProd`) são informados (opcionalmente — podem ficar nulos) no cadastro e **não podem ser alterados** por edição direta; `custoMedioProd` nasce 0 e não é informado. Após a criação, somente **compras lançadas** alteram esses valores (movimentação de estoque / custo médio ponderado / custo da última compra). O backend omite esses campos do schema de update. O **preço de venda** (`precoVenda`) é opcional e editável, mas segue o bloqueio da RN005 abaixo (RN004 transversal), como os demais campos.
 - **RN005 (transversal, ver [RN004 transversal](#regras-de-negócio-transversais)):** os
   demais campos (`produto`, `undProduto`, `pesoBruto`, `pesoLiq`, `precoVenda`, `isActive`,
   lista de categorias) ficam bloqueados para edição — e o produto não pode ser excluído —

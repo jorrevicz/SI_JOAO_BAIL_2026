@@ -95,7 +95,7 @@ export default function ProdutosPage ()
     ),
     columnHelper.accessor (
       'estoque',
-      { meta: { numerico: true }, header: 'Estoque', cell: ( info ) => ( info.getValue() ) }
+      { meta: { numerico: true }, header: 'Estoque', cell: ( info ) => ( info.getValue() ?? '—' ) }
     ),
     columnHelper.accessor (
       ( row ) => ( categoriasPorProduto [ row.codProd ] ?? [] ).join ( ', ' ),
@@ -119,7 +119,7 @@ export default function ProdutosPage ()
     ),
     columnHelper.accessor (
       'custoProd',
-      { meta: { numerico: true }, header: 'Custo (R$)', cell: ( info ) => formatarCusto ( info.getValue() ) }
+      { meta: { numerico: true }, header: 'Custo (R$)', cell: ( info ) => info.getValue() != null ? formatarCusto ( info.getValue()! ) : '—' }
     ),
     columnHelper.accessor (
       'custoMedioProd',
@@ -127,7 +127,7 @@ export default function ProdutosPage ()
     ),
     columnHelper.accessor (
       'precoVenda',
-      { meta: { numerico: true }, header: 'Preço de venda (R$)', cell: ( info ) => parseFloat ( info.getValue() ).toFixed ( 2 ) }
+      { meta: { numerico: true }, header: 'Preço de venda (R$)', cell: ( info ) => info.getValue() != null ? parseFloat ( info.getValue()! ).toFixed ( 2 ) : '—' }
     ),
     columnHelper.accessor (
       'dtCriacao',

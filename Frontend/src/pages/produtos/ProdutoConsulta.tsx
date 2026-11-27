@@ -108,9 +108,9 @@ export function ProdutoConsulta ( { onSelecionar, onCancelar }: Props )
                 </InfoBlock>
             ), } ),
         columnHelper.accessor ( 'undProduto', { header: 'Unidade', cell: ( info ) => info.getValue() ?? '—' } ),
-        columnHelper.accessor ( 'estoque', { meta: { numerico: true }, header: 'Estoque' } ),
+        columnHelper.accessor ( 'estoque', { meta: { numerico: true }, header: 'Estoque', cell: ( info ) => info.getValue() ?? '—' } ),
         columnHelper.accessor ( 'custoMedioProd', { meta: { numerico: true }, header: 'Custo médio (R$)', cell: ( info ) => formatarCusto ( info.getValue() ) } ),
-        columnHelper.accessor ( 'precoVenda', { meta: { numerico: true }, header: 'Preço de venda (R$)' } ),
+        columnHelper.accessor ( 'precoVenda', { meta: { numerico: true }, header: 'Preço de venda (R$)', cell: ( info ) => info.getValue() ?? '—' } ),
         columnHelper.accessor (
             'dtCriacao',
             { header: 'Criação', cell: ( info ) => formatarData ( info.getValue() ) }
