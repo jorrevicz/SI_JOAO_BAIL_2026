@@ -92,8 +92,8 @@ describe ( 'Compras routes', () =>
             frete:             '5.00',
             seguro:            '3.00',
             despesas:          '2.00',
-            dtEmissao:         '2026-09-01T10:00:00.000Z',
-            dtChegada:         '2026-09-02T10:00:00.000Z',
+            dtEmissao:         '2026-09-01',
+            dtChegada:         '2026-09-02',
             dtEntrada:         '2026-09-02T10:00:00.000Z',
         });
         expect ( res.body.itens ).toHaveLength ( 1 );
@@ -166,6 +166,15 @@ describe ( 'Compras routes', () =>
 
     const UM_DIA = 24 * 60 * 60 * 1000;
 
+    // Dia do calendário local (hoje + N dias) em "AAAA-MM-DD" — o formato das datas da API.
+    function Dia ( dias: number )
+    {
+        const data = new Date ( Date.now() + dias * UM_DIA );
+        const doisDigitos = ( numero: number ) => String ( numero ).padStart ( 2, '0' );
+
+        return `${ data.getFullYear() }-${ doisDigitos ( data.getMonth() + 1 ) }-${ doisDigitos ( data.getDate() ) }`;
+    }
+
     function NovaCompra ( numero: string, sobrescrever: Record < string, unknown > = {} )
     {
         return {
@@ -174,8 +183,8 @@ describe ( 'Compras routes', () =>
             serie:        '01',
             codForn:      compra.codForn,
             codCondDePag: compra.codCondDePag,
-            dtEmissao:    new Date ( Date.now() - 2 * UM_DIA ).toISOString(),
-            dtChegada:    new Date ( Date.now() - UM_DIA ).toISOString(),
+            dtEmissao:    Dia ( -2 ),
+            dtChegada:    Dia ( -1 ),
             frete:        '0.00',
             seguro:       '0.00',
             despesas:     '0.00',
@@ -187,7 +196,7 @@ describe ( 'Compras routes', () =>
                     numParcela:    1,
                     codFormaDePag: compra.codFormaDePag,
                     valor:         '150.00',
-                    dtVencimento:  new Date ( Date.now() + 10 * UM_DIA ).toISOString(),
+                    dtVencimento:  Dia ( 10 ),
                 },
             ],
             ...sobrescrever,
@@ -234,7 +243,7 @@ describe ( 'Compras routes', () =>
     {
         const res = await request ( app )
             .post ( BASE )
-            .send ( NovaCompra ( '080000010', { dtChegada: new Date ( Date.now() - 3 * UM_DIA ).toISOString() } ) );
+            .send ( NovaCompra ( '080000010', { dtChegada: Dia ( -3 ) } ) );
 
         expect ( res.status ).toBe ( 400 );
         expect ( res.body.erros.dtChegada ).toBe ( 'A data de chegada não pode ser anterior à data de emissão.' );
@@ -267,7 +276,7 @@ describe ( 'Compras routes', () =>
 
         try
         {
-            const emissao = '2026-09-20T10:00:00.000Z';
+            const emissao = '2026-09-20';
 
             const res = await request ( app )
                 .post ( `${ BASE }/parcelas` )
@@ -288,7 +297,7 @@ describe ( 'Compras routes', () =>
                 numParcela:    99,
                 codFormaDePag: parcelaCondicao.codFormaDePag,
                 valor:         '150.00',
-                dtVencimento:  '2026-10-20T10:00:00.000Z',
+                dtVencimento:  '2026-10-20',
             });
         }
         finally
@@ -315,7 +324,7 @@ describe ( 'Compras routes', () =>
                 NovaCompra
                 (
                     '080000011',
-                    { parcelas: [ { numParcela: 1, codFormaDePag: compra.codFormaDePag, valor: '10.00', dtVencimento: new Date ( Date.now() + UM_DIA ).toISOString() } ] }
+                    { parcelas: [ { numParcela: 1, codFormaDePag: compra.codFormaDePag, valor: '10.00', dtVencimento: Dia ( 1 ) } ] }
                 )
             );
 
@@ -325,7 +334,7 @@ describe ( 'Compras routes', () =>
 
     it ( 'POST /api/compras com vencimentos fora de ordem retorna 400 (RN023)', async () =>
     {
-        const vencimento = ( dias: number ) => new Date ( Date.now() + dias * UM_DIA ).toISOString();
+        const vencimento = ( dias: number ) => Dia ( dias );
 
         const res = await request ( app )
             .post ( BASE )
@@ -352,7 +361,7 @@ describe ( 'Compras routes', () =>
     {
         const antes = await EstoqueDoProduto();
 
-        const criada = await request ( app ).post ( BASE ).send ( NovaCompra ( '080000002', { frete: '6.00', parcelas: [ { numParcela: 1, codFormaDePag: compra.codFormaDePag, valor: '156.00', dtVencimento: new Date ( Date.now() + 10 * UM_DIA ).toISOString() } ] } ) );
+        const criada = await request ( app ).post ( BASE ).send ( NovaCompra ( '080000002', { frete: '6.00', parcelas: [ { numParcela: 1, codFormaDePag: compra.codFormaDePag, valor: '156.00', dtVencimento: Dia ( 10 ) } ] } ) );
 
         expect ( criada.status ).toBe ( 201 );
         expect ( criada.body ).toMatchObject ( { numero: '080000002', vlrTotal: '156.00' } );
@@ -382,7 +391,7 @@ describe ( 'Compras routes', () =>
             .send ({
                 numero: '080000002', modelo: '55', serie: '01', parcela: 1,
                 codFornecedor: compra.codForn, codFormaDePag: compra.codFormaDePag,
-                dtEmissao: '2026-01-01T10:00:00.000Z', dtVencimento: '2026-01-10T10:00:00.000Z',
+                dtEmissao: '2026-01-01T10:00:00.000Z', dtVencimento: '2026-01-10',
                 valor: '156.00', juro: '0.00', desconto: '0.00', multa: '0.00',
                 valorBaixa: '156.00', dtBaixa: '2026-01-11',
             });

@@ -717,7 +717,7 @@ async function seedContasAPagar(): Promise < void >
       desconto:      '0.00',
       multa:         '0.00',
       valorBaixa:    '3200.00',
-      dtBaixa:       '2026-10-01T12:00:00Z',
+      dtBaixa:       '2026-10-01',
     },
     {
       numero:        '000000002',
@@ -726,13 +726,13 @@ async function seedContasAPagar(): Promise < void >
       parcela:       1,
       codFornecedor: forn2.codForn,
       codFormaDePag: pix.codFormaDePag,
-      dtVencimento:  '2026-09-05T23:59:00Z',
+      dtVencimento:  '2026-09-05',
       valor:         '1950.00',
       juro:          '0.00',
       desconto:      '5.00',
       multa:         '0.00',
       valorBaixa:    '1945.00',
-      dtBaixa:       '2026-09-05T20:00:00Z',
+      dtBaixa:       '2026-09-05',
     },
     // A conta a pagar nasce já baixada (sem estado "em aberto").
     {
@@ -742,13 +742,13 @@ async function seedContasAPagar(): Promise < void >
       parcela:       1,
       codFornecedor: forn1.codForn,
       codFormaDePag: pix.codFormaDePag,
-      dtVencimento:  '2026-09-10T23:59:00Z',
+      dtVencimento:  '2026-09-10',
       valor:         '500.00',
       juro:          '0.00',
       desconto:      '0.00',
       multa:         '0.00',
       valorBaixa:    '500.00',
-      dtBaixa:       '2026-09-10T18:00:00Z',
+      dtBaixa:       '2026-09-10',
     },
   ];
 
@@ -811,8 +811,9 @@ async function seedCompras(): Promise < void >
     numero:    '000000101',
     modelo:    '55',
     serie:     '01',
-    dtEmissao: '2026-09-20T10:00:00Z',
-    dtChegada: '2026-09-22T14:00:00Z',
+    dtEmissao: '2026-09-20',
+    dtChegada: '2026-09-22',
+    dtEntrada: '2026-09-22T14:00:00Z',
     frete:     '60.00',
     seguro:    '20.00',
     despesas:  '20.00',
@@ -825,7 +826,7 @@ async function seedCompras(): Promise < void >
     VALUES
       ( ${ compra.numero }, ${ compra.modelo }, ${ compra.serie }, ${ fornecedor.codForn },
        ${ fornecedor.codCondDePag },
-       ${ compra.dtEmissao }, ${ compra.dtChegada }, ${ compra.dtChegada }, ${ compra.frete }, ${ compra.seguro },
+       ${ compra.dtEmissao }, ${ compra.dtChegada }, ${ compra.dtEntrada }, ${ compra.frete }, ${ compra.seguro },
        ${ compra.despesas } )
     ON CONFLICT ( "numero", "modelo", "serie", "codForn" ) DO NOTHING
     RETURNING "numero"
@@ -967,13 +968,13 @@ async function seedContasAReceber(): Promise < void >
       parcela:       1,
       codCliente:    ana.codCliente,
       codFormaDePag: boleto.codFormaDePag,
-      dtVencimento:  '2026-10-10T23:59:00Z',
+      dtVencimento:  '2026-10-10',
       valor:         '380.00',
       juro:          '0.00',
       desconto:      '0.00',
       multa:         '0.00',
       valorBaixa:    '380.00',
-      dtBaixa:       '2026-10-10T12:00:00Z',
+      dtBaixa:       '2026-10-10',
     },
     // A conta a receber nasce já baixada (sem estado "em aberto").
     {
@@ -983,13 +984,13 @@ async function seedContasAReceber(): Promise < void >
       parcela:       1,
       codCliente:    carlos.codCliente,
       codFormaDePag: pix.codFormaDePag,
-      dtVencimento:  '2026-09-12T23:59:00Z',
+      dtVencimento:  '2026-09-12',
       valor:         '210.00',
       juro:          '0.00',
       desconto:      '0.00',
       multa:         '0.00',
       valorBaixa:    '210.00',
-      dtBaixa:       '2026-09-12T15:30:00Z',
+      dtBaixa:       '2026-09-12',
     },
   ];
 

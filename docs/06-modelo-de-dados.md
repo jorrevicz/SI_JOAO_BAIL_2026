@@ -43,9 +43,10 @@ conforme DER) e ao requisito de **formas normais**.
   anulável sem FK formal até EP-10 ativar a autenticação.
 - **Exclusão lógica (soft delete):** `isActive = false` — preserva histórico fiscal e
   financeiro; exclusão física bloqueada por `ON DELETE RESTRICT` nas FKs.
-- **Datas de NF-e como `DateTime`:** `dhEmiNfe` e `dhSaiNfe` armazenam data e hora
-  em campo único (tipo `DateTime`), substituindo os campos separados `dtEmissaoNfe`,
-  `hrEmissaoNfe`, `dtSaidaNfe`, `hrSaidaNfe` que existiam no diagrama original.
+- **Datas de NF-e como `Date`:** `dhEmiNfe` e `dhSaiNfe` armazenam só dia, mês e ano
+  (tipo `Date`, sem horário nem fuso — migration `datas-de-negocio-somente-dia`),
+  substituindo os campos separados `dtEmissaoNfe`, `hrEmissaoNfe`, `dtSaidaNfe`,
+  `hrSaidaNfe` que existiam no diagrama original. O nome `dh…` foi mantido.
 - **NF-e normalizada (migration `nfe-entrada-da-compra`):** o cabeçalho da nota perdeu os
   campos de item (`codProduto`, `cfopNfe`, `qtdProdNfe`, alíquotas e valores de ICMS/IPI —
   já vivem em `ProdutoNfe`), o `codVeiculo` (vive em `VeiculoNfe`), a transportadora e os
@@ -66,6 +67,15 @@ conforme DER) e ao requisito de **formas normais**.
   exibição no padrão brasileiro `dd/mm/aa` (e `dd/mm/aa HH:mm` onde a hora é
   relevante — [RNF14](04-requisitos.md#requisitos-não-funcionais)) a partir dos componentes UTC da data, nunca do fuso do navegador — ver
   `formatarData`/`formatarDataHora` em `Frontend/src/utils/formatters.ts`.
+- **Datas de negócio são `Date` (só dia, mês e ano), sem horário nem fuso:** a exceção ao
+  princípio acima — `Compras.dtEmissao`/`dtChegada`, `CompraParcelas.dtVencimento`,
+  `ContasAPagar`/`ContasAReceber` (`dtVencimento`, `dtBaixa`) e
+  `NotasFiscaisEletronicas.dhEmiNfe`/`dhSaiNfe` (migration `datas-de-negocio-somente-dia`;
+  a conversão usou o dia UTC já gravado). `dtEntrada` (instante da operação) e a auditoria
+  continuam `TimestampTz`. Na API essas datas trafegam como texto `AAAA-MM-DD` (o cliente
+  postgres.js devolve `DATE` como string — `types.dateOnly` em `Backend/src/lib/db.ts` — e o
+  kanel gera `string`; o Zod valida com `z.iso.date()`, rejeitando horário e dias
+  inexistentes) e o `<input type="date">` do Frontend é enviado sem conversão.
 
 ## Tabelas e chaves
 

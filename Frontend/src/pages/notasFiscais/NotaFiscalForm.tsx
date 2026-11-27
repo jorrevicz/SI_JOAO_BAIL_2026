@@ -14,7 +14,7 @@ import
   type TributacaoItemInput,
 } from '../../services/notasFiscais';
 import { ConfirmarSenhaModal } from '../../components/confirmarSenha';
-import { doInputUtcParaIso, formatarDataHora } from '../../utils/formatters';
+import { formatarData, paraDataInput } from '../../utils/formatters';
 import
 {
   FormModal, FormSecao, FormCampo, FormAcoes, Botao,
@@ -77,8 +77,8 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
 
   const [ chaveAcessoNfe, setChaveAcessoNfe ] = useState ( nota?.chaveAcessoNfe ?? '' );
   // A emissão da nota nasce igual à da compra (o documento é o mesmo).
-  const [ dhEmiNfe, setDhEmiNfe ]             = useState ( ( nota?.dhEmiNfe ?? compra?.dtEmissao ?? '' ).slice ( 0, 16 ) );
-  const [ dhSaiNfe, setDhSaiNfe ]             = useState ( nota?.dhSaiNfe?.slice ( 0, 16 ) ?? '' );
+  const [ dhEmiNfe, setDhEmiNfe ]             = useState ( paraDataInput ( nota?.dhEmiNfe ?? compra?.dtEmissao ) );
+  const [ dhSaiNfe, setDhSaiNfe ]             = useState ( paraDataInput ( nota?.dhSaiNfe ) );
   const [ fretePorConta, setFretePorConta ]   = useState ( nota?.fretePorConta ?? FRETE_POR_CONTA[ 0 ] );
   const [ infoCompl, setInfoCompl ]           = useState ( nota?.infoCompl ?? '' );
 
@@ -261,8 +261,8 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
     await notasFiscaisService.gerar ( {
       ...idNota,
       chaveAcessoNfe,
-      dhEmiNfe:      doInputUtcParaIso ( dhEmiNfe ),
-      dhSaiNfe:      dhSaiNfe ? doInputUtcParaIso ( dhSaiNfe ) : null,
+      dhEmiNfe,
+      dhSaiNfe:      dhSaiNfe || null,
       fretePorConta,
       infoCompl:     infoCompl.trim() || null,
       itens:         tributacaoEntrada(),
@@ -333,10 +333,10 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
         </FormSecao>
 
         <FormSecao>
-          <FormCampo label="Emissão da nota (UTC)" obrigatorio colunas={ 2.3 } htmlFor="dhEmiNfe" erro={ erros.dhEmiNfe }>
+          <FormCampo label="Emissão da nota" obrigatorio colunas={ 2.3 } htmlFor="dhEmiNfe" erro={ erros.dhEmiNfe }>
             <input
               id="dhEmiNfe"
-              type="datetime-local"
+              type="date"
               value={ dhEmiNfe }
               onChange={ ( evento ) => setDhEmiNfe ( evento.target.value ) }
               disabled={ !gerando }
@@ -344,10 +344,10 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
             />
           </FormCampo>
 
-          <FormCampo label="Chegada (UTC)" colunas={ 2.3 } htmlFor="dhSaiNfe" erro={ erros.dhSaiNfe }>
+          <FormCampo label="Chegada" colunas={ 2.3 } htmlFor="dhSaiNfe" erro={ erros.dhSaiNfe }>
             <input
               id="dhSaiNfe"
-              type="datetime-local"
+              type="date"
               value={ dhSaiNfe }
               min={ dhEmiNfe }
               onChange={ ( evento ) => setDhSaiNfe ( evento.target.value ) }
@@ -386,10 +386,10 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
 
         <FormSecao>
           <FormCampo label="Chegada da compra" colunas={ 2 }>
-            <input disabled readOnly value={ origem?.dtChegada ? formatarDataHora ( origem.dtChegada ) : '' } />
+            <input disabled readOnly value={ origem?.dtChegada ? formatarData ( origem.dtChegada ) : '' } />
           </FormCampo>
           <FormCampo label="Emissão da compra" colunas={ 2 }>
-            <input disabled readOnly value={ origem?.dtEmissao ? formatarDataHora ( origem.dtEmissao ) : '' } />
+            <input disabled readOnly value={ origem?.dtEmissao ? formatarData ( origem.dtEmissao ) : '' } />
           </FormCampo>
         </FormSecao>
 
@@ -616,7 +616,7 @@ export default function NotaFiscalForm ( { modo, compra = null, nota = null, onC
                   : ( origem?.parcelas ?? [] ).map ( ( parcela ) => (
                     <tr key={ parcela.numParcela }>
                       <td className="numerico">{ parcela.numParcela }</td>
-                      <td>{ formatarDataHora ( parcela.dtVencimento ) }</td>
+                      <td>{ formatarData ( parcela.dtVencimento ) }</td>
                       <td>{ parcela.formaDePag }</td>
                       <td className="numerico">{ parcela.valor }</td>
                     </tr>

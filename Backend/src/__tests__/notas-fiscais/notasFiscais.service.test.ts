@@ -33,7 +33,7 @@ const NOVA_NOTA: GerarNotaFiscalInput =
 {
     ...NOTA_ID,
     chaveAcessoNfe: '4'.repeat ( 44 ),
-    dhEmiNfe:       new Date ( '2026-09-20T10:00:00Z' ),
+    dhEmiNfe:       '2026-09-20',
     dhSaiNfe:       null,
     fretePorConta:  'Emitente',
     infoCompl:      null,

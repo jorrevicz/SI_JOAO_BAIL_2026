@@ -251,7 +251,9 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
   `CompraProduto` o replica na FK composta para `Compras`.
 - `dtChegada`, `dtEmissao` e `dtEntrada` — datas de chegada da mercadoria, emissão do
   documento de compra e da operação de entrada (registro no estoque), respectivamente;
-  a data da operação equivale à entrada da compra (RN018). `dtEmissao`, `dtChegada` e
+  a data da operação equivale à entrada da compra (RN018). `dtEmissao` e `dtChegada` são
+  datas só com dia, mês e ano (`AAAA-MM-DD`, sem horário nem fuso); `dtEntrada` segue
+  com data e hora. `dtEmissao`, `dtChegada` e
   `dtEntrada` são obrigatórias; `dtEntrada` é preenchida com a data da operação no cadastro,
   que já é o lançamento.
 - **Sem estado "aberto" (RN013):** a compra não tem rascunho nem edição e **não há coluna
@@ -358,7 +360,7 @@ fiscais explicados no [Glossário](10-glossario.md). Suporte à emissão é
 - **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `chaveAcessoNfe`, `dhEmiNfe`, `dhSaiNfe`, `fretePorConta`, `infoCompl`, `dtReciboNfe`, `dtAcessoProduto`, `justificativaCancelamento`
 - **Chave primária composta (`modelo`, `numero`, `serie`, `codFornecedor`)** — as mesmas chaves da [compra](#compras) de origem, que também são FK composta para `Compras` (o documento da compra **é** a nota do fornecedor). Não há código gerado (`codNfe` foi removido): cada compra tem **no máximo uma NF-e, para sempre** — a nota cancelada continua ocupando a chave (como a compra cancelada), então não é possível gerar outra para a mesma compra.
 - `chaveAcessoNfe` — Char(44), única, 44 dígitos com dígito verificador (módulo 11), contendo o modelo (posições 21–22), a série (23–25) e o número (26–34) da compra.
-- `dhEmiNfe` e `dhSaiNfe` — DateTime (data + hora unificados); `dhSaiNfe`, se informada, não é anterior à emissão.
+- `dhEmiNfe` e `dhSaiNfe` — datas só com dia, mês e ano (`AAAA-MM-DD`, sem horário nem fuso); `dhSaiNfe`, se informada, não é anterior à emissão.
 - `fretePorConta` — Emitente, Destinatário, Terceiros, Próprio remetente, Próprio destinatário ou Sem frete.
 - Emitente (fornecedor, CPF/CNPJ, IE), transportadora e despesas (frete, seguro, outras) **vêm da compra** — não são colunas da nota (3FN). Os campos tributários por item vivem só em [ProdutoNfe](#produtonfe-itens-da-nf-e--associativa-produto--nf-e).
 - **Totais (calculados, não persistidos):** total dos produtos, base do ICMS, ICMS, IPI e `vlrTotalNota` = produtos + IPI + frete + seguro + outras despesas (o ICMS é "por dentro").

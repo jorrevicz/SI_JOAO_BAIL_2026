@@ -9,7 +9,7 @@ import {
   type PaginationState,
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
-import { formatarData, formatarDataHora } from '../../utils/formatters';
+import { formatarData } from '../../utils/formatters';
 import { contasPagamentoService, type ContaAPagar } from '../../services/contasPagamento';
 import {
   Toolbar, GrupoBotoes, Botao, InputBusca,
@@ -66,7 +66,7 @@ export default function ContasPagamentoPage ()
     ),
     columnHelper.accessor (
       'dtVencimento',
-      { header: 'Vencimento', cell: ( info ) => <InfoBlock>{ info.getValue() ? formatarDataHora ( info.getValue()! ) : '—' }</InfoBlock> }
+      { header: 'Vencimento', cell: ( info ) => <InfoBlock>{ info.getValue() ? formatarData ( info.getValue()! ) : '—' }</InfoBlock> }
     ), 
     columnHelper.accessor ( 'valor', { meta: { numerico: true }, header: 'Valor' } ),
     columnHelper.accessor ( 'juro', { meta: { numerico: true }, header: 'Juro' } ),

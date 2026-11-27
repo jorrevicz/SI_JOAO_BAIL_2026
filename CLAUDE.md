@@ -191,6 +191,21 @@ compra e financeiro. Web API REST + SPA.
 > na criação, a emissão nasce pré-preenchida com a data/hora atual (UTC) e o vencimento
 > com o fim do dia de hoje (23:59 UTC) — combinação que já nasce válida.
 >
+> **Datas de negócio só com dia (`Date`), sem horário nem fuso (supersede, para estas colunas, a
+> varredura para `TimestampTz` abaixo):** migration `datas-de-negocio-somente-dia` converteu para
+> `DATE` `Compras.dtEmissao`/`dtChegada`, `CompraParcelas.dtVencimento`, `ContasAPagar`/
+> `ContasAReceber` (`dtVencimento`, `dtBaixa`) e `NotasFiscaisEletronicas.dhEmiNfe`/`dhSaiNfe`
+> (conversão pelo dia UTC já gravado); `dtEntrada` e a auditoria seguem `TimestampTz`. A API
+> troca essas datas como texto `AAAA-MM-DD`: o postgres.js devolve `DATE` como string
+> (`types.dateOnly` em `lib/db.ts`; o mesmo vale para `dtNascimento`/`dtFundacao`), o kanel
+> gera `string` (`customTypeMap`), o Zod usa `CampoDataDia` (`z.iso.date()`, rejeita horário e
+> dia inexistente) e as comparações (emissão ≤ hoje, chegada ≥ emissão, vencimentos
+> crescentes) são entre strings. `CalcularParcelasCompra` soma `numDias` ao dia da emissão no
+> calendário puro. No Frontend o `<input type="date">` vai à API sem conversão
+> (`doInputDataParaIso` e os helpers de `datetime-local` foram removidos) e a NF-e passou a usar
+> `<input type="date">`. **Não passe `Date` para parâmetros de colunas `DATE`** — o driver o trata
+> como `timestamptz` e o dia muda conforme o fuso da sessão.
+>
 > **Varredura de datas para `TimestampTz` + padrão brasileiro:** todas as colunas de
 > data/hora do schema (não só Contas a Pagar/Receber) passaram de `Timestamp(3)` para
 > `TimestampTz(3)` — migration `todas-datas-com-timezone`, um `DO` block que converte

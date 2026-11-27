@@ -9,7 +9,7 @@ import {
   type PaginationState,
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
-import { formatarDataHora } from '../../utils/formatters';
+import { formatarData, formatarDataHora } from '../../utils/formatters';
 import
 {
   notasFiscaisService,
@@ -81,7 +81,7 @@ export default function NotasFiscaisPage ()
     columnHelper.accessor ( 'chaveAcessoNfe', { meta: { numerico: true }, header: 'Chave de acesso', cell: ( info ) => <InfoBlock title={ info.getValue() }>{ info.getValue() }</InfoBlock> } ),
     columnHelper.accessor (
       'dhEmiNfe',
-      { header: 'Emissão', cell: ( info ) => <InfoBlock>{ formatarDataHora ( info.getValue() ) }</InfoBlock> }
+      { header: 'Emissão', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
     ),
     columnHelper.accessor ( 'fretePorConta', { header: 'Frete por conta' } ),
     columnHelper.accessor ( 'vlrTotalNota', { meta: { numerico: true }, header: 'Total (R$)' } ),

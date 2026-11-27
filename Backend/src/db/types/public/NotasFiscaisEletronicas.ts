@@ -22,9 +22,9 @@ export default interface NotasFiscaisEletronicas {
 
   dtReciboNfe: Date | null;
 
-  dhEmiNfe: Date;
+  dhEmiNfe: string;
 
-  dhSaiNfe: Date | null;
+  dhSaiNfe: string | null;
 
   dtAcessoProduto: Date | null;
 
@@ -57,9 +57,9 @@ export interface NotasFiscaisEletronicasInitializer {
 
   dtReciboNfe?: Date | null;
 
-  dhEmiNfe: Date;
+  dhEmiNfe: string;
 
-  dhSaiNfe?: Date | null;
+  dhSaiNfe?: string | null;
 
   dtAcessoProduto?: Date | null;
 
@@ -95,9 +95,9 @@ export interface NotasFiscaisEletronicasMutator {
 
   dtReciboNfe?: Date | null;
 
-  dhEmiNfe?: Date;
+  dhEmiNfe?: string;
 
-  dhSaiNfe?: Date | null;
+  dhSaiNfe?: string | null;
 
   dtAcessoProduto?: Date | null;
 

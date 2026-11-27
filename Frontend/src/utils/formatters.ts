@@ -11,8 +11,9 @@ export const formatarCusto = ( valor: string | number ) =>
 };
 
 // Padrão brasileiro dd/mm/aa (RNF14), sempre a partir dos componentes UTC do valor (nunca
-// do fuso do navegador) — consistente com o Backend, que grava/retorna tudo em UTC
-// (colunas TIMESTAMPTZ, respostas ISO 8601 com sufixo "Z").
+// do fuso do navegador). Aceita tanto o dia puro "AAAA-MM-DD" (colunas DATE: emissão,
+// chegada, vencimento, baixa — sem horário nem fuso) quanto o ISO 8601 com sufixo "Z"
+// (colunas TIMESTAMPTZ, como as de auditoria).
 export const formatarData = ( iso: string ) =>
 {
   const data = new Date ( iso );
@@ -20,8 +21,8 @@ export const formatarData = ( iso: string ) =>
   return `${ doisDigitos ( data.getUTCDate() ) }/${ doisDigitos ( data.getUTCMonth() + 1 ) }/${ doisDigitos ( data.getUTCFullYear() % 100 ) }`;
 };
 
-// Mesmo padrão de formatarData, acrescido do horário (UTC) — usado nos campos onde a
-// hora do dia é informação relevante (ex.: emissão/vencimento de Contas a Pagar/Receber).
+// Mesmo padrão de formatarData, acrescido do horário (UTC) — só para colunas TIMESTAMPTZ
+// (ex.: criação/edição); datas de negócio (DATE) usam formatarData.
 export const formatarDataHora = ( iso: string ) =>
 {
   const data = new Date ( iso );
@@ -29,36 +30,19 @@ export const formatarDataHora = ( iso: string ) =>
   return `${ formatarData ( iso ) } ${ doisDigitos ( data.getUTCHours() ) }:${ doisDigitos ( data.getUTCMinutes() ) }`;
 };
 
-// Constrói o valor aceito por <input type="datetime-local"> ("AAAA-MM-DDTHH:mm") a
-// partir dos componentes UTC da data — o widget do navegador sempre exibe/edita como
-// se fosse horário local, então "mentimos" os componentes (UTC no lugar de local) para
-// que os dígitos mostrados ao usuário sejam sempre o horário UTC, igual ao que o
-// Backend grava e retorna. Ver doInputUtcParaIso, que desfaz essa conversão no envio.
-
-export const paraDataHoraInputUtc = ( data: Date ) =>
-  `${ data.getUTCFullYear() }-${ doisDigitos ( data.getUTCMonth() + 1 ) }-${ doisDigitos ( data.getUTCDate() ) }`
-  + `T${ doisDigitos ( data.getUTCHours() ) }:${ doisDigitos ( data.getUTCMinutes() ) }`;
-
-// Mesma data, com o horário ajustado para o fim do dia em UTC (23:59) — usado como
-// vencimento padrão ao abrir o formulário de criação de uma conta.
-export const fimDoDiaUtc = ( data: Date ) =>
-{
-  const resultado = new Date ( data );
-  resultado.setUTCHours ( 23, 59, 0, 0 );
-
-  return resultado;
-};
-
-// Desfaz paraDataHoraInputUtc: o valor de um <input type="datetime-local"> cujos
-// dígitos representam um horário UTC vira uma string ISO 8601 inequívoca, pronta para
-// envio à API (o Backend só entende UTC/fuso explícito — ver validarDatas nos schemas
-// de contas-pagamento/contas-receber).
-export const doInputUtcParaIso = ( valor: string ) => `${ valor }:00.000Z`;
-
-// Converte o ISO devolvido pelo Backend para um coluna DATE ("AAAA-MM-DD") no valor aceito
-// por <input type="date">. Usa só os componentes UTC, como o restante das datas.
+// Valor de <input type="date"> ("AAAA-MM-DD") a partir de uma coluna DATE (já no mesmo
+// formato) ou de um ISO 8601 — pega só o dia. O valor do input é enviado à API sem conversão.
 export const paraDataInput = ( iso: string | null | undefined ) =>
   iso ? iso.slice ( 0, 10 ) : '';
 
 // Data de hoje ("AAAA-MM-DD", UTC) — limite máximo para nascimento/fundação.
 export const hojeParaDataInput = () => new Date().toISOString().slice ( 0, 10 );
+
+// Datas sem horário (compras e contas): hoje no calendário LOCAL do usuário, em "AAAA-MM-DD"
+// (valor de <input type="date">). Diferente de hojeParaDataInput, que usa o dia UTC.
+export const hojeLocalParaDataInput = () =>
+{
+  const agora = new Date();
+
+  return `${ agora.getFullYear() }-${ doisDigitos ( agora.getMonth() + 1 ) }-${ doisDigitos ( agora.getDate() ) }`;
+};

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import
 {
     documentoFiscalSchema,
+    CampoDataDia,
     datasDocumentoFiscalSchema,
     ValidarDatasDocumentoFiscal,
     type DatasDocumentoFiscal,
@@ -70,8 +71,7 @@ const parcelaCompraSchema = z.object
                 ( valor ) => !DECIMAL_2_CASAS.test ( valor ) || Number ( valor ) > 0,
                 'O valor da parcela deve ser maior que zero.'
             ),
-        dtVencimento: z
-            .coerce.date ( { message: 'O vencimento da parcela é inválido.' } ),
+        dtVencimento: CampoDataDia ( 'O vencimento da parcela é inválido.' ),
     }
 );
 
@@ -99,7 +99,7 @@ function ValidarCompra
 // onde o total é calculado (o cliente nunca informa o total).
 function ValidarParcelas
 (
-    dados: { dtEmissao: Date; parcelas: ParcelaCompraInput[] },
+    dados: { dtEmissao: string; parcelas: ParcelaCompraInput[] },
     ctx:   z.RefinementCtx
 ): void
 {

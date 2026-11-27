@@ -35,8 +35,8 @@ export interface NotaFiscalDetalhe extends NotaFiscalResumo
     inscEstSubTrib:  string;
     codTransp:       number | null;
     transportadora:  string | null;
-    dtEmissaoCompra: Date;
-    dtChegada:       Date;
+    dtEmissaoCompra: string;
+    dtChegada:       string;
 }
 
 // Item com nomes de API (as colunas de "ProdutoNfe" levam o prefixo `prod…Nfe`).
@@ -57,8 +57,8 @@ export interface NotaFiscalItem
 export interface CabecalhoNotaFiscalGravacao
 {
     chaveAcessoNfe: string;
-    dhEmiNfe:       Date;
-    dhSaiNfe?:      Date | null;
+    dhEmiNfe:       string;
+    dhSaiNfe?:      string | null;
     fretePorConta:  string;
     infoCompl?:     string | null;
 }

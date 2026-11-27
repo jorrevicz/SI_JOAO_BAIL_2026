@@ -386,8 +386,8 @@ export async function criarCompraDeTeste
             ${ serie },
             ${ codFornecedor },
             ${ fornecedor.codCondDePag },
-            '2026-09-01T10:00:00Z',
-            '2026-09-02T10:00:00Z',
+            '2026-09-01',
+            '2026-09-02',
             '2026-09-02T10:00:00Z',
             5.00,
             3.00,
@@ -433,7 +433,7 @@ export async function criarCompraDeTeste
             ( "numero", "modelo", "serie", "codForn", "numParcela", "codFormaDePag", "valor", "dtVencimento", "codUser" )
         VALUES
             ( ${ chave.numero }, ${ modelo }, ${ serie }, ${ codFornecedor }, 1, ${ codFormaDePag }, 200.00,
-              '2026-10-01T10:00:00Z', ${ COD_USER_TESTE } )
+              '2026-10-01', ${ COD_USER_TESTE } )
     `;
 
     return {

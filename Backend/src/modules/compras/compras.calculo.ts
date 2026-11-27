@@ -202,6 +202,12 @@ export interface ParcelaCompraCalculada
 
 const MILISSEGUNDOS_POR_DIA = 24 * 60 * 60 * 1000;
 
+// Soma `dias` a uma data "AAAA-MM-DD" (calendário puro, sem fuso nem horário).
+function SomarDias ( dia: string, dias: number ): string
+{
+    return new Date ( Date.parse ( `${ dia }T00:00:00.000Z` ) + dias * MILISSEGUNDOS_POR_DIA ).toISOString().slice ( 0, 10 );
+}
+
 // 100% em centésimos de ponto percentual (30.00% → 3000).
 const CEM_POR_CENTO_EM_CENTESIMOS = 10000;
 
@@ -234,7 +240,7 @@ export function CalcularParcelasCompra
 (
     vlrTotal: string,
     parcelasCondicao: ParcelaCondicaoEntrada[],
-    dtEmissao: Date
+    dtEmissao: string
 ): ParcelaCompraCalculada[]
 {
     const ordenadas = [ ...parcelasCondicao ].sort ( ( primeira, segunda ) => primeira.numParcela - segunda.numParcela );
@@ -251,7 +257,7 @@ export function CalcularParcelasCompra
         numParcela:    parcela.numParcela,
         codFormaDePag: parcela.codFormaDePag,
         valor:         DeCentavos ( valores[ indice ] ),
-        dtVencimento:  new Date ( dtEmissao.getTime() + parcela.numDias * MILISSEGUNDOS_POR_DIA ).toISOString(),
+        dtVencimento:  SomarDias ( dtEmissao, parcela.numDias ),
     } ) );
 }
 

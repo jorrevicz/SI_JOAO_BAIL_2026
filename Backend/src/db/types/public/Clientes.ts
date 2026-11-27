@@ -42,9 +42,9 @@ export default interface Clientes {
 
   rg: string | null;
 
-  dtNascimento: Date | null;
+  dtNascimento: string | null;
 
-  dtFundacao: Date | null;
+  dtFundacao: string | null;
 
   genero: Genero | null;
 
@@ -96,9 +96,9 @@ export interface ClientesInitializer {
 
   rg?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 
@@ -147,9 +147,9 @@ export interface ClientesMutator {
 
   rg?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 

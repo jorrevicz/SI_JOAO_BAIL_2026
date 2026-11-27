@@ -2,6 +2,7 @@ import { z } from "zod";
 import
 {
     documentoFiscalSchema,
+    CampoDataDia,
     vencimentoDocumentoFiscalSchema,
 } from '../../shared/documento-fiscal/documentoFiscal.schema';
 
@@ -47,8 +48,7 @@ const camposContaAReceber = {
         .coerce.string ( { message: "O valor da baixa deve ser uma string decimal."})
         .regex ( /^[0-9]+\.[0-9]{2}$/, "O valor da baixa deve ser um decimal e positivo." )
         .refine ( ( valor ) => !/^[0-9]+\.[0-9]{2}$/.test ( valor ) || Number ( valor ) > 0, "O valor da baixa deve ser maior que zero." ),
-    dtBaixa: z
-        .coerce.date ( { message: "A data da baixa é inválida"}),
+    dtBaixa: CampoDataDia ( "A data da baixa é inválida" ),
     isActive: z
         .boolean()
         .default ( true )

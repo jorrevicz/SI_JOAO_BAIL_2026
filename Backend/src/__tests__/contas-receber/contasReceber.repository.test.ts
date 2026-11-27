@@ -30,10 +30,10 @@ describe ( 'ContasReceberRepository (rollback)', () =>
                     parcela: 1,
                     codCliente,
                     codFormaDePag,
-                    dtVencimento: new Date ( '2026-01-10' ), valor: '150.00',
+                    dtVencimento: '2026-01-10', valor: '150.00',
                     juro: '0.00',
                     desconto: '0.00',
-                    multa: '0.00', valorBaixa: '100.00', dtBaixa: new Date ( '2026-01-15T00:00:00Z' ),
+                    multa: '0.00', valorBaixa: '100.00', dtBaixa: '2026-01-15',
                 } as never,
                 1,
                 transaction
@@ -70,10 +70,10 @@ describe ( 'ContasReceberRepository (rollback)', () =>
                     parcela: 1,
                     codCliente,
                     codFormaDePag,
-                    dtVencimento: new Date ( '2026-01-10' ), valor: '100.00',
+                    dtVencimento: '2026-01-10', valor: '100.00',
                     juro: '0.00',
                     desconto: '0.00',
-                    multa: '0.00', valorBaixa: '100.00', dtBaixa: new Date ( '2026-01-15T00:00:00Z' ),
+                    multa: '0.00', valorBaixa: '100.00', dtBaixa: '2026-01-15',
                 } as never,
                 1,
                 transaction
@@ -101,7 +101,7 @@ describe ( 'ContasReceberRepository (rollback)', () =>
 
             await repo.Create
             (
-                { ...id, codFormaDePag, dtVencimento: new Date ( '2026-01-10' ), valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00', valorBaixa: '100.00', dtBaixa: new Date ( '2026-01-15T00:00:00Z' ) } as never,
+                { ...id, codFormaDePag, dtVencimento: '2026-01-10', valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00', valorBaixa: '100.00', dtBaixa: '2026-01-15' } as never,
                 1,
                 transaction
             );
@@ -134,7 +134,7 @@ describe ( 'ContasReceberRepository (rollback)', () =>
             const codFormaDePag = await criarFormaDePagamentoDeTeste ( transaction );
             const id: ContaAReceberId = { numero: '000000004', modelo: '01', serie: '01', codCliente, parcela: 1 };
 
-            await repo.Create ( { ...id, codCliente, codFormaDePag, dtVencimento: new Date ( '2026-01-10' ), valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00', valorBaixa: '100.00', dtBaixa: new Date ( '2026-01-15T00:00:00Z' ) } as never, 1, transaction );
+            await repo.Create ( { ...id, codCliente, codFormaDePag, dtVencimento: '2026-01-10', valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00', valorBaixa: '100.00', dtBaixa: '2026-01-15' } as never, 1, transaction );
 
             const cancelada = await repo.Cancelar ( id, 'Venda desfeita pelo cliente', 1, transaction );
 
@@ -153,8 +153,8 @@ describe ( 'ContasReceberRepository (rollback)', () =>
             const primeira = { numero: '000000006', modelo: '01', serie: '01', codCliente, parcela: 1 };
             const segunda  = { numero: '000000007', modelo: '01', serie: '01', codCliente, parcela: 1 };
 
-            await repo.Create ( { ...primeira, codCliente, codFormaDePag, dtVencimento: new Date ( '2026-01-10' ), valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00', valorBaixa: '100.00', dtBaixa: new Date ( '2026-01-15T00:00:00Z' ) } as never, 1, transaction );
-            await repo.Create ( { ...segunda,  codCliente, codFormaDePag, dtVencimento: new Date ( '2026-01-10' ), valor: '200.00', juro: '0.00', desconto: '0.00', multa: '0.00', valorBaixa: '100.00', dtBaixa: new Date ( '2026-01-15T00:00:00Z' ) } as never, 1, transaction );
+            await repo.Create ( { ...primeira, codCliente, codFormaDePag, dtVencimento: '2026-01-10', valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00', valorBaixa: '100.00', dtBaixa: '2026-01-15' } as never, 1, transaction );
+            await repo.Create ( { ...segunda,  codCliente, codFormaDePag, dtVencimento: '2026-01-10', valor: '200.00', juro: '0.00', desconto: '0.00', multa: '0.00', valorBaixa: '100.00', dtBaixa: '2026-01-15' } as never, 1, transaction );
 
             const pagina = await repo.List ( 1, primeira, transaction );
 

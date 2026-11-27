@@ -50,9 +50,9 @@ export default interface Transportadoras {
 
   rg: string | null;
 
-  dtNascimento: Date | null;
+  dtNascimento: string | null;
 
-  dtFundacao: Date | null;
+  dtFundacao: string | null;
 
   genero: Genero | null;
 
@@ -104,9 +104,9 @@ export interface TransportadorasInitializer {
 
   rg?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 
@@ -155,9 +155,9 @@ export interface TransportadorasMutator {
 
   rg?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 

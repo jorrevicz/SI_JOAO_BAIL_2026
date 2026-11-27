@@ -82,7 +82,7 @@ export function ParcelaCompraEdicaoModal ( { parcela, onSalvar, onFechar }: Prop
         <FormCampo label="Vencimento (UTC)" obrigatorio colunas={ 3 } htmlFor="editarParcelaVencimento">
           <input
             id="editarParcelaVencimento"
-            type="datetime-local"
+            type="date"
             value={ dtVencimento }
             onChange={ ( evento ) => setDtVencimento ( evento.target.value ) }
             required

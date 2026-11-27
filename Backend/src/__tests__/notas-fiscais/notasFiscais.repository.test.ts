@@ -28,7 +28,7 @@ async function criarNotaDeTeste ( transaction: postgres.TransactionSql, compra: 
         NotaId ( compra ),
         {
             chaveAcessoNfe: chaveAcessoDeTeste ( compra, codigoNumerico ),
-            dhEmiNfe:       new Date ( '2026-09-01T10:00:00Z' ),
+            dhEmiNfe:       '2026-09-01',
             dhSaiNfe:       null,
             fretePorConta:  'Emitente',
             infoCompl:      null,
@@ -88,7 +88,7 @@ describe ( 'NotasFiscaisRepository (rollback)', () =>
                 justificativaCancelamento: null,
             });
             expect ( achada ).not.toHaveProperty ( 'codNfe' );
-            expect ( achada?.dtEmissaoCompra.toISOString() ).toBe ( '2026-09-01T10:00:00.000Z' );
+            expect ( achada?.dtEmissaoCompra ).toBe ( '2026-09-01' );
         });
     });
 

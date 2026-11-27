@@ -8,4 +8,6 @@ module.exports = {
   outputPath: './src/db/types',
   preDeleteOutputFolder: true,
   enumStyle: 'type',
+  // Coluna DATE trafega como texto "AAAA-MM-DD" (ver `types.dateOnly` em src/lib/db.ts).
+  customTypeMap: { 'pg_catalog.date': 'string' },
 };

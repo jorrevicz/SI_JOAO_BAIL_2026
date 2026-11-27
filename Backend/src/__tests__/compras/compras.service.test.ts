@@ -16,8 +16,8 @@ const CABECALHO: CabecalhoCompraInput =
 {
     codTransp:    null,
     codCondDePag: 4,
-    dtEmissao:    new Date ( '2026-09-20T10:00:00Z' ),
-    dtChegada:    new Date ( '2026-09-22T14:00:00Z' ),
+    dtEmissao:    '2026-09-20',
+    dtChegada:    '2026-09-22',
     frete:        '60.00',
     seguro:       '20.00',
     despesas:     '20.00',
@@ -29,8 +29,8 @@ const CABECALHO: CabecalhoCompraInput =
     // RN023 — a soma das parcelas fecha no vlrTotal calculado (3000.00 + 100.00 de despesas)
     parcelas:
     [
-        { numParcela: 1, codFormaDePag: 2, valor: '1550.00', dtVencimento: new Date ( '2026-10-20T10:00:00Z' ) },
-        { numParcela: 2, codFormaDePag: 2, valor: '1550.00', dtVencimento: new Date ( '2026-11-20T10:00:00Z' ) },
+        { numParcela: 1, codFormaDePag: 2, valor: '1550.00', dtVencimento: '2026-10-20' },
+        { numParcela: 2, codFormaDePag: 2, valor: '1550.00', dtVencimento: '2026-11-20' },
     ],
 };
 
@@ -251,7 +251,7 @@ describe ( 'ComprasService', () =>
         const PEDIDO =
         {
             codCondDePag: 4,
-            dtEmissao:    new Date ( '2026-09-20T10:00:00Z' ),
+            dtEmissao:    '2026-09-20',
             frete:        '0.00',
             seguro:       '0.00',
             despesas:     '0.00',
@@ -274,8 +274,8 @@ describe ( 'ComprasService', () =>
                 vlrTotal: '1000.00',
                 parcelas:
                 [
-                    { numParcela: 1, codFormaDePag: 2, valor: '400.00', dtVencimento: '2026-10-20T10:00:00.000Z' },
-                    { numParcela: 2, codFormaDePag: 2, valor: '600.00', dtVencimento: '2026-11-19T10:00:00.000Z' },
+                    { numParcela: 1, codFormaDePag: 2, valor: '400.00', dtVencimento: '2026-10-20' },
+                    { numParcela: 2, codFormaDePag: 2, valor: '600.00', dtVencimento: '2026-11-19' },
                 ],
             });
         });

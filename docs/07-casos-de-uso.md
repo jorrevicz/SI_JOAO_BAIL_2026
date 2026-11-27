@@ -285,7 +285,10 @@ Ativação comum: **clicar no item de menu** correspondente.
   primeiro; depois disso a compra pode ser cancelada (e relançada com outro documento).
 - **RN004 — Data de chegada:** `dtChegada` não pode ser **anterior** a `dtEmissao`
   (pode ser igual ou posterior a ela) e deve estar **entre `dtEmissao` e a data
-  atual** — não é permitida data de chegada futura.
+  atual** — não é permitida data de chegada futura. As datas de compras e contas
+  (emissão, chegada, vencimento, baixa) são **somente dia, sem horário** (gravadas à
+  meia-noite UTC); no formulário de compra emissão e chegada nascem com a data atual
+  local, a emissão é livre e só a chegada tem o seletor limitado (mín. emissão, máx. hoje).
 - **RN006 — Condição de pagamento herdada do fornecedor:** ao selecionar o
   fornecedor, `codCondDePag` é pré-preenchido com a condição de pagamento cadastrada
   nele; o usuário pode **alterá-la apenas para aquela compra** — a alteração não é

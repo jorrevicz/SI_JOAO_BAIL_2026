@@ -198,7 +198,7 @@ describe ( 'CalcularEstornoEstoque (cancelamento — RN014)', () =>
 
 describe ( 'CalcularParcelasCompra (RN022)', () =>
 {
-    const EMISSAO = new Date ( '2026-09-20T10:00:00Z' );
+    const EMISSAO = '2026-09-20';
 
     it ( 'gera uma parcela por linha da condição, com valor = total × percentual e vencimento = emissão + dias', () =>
     {
@@ -214,8 +214,8 @@ describe ( 'CalcularParcelasCompra (RN022)', () =>
 
         expect ( parcelas ).toEqual
         ([
-            { numParcela: 1, codFormaDePag: 2, valor: '300.00', dtVencimento: '2026-09-21T10:00:00.000Z' },
-            { numParcela: 2, codFormaDePag: 2, valor: '700.00', dtVencimento: '2026-10-20T10:00:00.000Z' },
+            { numParcela: 1, codFormaDePag: 2, valor: '300.00', dtVencimento: '2026-09-21' },
+            { numParcela: 2, codFormaDePag: 2, valor: '700.00', dtVencimento: '2026-10-20' },
         ]);
     });
 

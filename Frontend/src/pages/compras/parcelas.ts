@@ -1,5 +1,5 @@
 // Parcela na lista local do formulário (RN023): valores como texto do input. O vencimento
-// usa o formato do <input type="datetime-local"> com os dígitos em UTC.
+// usa o formato do <input type="date"> ("AAAA-MM-DD", sem horário).
 export interface ParcelaLocal
 {
   numParcela:    number;

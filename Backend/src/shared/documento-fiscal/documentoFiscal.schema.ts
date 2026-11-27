@@ -29,9 +29,13 @@ export const documentoFiscalSchema = z.object
 
 export type DocumentoFiscalChave = z.infer < typeof documentoFiscalSchema >;
 
-// Data de emissão — comum a todo documento (compra, nota fiscal e contas).
-const campoDataEmissao = z
-    .coerce.date ( { message: 'A data de emissão é inválida.' } );
+// Data só com dia, mês e ano ("AAAA-MM-DD", sem horário nem fuso) — formato das colunas DATE.
+// Aceita apenas datas reais do calendário (ex.: "2026-02-30" é rejeitada).
+export const CampoDataDia = ( mensagem: string ) => z
+    .iso.date ( { message: mensagem } );
+
+// Data de emissão — comum a todo documento (compra e nota fiscal).
+const campoDataEmissao = CampoDataDia ( 'A data de emissão é inválida.' );
 
 // Datas do documento de entrada (compra e nota fiscal): emissão do documento e chegada da
 // mercadoria. A checagem cruzada fica em `ValidarDatasDocumentoFiscal`.
@@ -39,16 +43,24 @@ export const datasDocumentoFiscalSchema = z.object
 (
     {
         dtEmissao: campoDataEmissao,
-        dtChegada: z
-            .coerce.date ( { message: 'A data de chegada é inválida.' } ),
+        dtChegada: CampoDataDia ( 'A data de chegada é inválida.' ),
     }
 );
 
 export type DatasDocumentoFiscal = z.infer < typeof datasDocumentoFiscalSchema >;
 
+// Hoje no calendário local do servidor, no mesmo formato.
+export const HojeLocalDia = () =>
+{
+    const agora = new Date();
+
+    return `${ agora.getFullYear() }-${ String ( agora.getMonth() + 1 ).padStart ( 2, '0' ) }-${ String ( agora.getDate() ).padStart ( 2, '0' ) }`;
+};
+
 /**
- * RN004 — a chegada não pode ser anterior à emissão nem futura (emissão também não).
- * Usar no `superRefine` do schema do documento.
+ * RN004 — datas só com dia (sem horário): a emissão não pode ser futura e a chegada deve
+ * estar entre a emissão e hoje (inclusive; os dois extremos podem coincidir). Usar no
+ * `superRefine` do schema do documento.
  */
 export function ValidarDatasDocumentoFiscal
 (
@@ -56,9 +68,17 @@ export function ValidarDatasDocumentoFiscal
     ctx:   z.RefinementCtx
 ): void
 {
-    const agora = new Date();
+    // Formato inválido já foi reportado pelo próprio campo; a comparação só vale para dias reais.
+    if ( !z.iso.date().safeParse ( dados.dtEmissao ).success || !z.iso.date().safeParse ( dados.dtChegada ).success )
+    {
+        return;
+    }
 
-    if ( dados.dtEmissao >= agora )
+    const hoje     = HojeLocalDia();
+    const emissao  = dados.dtEmissao;
+    const chegada  = dados.dtChegada;
+
+    if ( emissao > hoje )
     {
         ctx.addIssue
         ( {
@@ -68,7 +88,7 @@ export function ValidarDatasDocumentoFiscal
         } );
     }
 
-    if ( dados.dtChegada < dados.dtEmissao )
+    if ( chegada < emissao )
     {
         ctx.addIssue
         ( {
@@ -77,7 +97,7 @@ export function ValidarDatasDocumentoFiscal
             message: 'A data de chegada não pode ser anterior à data de emissão.',
         } );
     }
-    else if ( dados.dtChegada > agora )
+    else if ( chegada > hoje )
     {
         ctx.addIssue
         ( {
@@ -94,8 +114,7 @@ export function ValidarDatasDocumentoFiscal
 export const vencimentoDocumentoFiscalSchema = z.object
 (
     {
-        dtVencimento: z
-            .coerce.date ( { message: 'A data de vencimento é inválida.' } ),
+        dtVencimento: CampoDataDia ( 'A data de vencimento é inválida.' ),
     }
 );
 

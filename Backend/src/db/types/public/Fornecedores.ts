@@ -44,9 +44,9 @@ export default interface Fornecedores {
 
   apelido: string | null;
 
-  dtNascimento: Date | null;
+  dtNascimento: string | null;
 
-  dtFundacao: Date | null;
+  dtFundacao: string | null;
 
   genero: Genero | null;
 
@@ -98,9 +98,9 @@ export interface FornecedoresInitializer {
 
   apelido?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 
@@ -149,9 +149,9 @@ export interface FornecedoresMutator {
 
   apelido?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 

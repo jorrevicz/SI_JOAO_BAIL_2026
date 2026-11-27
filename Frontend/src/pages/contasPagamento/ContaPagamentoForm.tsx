@@ -14,8 +14,7 @@ import { FornecedorConsulta } from '../fornecedores/FornecedorConsulta';
 import { FormaPagamentoConsulta } from '../formasPagamento/FormaPagamentoConsulta';
 import { CampoConsulta } from '../../components/campoConsulta';
 import { useCampoConsulta } from '../../hooks/campoConsulta';
-import { fimDoDiaUtc, doInputUtcParaIso } from '../../utils/formatters';
-import { paraDataHoraInputUtc } from '../../utils/formatters';
+import { hojeLocalParaDataInput, paraDataInput } from '../../utils/formatters';
 import { comErroDoCampo, validarDecimal, validarDigitos } from '../../utils/validators';
 
 // Novo: o botão "Lançar conta" cadastra a conta já baixada (sem edição, baixa posterior nem
@@ -45,15 +44,15 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
     parcela:       inicial.parcela       ?? 0,
     codFornecedor: inicial.codFornecedor ?? 0,
     codFormaDePag: inicial.codFormaDePag ?? 0,
-    // Ao criar, o vencimento nasce com o fim do dia de hoje (UTC).
-    dtVencimento:  inicial.dtVencimento  ? inicial.dtVencimento.slice ( 0, 16 ) : paraDataHoraInputUtc ( fimDoDiaUtc ( new Date() ) ),
+    // Datas sem horário; ao criar, o vencimento nasce com a data de hoje (local).
+    dtVencimento:  inicial.dtVencimento  ? paraDataInput ( inicial.dtVencimento ) : hojeLocalParaDataInput(),
     valor:         inicial.valor         ?? '',
     juro:          inicial.juro          ?? '0.00',
     desconto:      inicial.desconto      ?? '0.00',
     multa:         inicial.multa         ?? '0.00',
     // A conta nasce baixada: valor em branco = valor total calculado pelo Backend.
     valorBaixa:    inicial.valorBaixa    ?? '',
-    dtBaixa:       inicial.dtBaixa       ? inicial.dtBaixa.slice ( 0, 16 ) : paraDataHoraInputUtc ( new Date() ),
+    dtBaixa:       inicial.dtBaixa       ? paraDataInput ( inicial.dtBaixa ) : hojeLocalParaDataInput(),
     isActive:      inicial.isActive ?? true,
   } );
 
@@ -246,13 +245,13 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
       parcela:       form.parcela,
       codFornecedor: campoFornecedor.codigo,
       codFormaDePag: campoFormaPag.codigo,
-      dtVencimento:  doInputUtcParaIso ( form.dtVencimento ),
+      dtVencimento:  form.dtVencimento,
       valor:         Number ( form.valor ).toFixed ( 2 ),
       juro:          Number ( form.juro ).toFixed ( 2 ),
       desconto:      Number ( form.desconto ).toFixed ( 2 ),
       multa:         Number ( form.multa ).toFixed ( 2 ),
       valorBaixa:    Number ( form.valorBaixa || vlrTotal ).toFixed ( 2 ),
-      dtBaixa:       doInputUtcParaIso ( form.dtBaixa ),
+      dtBaixa:       form.dtBaixa,
       isActive:      form.isActive,
     };
 
@@ -380,10 +379,10 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
         </FormSecao>
 
         <FormSecao>
-          <FormCampo label="Data e hora da baixa (UTC)" obrigatorio colunas={ 3 } htmlFor="dtBaixa" erro={ errosCampo.dtBaixa }>
+          <FormCampo label="Data da baixa" obrigatorio colunas={ 3 } htmlFor="dtBaixa" erro={ errosCampo.dtBaixa }>
             <input
               id="dtBaixa"
-              type="datetime-local"
+              type="date"
               value={ form.dtBaixa }
               onChange={ ( evento ) => setForm ( { ...form, dtBaixa: evento.target.value } ) }
               required
@@ -391,10 +390,10 @@ export default function ContaPagamentoForm ( { modo, inicial, onSalvo, onCancela
             />
           </FormCampo>
 
-          <FormCampo label="Data e hora de vencimento (UTC)" obrigatorio colunas={ 3 } htmlFor="dtVencimento" erro={ errosCampo.dtVencimento }>
+          <FormCampo label="Data de vencimento" obrigatorio colunas={ 3 } htmlFor="dtVencimento" erro={ errosCampo.dtVencimento }>
             <input
               id="dtVencimento"
-              type="datetime-local"
+              type="date"
               value={ form.dtVencimento }
               onChange={ ( evento ) => setForm ( { ...form, dtVencimento: evento.target.value } ) }
               required

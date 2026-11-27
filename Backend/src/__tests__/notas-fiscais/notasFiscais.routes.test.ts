@@ -75,7 +75,7 @@ describe ( 'Notas fiscais routes', () =>
         return {
             ...ChaveNota ( origem ),
             chaveAcessoNfe: chaveAcessoDeTeste ( origem ),
-            dhEmiNfe:       '2026-09-01T10:00:00Z',
+            dhEmiNfe:       '2026-09-01',
             fretePorConta:  'Emitente',
             itens:
             [

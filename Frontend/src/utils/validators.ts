@@ -103,14 +103,20 @@ export const validarTelefone = ( valor: string ) =>
   return 'O telefone deve ter entre 10 e 15 dígitos.';
 };
 
-// Datas da compra — mesma regra do Backend (`ValidarDatasDocumentoFiscal`): a emissão não
-// pode ser futura; a chegada não pode ser anterior à emissão nem futura. Recebem o valor do
-// <input type="datetime-local"> (dígitos UTC, ver `paraDataHoraInputUtc`); vazio é válido aqui.
-const dataHoraInputParaDate = ( valor: string ) => new Date ( `${ valor }:00.000Z` );
-
-export const validarDataEmissaoCompra = ( emissao: string, agora = new Date() ) =>
+// Datas da compra (só dia, sem horário) — mesma regra do Backend (`ValidarDatasDocumentoFiscal`):
+// a emissão não pode ser futura; a chegada deve estar entre a emissão e hoje (inclusive).
+// Recebem o valor do <input type="date"> ("AAAA-MM-DD", comparável como texto); `hoje` é o
+// dia local do usuário. Vazio é válido aqui.
+const diaLocalHoje = () =>
 {
-  if ( emissao === '' || dataHoraInputParaDate ( emissao ) < agora )
+  const agora = new Date();
+
+  return `${ agora.getFullYear() }-${ String ( agora.getMonth() + 1 ).padStart ( 2, '0' ) }-${ String ( agora.getDate() ).padStart ( 2, '0' ) }`;
+};
+
+export const validarDataEmissaoCompra = ( emissao: string, hoje = diaLocalHoje() ) =>
+{
+  if ( emissao === '' || emissao <= hoje )
   {
     return '';
   }
@@ -118,21 +124,19 @@ export const validarDataEmissaoCompra = ( emissao: string, agora = new Date() ) 
   return 'A data de emissão não pode ser futura.';
 };
 
-export const validarDataChegadaCompra = ( chegada: string, emissao: string, agora = new Date() ) =>
+export const validarDataChegadaCompra = ( chegada: string, emissao: string, hoje = diaLocalHoje() ) =>
 {
   if ( chegada === '' )
   {
     return '';
   }
 
-  const dataChegada = dataHoraInputParaDate ( chegada );
-
-  if ( emissao !== '' && dataChegada < dataHoraInputParaDate ( emissao ) )
+  if ( emissao !== '' && chegada < emissao )
   {
     return 'A data de chegada não pode ser anterior à data de emissão.';
   }
 
-  return dataChegada > agora ? 'A data de chegada não pode ser futura.' : '';
+  return chegada > hoje ? 'A data de chegada não pode ser futura.' : '';
 };
 
 // Atualiza só o erro de um campo no objeto `errosCampo` do formulário (mensagem vazia remove

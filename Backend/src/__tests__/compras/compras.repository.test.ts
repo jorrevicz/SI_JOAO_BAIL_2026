@@ -182,8 +182,8 @@ describe ( 'ComprasRepository (rollback)', () =>
         return {
             codTransp:    null,
             codCondDePag: compra.codCondDePag,
-            dtEmissao:    new Date ( '2026-09-10T10:00:00Z' ),
-            dtChegada:    new Date ( '2026-09-11T10:00:00Z' ),
+            dtEmissao:    '2026-09-10',
+            dtChegada:    '2026-09-11',
             frete:        '1.00',
             seguro:       '2.00',
             despesas:     '3.00',
@@ -241,7 +241,7 @@ describe ( 'ComprasRepository (rollback)', () =>
             await repo.CreateParcela
             (
                 id,
-                { numParcela: 2, codFormaDePag: base.codFormaDePag, valor: '50.00', dtVencimento: new Date ( '2026-11-01T10:00:00Z' ) },
+                { numParcela: 2, codFormaDePag: base.codFormaDePag, valor: '50.00', dtVencimento: '2026-11-01' },
                 1,
                 transaction
             );

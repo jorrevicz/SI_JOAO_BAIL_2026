@@ -6,6 +6,7 @@ import { FormaPagamentoConsulta } from '../formasPagamento/FormaPagamentoConsult
 import type { ParcelaLocal } from './parcelas';
 import { emCentavos, somaParcelasEmCentavos } from './parcelas';
 import { ParcelaCompraEdicaoModal } from './ParcelaCompraEdicaoModal';
+import { formatarData } from '../../utils/formatters';
 import { TabelaWrapper, Tabela, Botao, ErroCampo, FormSecao, FormCampo } from './style';
 
 interface Props
@@ -152,10 +153,10 @@ export function CompraParcelas ( { parcelas, onAlterar, somenteLeitura, totalCom
                 />
               </FormCampo>
 
-              <FormCampo label="Vencimento (UTC)" obrigatorio colunas={ 2.3 } htmlFor="parcelaVencimento" erro={ erroVencimento }>
+              <FormCampo label="Vencimento" obrigatorio colunas={ 2.3 } htmlFor="parcelaVencimento" erro={ erroVencimento }>
                 <input
                   id="parcelaVencimento"
-                  type="datetime-local"
+                  type="date"
                   value={ dtVencimento }
                   onChange={ ( evento ) => setDtVencimento ( evento.target.value ) }
                 />
@@ -195,9 +196,8 @@ export function CompraParcelas ( { parcelas, onAlterar, somenteLeitura, totalCom
                       <td className="numerico">{ parcela.codFormaDePag }</td>
                       <td>{ nomeDaForma ( parcela.codFormaDePag ) }</td>
                       <td className="numerico">{ Number ( parcela.valor || 0 ).toFixed ( 2 ) }</td>
-                      <td>{ parcela.dtVencimento}</td>
-                      {/* ? formatarDataHora ( doInputUtcParaIso ( parcela.dtVencimento ) ) : '—' }</td>
-                      {
+                      <td>{ formatarData ( parcela.dtVencimento ) }</td>
+                      {/*
                         !somenteLeitura && (
                           <td>
                             <GrupoBotoes>

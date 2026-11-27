@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AppError } from '../../shared/errors/AppError';
 import { ParcelasService } from '../../modules/parcelas/parcelas.service';
 
 function MakeParcelasRepo

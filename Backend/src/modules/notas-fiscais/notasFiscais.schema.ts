@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { documentoFiscalSchema } from '../../shared/documento-fiscal/documentoFiscal.schema';
+import { documentoFiscalSchema, CampoDataDia, HojeLocalDia } from '../../shared/documento-fiscal/documentoFiscal.schema';
 
 const DECIMAL_2_CASAS = /^[0-9]+\.[0-9]{2}$/;
 
@@ -135,7 +135,7 @@ function ValidarGeracao
         }
     }
 
-    if ( dados.dhEmiNfe > new Date() )
+    if ( dados.dhEmiNfe > HojeLocalDia() )
     {
         ctx.addIssue ( { code: 'custom', path: [ 'dhEmiNfe' ], message: 'A data de emissão da nota não pode ser futura.' } );
     }
@@ -154,10 +154,8 @@ const camposGeracao = z.object
         chaveAcessoNfe: z
             .string ( { message: 'Informe a chave de acesso da nota.' } )
             .regex ( /^[0-9]{44}$/, 'A chave de acesso deve ter exatamente 44 dígitos.' ),
-        dhEmiNfe: z
-            .coerce.date ( { message: 'A data de emissão da nota é inválida.' } ),
-        dhSaiNfe: z
-            .coerce.date ( { message: 'A data de saída da nota é inválida.' } )
+        dhEmiNfe: CampoDataDia ( 'A data de emissão da nota é inválida.' ),
+        dhSaiNfe: CampoDataDia ( 'A data de saída da nota é inválida.' )
             .nullish(),
         fretePorConta: z
             .enum ( FRETE_POR_CONTA, { message: `O frete por conta deve ser um destes: ${ FRETE_POR_CONTA.join ( ', ' ) }.` } ),

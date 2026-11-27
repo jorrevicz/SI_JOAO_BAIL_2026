@@ -9,7 +9,7 @@ const BASE = '/api/contas-pagamento';
 
 // Datas válidas padrão usadas nos payloads .
 const DT_VENCIMENTO_ENVIO = '2026-01-10';
-const DT_VENCIMENTO_ISO   = '2026-01-10T00:00:00.000Z';
+const DT_VENCIMENTO_ISO   = '2026-01-10';
 
 function EsperarConta
 (
@@ -30,7 +30,7 @@ function EsperarConta
         multa:                      '0.00',
         vlrTotal:                   expect.any ( String ),
         valorBaixa:                 '10.00',
-        dtBaixa:                    '2026-01-11T00:00:00.000Z',
+        dtBaixa:                    '2026-01-11',
         justificativaCancelamento:  null,
         codUser:                    1,
         isActive:                   true,
