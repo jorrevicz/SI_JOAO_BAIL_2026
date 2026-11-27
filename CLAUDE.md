@@ -562,6 +562,9 @@ Aplique o mesmo estilo em todo o código novo (backend e frontend):
    itens podem ser quebrados em uma linha por item para melhor visualização.
 4. Alinhe blocos relacionados de atribuições/propriedades quando isso ajudar a leitura
    (ver o `CONSTRAINT_CAMPO` no `errorHandler`).
+5. **Não use Prettier** (nem outro formatador automático) — ele desfaz esse padrão. Está
+   desabilitado no projeto: sem `.prettierrc`, sem script `format` e com `prettier.enable:
+   false` / `formatOnSave: false` no `.vscode/settings.json` (arquivo local, fora do git).
 
 ## Camada de dados — postgres.js + node-pg-migrate + kanel
 
@@ -596,7 +599,6 @@ npm run test:int       # Vitest — vitest.config.integration.ts (banco de teste
 npm run test:unit:watch  # unitários em modo watch
 npm run test:int:watch   # integração em modo watch
 npm run lint           # ESLint em src/
-npm run format         # Prettier em src/
 npm run migrate:up     # node-pg-migrate up (aplica migrations SQL)
 npm run migrate:down   # node-pg-migrate down (reverte a última migration)
 npm run migrate:drop   # node-pg-migrate down 0 (reverte todas as migrations)
