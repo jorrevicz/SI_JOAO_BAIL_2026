@@ -17,6 +17,15 @@ export type RegistrarDiagnosticoRow = {
     historicoManutencao?: string | null;
 };
 
+// Linha da listagem: a OS acrescida do nome do cliente e do aparelho (LEFT JOIN),
+// exibidos ao lado dos códigos nas tabelas do Frontend. O nome do aparelho sai como
+// "nomeAparelho" porque, no detalhe (FindOrdemServico), "aparelho" é o objeto completo.
+export interface OrdemServicoListagem extends OrdemDeServicos
+{
+    cliente:      string | null;
+    nomeAparelho: string | null;
+}
+
 export class OrdensServicoRepository
 {
     async List
@@ -26,17 +35,23 @@ export class OrdensServicoRepository
         codCliente?: number,
         transaction?: postgres.TransactionSql
 
-    ): Promise < OrdemDeServicos[] >
+    ): Promise < OrdemServicoListagem[] >
     {
         const client = transaction ?? sql;
 
-        return client < OrdemDeServicos[] >`
-            SELECT *
-            FROM "OrdemDeServicos"
-            WHERE "numOdS" > ${ afterId }
-            ${ codCliente ? client`AND "codCliente" = ${ codCliente }` : client`` }
-            ORDER BY "numOdS"
-            LIMIT ${ limit }
+        return client < OrdemServicoListagem[] >`
+            SELECT ordem.*,
+                   cliente."cliente",
+                   aparelho."aparelho" AS "nomeAparelho"
+            FROM   "OrdemDeServicos" ordem
+            LEFT   JOIN "Clientes" cliente
+                   ON cliente."codCliente" = ordem."codCliente"
+            LEFT   JOIN "Aparelhos" aparelho
+                   ON aparelho."codAparelho" = ordem."codAparelho"
+            WHERE  ordem."numOdS" > ${ afterId }
+            ${ codCliente ? client`AND ordem."codCliente" = ${ codCliente }` : client`` }
+            ORDER BY ordem."numOdS"
+            LIMIT  ${ limit }
         `;
     };
 

@@ -27,6 +27,8 @@ export type SituacaoNotaFiscal = 'Gerada' | 'Cancelada';
 export interface CompraResumo extends Compras
 {
     fornecedor:         string;
+    transportadora:     string | null;
+    condicaoPagamento:  string | null;
     situacaoNotaFiscal: SituacaoNotaFiscal | null;
 }
 
@@ -86,6 +88,8 @@ export class ComprasRepository
         return client < CompraResumo[] >`
             SELECT compra.*,
                    fornecedor."fornecedor",
+                   transportadora."transportadora",
+                   condicao."descricao" AS "condicaoPagamento",
                    ( SELECT CASE WHEN nota."isActive" THEN 'Gerada' ELSE 'Cancelada' END
                      FROM   "NotasFiscaisEletronicas" nota
                      WHERE  nota."modelo"        = compra."modelo"
@@ -95,6 +99,10 @@ export class ComprasRepository
             FROM   "Compras" compra
             INNER JOIN "Fornecedores" fornecedor
                     ON fornecedor."codForn" = compra."codForn"
+            LEFT  JOIN "Transportadoras" transportadora
+                    ON transportadora."codTransp" = compra."codTransp"
+            LEFT  JOIN "CondicaoDePagamento" condicao
+                    ON condicao."codCondDePag" = compra."codCondDePag"
             -- Inativos também são listados; os filtros abaixo são todos opcionais.
             WHERE  TRUE
             ${

@@ -203,4 +203,30 @@ describe ( 'FornecedoresRepository (rollback)', () =>
             expect ( temDependentes ).toBe ( false );
         });
     });
+
+    it ( 'List devolve o nome da cidade e a descrição da condição de pagamento (LEFT JOIN)', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const codCidade    = await criarCidadeDeTeste ( transaction );
+            const codCondDePag = await criarCondicaoDePagamentoDeTeste ( transaction );
+
+            const novo = await repo.Create
+            (
+                {
+                    codCidade, codCondDePag, fornecedor: 'Fornecedor Enriquecido',
+                    tipoPessoa: 'JURIDICA', cepForn: '01310100', foneForn: '551133331111', email: 'teste@kaneko.com.br',
+                    cpfCnpjForn: '11111111000101', inscEstSubTrib: '111111111111',
+                },
+                1,
+                transaction
+            );
+
+            const [ listado ] = await repo.List ( 1, novo.codForn - 1, transaction );
+
+            expect ( listado.codForn ).toBe ( novo.codForn );
+            expect ( listado.cidade ).toBe ( 'Cidade de Teste' );
+            expect ( listado.condicaoPagamento ).toBe ( 'CONDIÇÃO DE TESTE' );
+        });
+    });
 });

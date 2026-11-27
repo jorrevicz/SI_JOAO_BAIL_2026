@@ -1,7 +1,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import sql from '../../lib/db';
 import withTestTransaction from '../helpers/db-helper';
-import { criarCidadeDeTeste } from '../helpers/fixtures';
+import { criarCidadeDeTeste, criarCondicaoDePagamentoDeTeste } from '../helpers/fixtures';
 import { ClientesRepository } from '../../modules/clientes/clientes.repository';
 
 const repo = new ClientesRepository();
@@ -166,6 +166,54 @@ describe ( 'ClientesRepository (rollback)', () =>
 
             const temDependentes = await repo.HasDependents ( novo.codCliente, transaction );
             expect ( temDependentes ).toBe ( false );
+        });
+    });
+
+    it ( 'List devolve o nome da cidade e a descrição da condição de pagamento (LEFT JOIN)', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const codCidade    = await criarCidadeDeTeste ( transaction );
+            const codCondDePag = await criarCondicaoDePagamentoDeTeste ( transaction );
+
+            const novo = await repo.Create
+            (
+                {
+                    codCidade, codCondDePag, cliente: 'Cliente Enriquecido',
+                    tipoPessoa: 'FISICA', cepCl: '20511120', cpfCnpjCl: '12345678901', inscEstCl: '123456', foneCl: '5521988887777', email: 'teste@kaneko.com.br',
+                },
+                1,
+                transaction
+            );
+
+            const [ listado ] = await repo.List ( 1, novo.codCliente - 1, transaction );
+
+            expect ( listado.codCliente ).toBe ( novo.codCliente );
+            expect ( listado.cidade ).toBe ( 'Cidade de Teste' );
+            expect ( listado.condicaoPagamento ).toBe ( 'CONDIÇÃO DE TESTE' );
+        });
+    });
+
+    it ( 'List devolve condicaoPagamento nula quando o cliente não tem condição', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const codCidade = await criarCidadeDeTeste ( transaction );
+
+            const novo = await repo.Create
+            (
+                {
+                    codCidade, cliente: 'Cliente Sem Condição',
+                    tipoPessoa: 'FISICA', cepCl: '20511120', cpfCnpjCl: '12345678901', inscEstCl: '123456', foneCl: '5521988887777', email: 'teste@kaneko.com.br',
+                },
+                1,
+                transaction
+            );
+
+            const [ listado ] = await repo.List ( 1, novo.codCliente - 1, transaction );
+
+            expect ( listado.codCliente ).toBe ( novo.codCliente );
+            expect ( listado.condicaoPagamento ).toBeNull();
         });
     });
 });

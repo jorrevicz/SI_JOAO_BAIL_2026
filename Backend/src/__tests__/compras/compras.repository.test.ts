@@ -94,6 +94,18 @@ describe ( 'ComprasRepository (rollback)', () =>
         });
     });
 
+    it ( 'List traz a descrição da condição de pagamento e a transportadora (nula quando ausente)', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const compra = await criarCompraDeTeste ( transaction, { numero: '090000010' } );
+
+            const [ listada ] = await repo.List ( 100, undefined, { codForn: compra.codForn }, transaction );
+            expect ( listada.condicaoPagamento ).toBe ( 'CONDIÇÃO DE TESTE' );
+            expect ( listada.transportadora ).toBeNull();
+        });
+    });
+
     it ( 'List pagina por cursor sobre a chave natural (numero, modelo, serie, codForn)', async () =>
     {
         await withTestTransaction ( async ( transaction ) =>

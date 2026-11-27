@@ -3,6 +3,14 @@ import sql from '../../lib/db';
 import type Fornecedores from '../../db/types/public/Fornecedores';
 import type { CreateFornecedorInput, UpdateFornecedorInput } from './fornecedores.schema';
 
+// Linha da listagem: o fornecedor acrescido do nome da cidade e da descrição da
+// condição de pagamento (LEFT JOIN), exibidos ao lado dos códigos nas tabelas do Frontend.
+export interface FornecedorListagem extends Fornecedores
+{
+    cidade:            string | null;
+    condicaoPagamento: string | null;
+}
+
 export class FornecedoresRepository
 {
     async List
@@ -11,15 +19,21 @@ export class FornecedoresRepository
         afterId = 0,
         transaction?: postgres.TransactionSql
 
-    ): Promise < Fornecedores[] >
+    ): Promise < FornecedorListagem[] >
     {
         const client = transaction ?? sql;
-        return client < Fornecedores[] >`
-            SELECT *
-            FROM "Fornecedores"
-            WHERE "codForn" > ${ afterId }
-            ORDER BY "codForn"
-            LIMIT ${ limit }
+        return client < FornecedorListagem[] >`
+            SELECT fornecedor.*,
+                   cidade."cidade",
+                   condicao."descricao" AS "condicaoPagamento"
+            FROM   "Fornecedores" fornecedor
+            LEFT   JOIN "Cidades" cidade
+                   ON cidade."codCidade" = fornecedor."codCidade"
+            LEFT   JOIN "CondicaoDePagamento" condicao
+                   ON condicao."codCondDePag" = fornecedor."codCondDePag"
+            WHERE  fornecedor."codForn" > ${ afterId }
+            ORDER BY fornecedor."codForn"
+            LIMIT  ${ limit }
         `;
     };
 

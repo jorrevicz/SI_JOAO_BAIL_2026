@@ -88,4 +88,29 @@ describe ( 'CidadesRepository (rollback)', () => {
             ).toBe ( true );
         });
     });
+
+    it ( 'List devolve o nome do estado junto ao codEstado (LEFT JOIN)', async () => {
+
+        await withTestTransaction ( async ( transaction ) => {
+
+            const codEstado = await criarEstadoDeTeste ( transaction );
+
+            const nova = await repo.Create
+            (
+                {
+                    codEstado,
+                    cidade: 'Cidade Enriquecida',
+                    ddd: '11'
+                },
+                1,
+                transaction
+            );
+
+            const [ listada ] = await repo.List ( 1, nova.codCidade - 1, undefined, transaction );
+
+            expect ( listada.codCidade ).toBe ( nova.codCidade );
+            expect ( listada.codEstado ).toBe ( codEstado );
+            expect ( listada.estado ).toBe ( 'Estado de Teste' );
+        });
+    });
 });

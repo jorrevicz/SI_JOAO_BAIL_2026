@@ -242,4 +242,36 @@ describe ( 'ContasPagamentoRepository (rollback)', () =>
             expect ( pagina[0].numero ).toBe ( segunda.numero );
         });
     });
+
+    it ( 'List devolve o nome do fornecedor e a descrição da forma de pagamento (LEFT JOIN)', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const codFornecedor = await criarFornecedorDeTeste ( transaction );
+            const codFormaDePag = await criarFormaDePagamentoDeTeste ( transaction );
+
+            await repo.Create
+            (
+                {
+                    numero: '000000001', modelo: '01', serie: '01', parcela: 1,
+                    codFornecedor, codFormaDePag,
+                    dtVencimento: '2026-01-10', valor: '100.00',
+                    juro: '0.00', desconto: '0.00', multa: '0.00',
+                } as never,
+                1,
+                transaction
+            );
+
+            const [ listada ] = await repo.List
+            (
+                1,
+                { numero: '000000001', modelo: '01', serie: '01', codFornecedor, parcela: 0 },
+                transaction
+            );
+
+            expect ( listada.codFornecedor ).toBe ( codFornecedor );
+            expect ( listada.fornecedor ).toBe ( 'FORNECEDOR DE TESTE' );
+            expect ( listada.formaDePag ).toBe ( 'FORMA DE TESTE' );
+        });
+    });
 });

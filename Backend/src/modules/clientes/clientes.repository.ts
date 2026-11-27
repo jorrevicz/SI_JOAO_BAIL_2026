@@ -3,6 +3,14 @@ import sql from '../../lib/db';
 import type Clientes from '../../db/types/public/Clientes';
 import type { CreateClienteInput, UpdateClienteInput } from './clientes.schema';
 
+// Linha da listagem: o cliente acrescido do nome da cidade e da descrição da
+// condição de pagamento (LEFT JOIN), exibidos ao lado dos códigos nas tabelas do Frontend.
+export interface ClienteListagem extends Clientes
+{
+    cidade:            string | null;
+    condicaoPagamento: string | null;
+}
+
 export class ClientesRepository
 {
     async List
@@ -11,15 +19,21 @@ export class ClientesRepository
         afterId = 0,
         transaction?: postgres.TransactionSql
 
-    ): Promise < Clientes[] >
+    ): Promise < ClienteListagem[] >
     {
         const client = transaction ?? sql;
-        return client < Clientes[] >`
-            SELECT *
-            FROM "Clientes"
-            WHERE "codCliente" > ${ afterId }
-            ORDER BY "codCliente"
-            LIMIT ${ limit }
+        return client < ClienteListagem[] >`
+            SELECT cliente.*,
+                   cidade."cidade",
+                   condicao."descricao" AS "condicaoPagamento"
+            FROM   "Clientes" cliente
+            LEFT   JOIN "Cidades" cidade
+                   ON cidade."codCidade" = cliente."codCidade"
+            LEFT   JOIN "CondicaoDePagamento" condicao
+                   ON condicao."codCondDePag" = cliente."codCondDePag"
+            WHERE  cliente."codCliente" > ${ afterId }
+            ORDER BY cliente."codCliente"
+            LIMIT  ${ limit }
         `;
     };
 

@@ -13,6 +13,14 @@ export interface ContaAPagarId
     parcela:       number;
 }
 
+// Linha da listagem: a conta acrescida do nome do fornecedor e da descrição da forma de
+// pagamento (LEFT JOIN), exibidos ao lado dos códigos nas tabelas do Frontend.
+export interface ContaAPagarListagem extends ContasAPagar
+{
+    fornecedor:string | null;
+    formaDePag: string | null;
+}
+
 export class ContasPagamentoRepository
 {
     async List
@@ -20,26 +28,28 @@ export class ContasPagamentoRepository
         limit: number,
         afterCursor?: ContaAPagarId,
         transaction?: postgres.TransactionSql
-    ): Promise < ContasAPagar[] >
+    ): Promise < ContaAPagarListagem[] >
     {
         const client = transaction ?? sql;
 
-        if ( afterCursor )
-        {
-            return client < ContasAPagar[] >`
-                SELECT *
-                FROM   "ContasAPagar"
-                WHERE  ( "numero", "modelo", "serie", "codFornecedor", "parcela" ) >
-                       ( ${ afterCursor.numero }, ${ afterCursor.modelo }, ${ afterCursor.serie }, ${ afterCursor.codFornecedor }, ${ afterCursor.parcela } )
-                ORDER BY "numero", "modelo", "serie", "codFornecedor", "parcela"
-                LIMIT  ${ limit }
-            `;
-        }
-
-        return client < ContasAPagar[] >`
-            SELECT *
-            FROM   "ContasAPagar"
-            ORDER BY "numero", "modelo", "serie", "codFornecedor", "parcela"
+        return client < ContaAPagarListagem[] >`
+            SELECT conta.*,
+                   parceiro."fornecedor",
+                   forma."formaDePag"
+            FROM   "ContasAPagar" conta
+            LEFT   JOIN "Fornecedores" parceiro
+                   ON parceiro."codForn" = conta."codFornecedor"
+            LEFT   JOIN "FormaDePagamento" forma
+                   ON forma."codFormaDePag" = conta."codFormaDePag"
+            ${
+                afterCursor
+                    ? client`
+                        WHERE ( conta."numero", conta."modelo", conta."serie", conta."codFornecedor", conta."parcela" ) >
+                              ( ${ afterCursor.numero }, ${ afterCursor.modelo }, ${ afterCursor.serie }, ${ afterCursor.codFornecedor }, ${ afterCursor.parcela } )
+                      `
+                    : client``
+            }
+            ORDER BY conta."numero", conta."modelo", conta."serie", conta."codFornecedor", conta."parcela"
             LIMIT  ${ limit }
         `;
     }

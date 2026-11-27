@@ -3,6 +3,13 @@ import sql from '../../lib/db';
 import type Veiculos from '../../db/types/public/Veiculos';
 import type { CreateVeiculoInput, UpdateVeiculoInput } from './veiculos.schema';
 
+// Linha da listagem: o veículo acrescido do nome do estado (LEFT JOIN — "codEstado" é
+// anulável), exibido ao lado do código nas tabelas do Frontend.
+export interface VeiculoListagem extends Veiculos
+{
+    estado: string | null;
+}
+
 export class VeiculosRepository
 {
     async List
@@ -11,15 +18,18 @@ export class VeiculosRepository
         afterId = 0,
         transaction?: postgres.TransactionSql
 
-    ): Promise < Veiculos[] >
+    ): Promise < VeiculoListagem[] >
     {
         const client = transaction ?? sql;
-        return client < Veiculos[] >`
-            SELECT *
-            FROM "Veiculos"
-            WHERE "codVeiculo" > ${ afterId }
-            ORDER BY "codVeiculo"
-            LIMIT ${ limit }
+        return client < VeiculoListagem[] >`
+            SELECT veiculo.*,
+                   estado."estado"
+            FROM   "Veiculos" veiculo
+            LEFT   JOIN "Estados" estado
+                   ON estado."codEstado" = veiculo."codEstado"
+            WHERE  veiculo."codVeiculo" > ${ afterId }
+            ORDER BY veiculo."codVeiculo"
+            LIMIT  ${ limit }
         `;
     };
 

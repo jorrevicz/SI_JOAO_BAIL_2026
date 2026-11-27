@@ -3,6 +3,13 @@ import sql from '../../lib/db';
 import type Cidades from '../../db/types/public/Cidades';
 import type { CreateCidadeInput, UpdateCidadeInput } from './cidades.schema';
 
+// Linha da listagem: a cidade acrescida do nome do estado (LEFT JOIN), exibido ao lado
+// do "codEstado" nas tabelas do Frontend.
+export interface CidadeListagem extends Cidades
+{
+    estado: string | null;
+}
+
 export class CidadesRepository
 {
     async List
@@ -11,16 +18,19 @@ export class CidadesRepository
         afterId = 0,
         codEstado?: number,
         transaction?: postgres.TransactionSql
-    ): Promise < Cidades[] >
+    ): Promise < CidadeListagem[] >
     {
         const client = transaction ?? sql;
 
-        return client < Cidades[] >`
-            SELECT *
-            FROM   "Cidades"
-            WHERE  "codCidade" > ${ afterId }
-            ${ codEstado ? client`AND "codEstado" = ${ codEstado }` : client`` }
-            ORDER BY "codCidade"
+        return client < CidadeListagem[] >`
+            SELECT cidade.*,
+                   estado."estado"
+            FROM   "Cidades" cidade
+            LEFT   JOIN "Estados" estado
+                   ON estado."codEstado" = cidade."codEstado"
+            WHERE  cidade."codCidade" > ${ afterId }
+            ${ codEstado ? client`AND cidade."codEstado" = ${ codEstado }` : client`` }
+            ORDER BY cidade."codCidade"
             LIMIT  ${ limit }
         `;
     }

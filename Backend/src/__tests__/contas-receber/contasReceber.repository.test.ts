@@ -162,4 +162,36 @@ describe ( 'ContasReceberRepository (rollback)', () =>
             expect ( pagina[0].numero ).toBe ( segunda.numero );
         });
     });
+
+    it ( 'List devolve o nome do cliente e a descrição da forma de pagamento (LEFT JOIN)', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const codCliente    = await criarClienteDeTeste ( transaction );
+            const codFormaDePag = await criarFormaDePagamentoDeTeste ( transaction );
+
+            await repo.Create
+            (
+                {
+                    numero: '000000001', modelo: '01', serie: '01', parcela: 1,
+                    codCliente, codFormaDePag,
+                    dtVencimento: '2026-01-10', valor: '100.00',
+                    juro: '0.00', desconto: '0.00', multa: '0.00', valorBaixa: '100.00', dtBaixa: '2026-01-15',
+                } as never,
+                1,
+                transaction
+            );
+
+            const [ listada ] = await repo.List
+            (
+                1,
+                { numero: '000000001', modelo: '01', serie: '01', codCliente, parcela: 0 },
+                transaction
+            );
+
+            expect ( listada.codCliente ).toBe ( codCliente );
+            expect ( listada.cliente ).toBe ( 'CLIENTE DE TESTE' );
+            expect ( listada.formaDePag ).toBe ( 'FORMA DE TESTE' );
+        });
+    });
 });

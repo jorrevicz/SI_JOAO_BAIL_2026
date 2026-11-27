@@ -3,6 +3,13 @@ import sql from '../../lib/db';
 import type Estados from '../../db/types/public/Estados';
 import type { CreateEstadoInput, UpdateEstadoInput } from './estados.schema';
 
+// Linha da listagem: o estado acrescido do nome do país (LEFT JOIN), exibido ao lado
+// do "codPais" nas tabelas do Frontend.
+export interface EstadoListagem extends Estados
+{
+  pais: string | null;
+}
+
 export class EstadosRepository 
 {
   async List
@@ -11,20 +18,23 @@ export class EstadosRepository
     afterId = 0, 
     codPais?: number, 
     transaction?: postgres.TransactionSql
-  ): Promise < Estados[] > 
+  ): Promise < EstadoListagem[] > 
   {
     const client = transaction ?? sql;
 
-    return client < Estados[] >`
-      SELECT *
-      FROM   "Estados"
-      WHERE "codEstado" > ${ afterId } 
+    return client < EstadoListagem[] >`
+      SELECT estado.*,
+             pais."pais"
+      FROM   "Estados" estado
+      LEFT   JOIN "Paises" pais
+             ON pais."codPais" = estado."codPais"
+      WHERE  estado."codEstado" > ${ afterId } 
       ${ codPais ? client 
         `
-            AND "codPais" = ${ codPais }
+            AND estado."codPais" = ${ codPais }
         ` : client``
       }
-      ORDER BY "codEstado"
+      ORDER BY estado."codEstado"
       LIMIT  ${ limit }
     `;
   }

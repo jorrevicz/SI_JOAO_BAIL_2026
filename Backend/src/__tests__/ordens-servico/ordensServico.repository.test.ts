@@ -188,4 +188,31 @@ describe ( 'OrdensServicoRepository (rollback)', () =>
             expect ( await repo.Delete ( criada.numOdS, 1, transaction ) ).toBeNull();
         });
     });
+
+    it ( 'List devolve o nome do cliente e do aparelho junto aos códigos (LEFT JOIN)', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const cliente = await CriarClienteDeTeste ( transaction );
+            const aparelho = await aparelhosRepo.Create
+            ( { aparelho: 'Notebook', modelo: 'Inspiron 15', voltagem: 'Bivolt', garantia: '12 meses' }, 1, transaction );
+
+            const os = await repo.Create
+            (
+                {
+                    codCliente: cliente.codCliente, atendente: 'Ana',
+                    defeito: 'Não liga', tipoOdS: 'Garantia',
+                    codAparelho: aparelho.codAparelho,
+                },
+                1,
+                transaction
+            );
+
+            const [ listada ] = await repo.List ( 1, os.numOdS - 1, undefined, transaction );
+
+            expect ( listada.numOdS ).toBe ( os.numOdS );
+            expect ( listada.cliente ).toBe ( 'Cliente Teste' );
+            expect ( listada.nomeAparelho ).toBe ( 'Notebook' );
+        });
+    });
 });

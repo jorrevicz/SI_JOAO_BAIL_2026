@@ -87,4 +87,27 @@ describe ( 'EstadosRepository (rollback)', () => {
             expect ( lista.every ( ( e ) => e.codPais === codPais ) ).toBe ( true );
         });
     });
+
+    it ( 'List devolve o nome do país junto ao codPais (LEFT JOIN)', async () => {
+
+        await withTestTransaction ( async ( transaction ) => {
+
+            const codPais = await criarPaisDeTeste ( transaction );
+
+            const novo = await repo.Create
+            (
+                {
+                    codPais,
+                    uf: 'W2',
+                    estado: 'Estado Enriquecido'
+                }, 1, transaction
+            );
+
+            const [ listado ] = await repo.List ( 1, novo.codEstado - 1, undefined, transaction );
+
+            expect ( listado.codEstado ).toBe ( novo.codEstado );
+            expect ( listado.codPais ).toBe ( codPais );
+            expect ( listado.pais ).toBe ( 'TESTE' );
+        });
+    });
 });

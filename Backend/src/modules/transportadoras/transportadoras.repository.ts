@@ -3,6 +3,14 @@ import sql from '../../lib/db';
 import type Transportadoras from '../../db/types/public/Transportadoras';
 import type { CreateTransportadoraInput, UpdateTransportadoraInput } from './transportadoras.schema';
 
+// Linha da listagem: a transportadora acrescida do nome da cidade e da placa do veículo
+// (LEFT JOIN — "codVeiculo" é anulável), exibidos ao lado dos códigos no Frontend.
+export interface TransportadoraListagem extends Transportadoras
+{
+    cidade:       string | null;
+    placaVeiculo: string | null;
+}
+
 export class TransportadorasRepository
 {
     async List
@@ -11,15 +19,21 @@ export class TransportadorasRepository
         afterId = 0,
         transaction?: postgres.TransactionSql
 
-    ): Promise < Transportadoras[] >
+    ): Promise < TransportadoraListagem[] >
     {
         const client = transaction ?? sql;
-        return client < Transportadoras[] >`
-            SELECT *
-            FROM "Transportadoras"
-            WHERE "codTransp" > ${ afterId }
-            ORDER BY "codTransp"
-            LIMIT ${ limit }
+        return client < TransportadoraListagem[] >`
+            SELECT transportadora.*,
+                   cidade."cidade",
+                   veiculo."placaVeiculo"
+            FROM   "Transportadoras" transportadora
+            LEFT   JOIN "Cidades" cidade
+                   ON cidade."codCidade" = transportadora."codCidade"
+            LEFT   JOIN "Veiculos" veiculo
+                   ON veiculo."codVeiculo" = transportadora."codVeiculo"
+            WHERE  transportadora."codTransp" > ${ afterId }
+            ORDER BY transportadora."codTransp"
+            LIMIT  ${ limit }
         `;
     };
 

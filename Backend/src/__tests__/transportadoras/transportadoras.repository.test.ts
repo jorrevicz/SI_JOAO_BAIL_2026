@@ -209,4 +209,37 @@ describe ( 'TransportadorasRepository (rollback)', () =>
             expect ( nova.foneFixo ).toBe ( '551133334444' );
         });
     });
+
+    it ( 'List devolve o nome da cidade e a placa do veículo (LEFT JOIN)', async () =>
+    {
+        await withTestTransaction ( async ( transaction ) =>
+        {
+            const codCidade = await criarCidadeDeTeste ( transaction );
+            const [ veiculo ] = await transaction < { codVeiculo: number }[] >`
+                INSERT INTO "Veiculos" ( "placaVeiculo", "modeloVeiculo", "marca", "codAntt", "codUser" )
+                VALUES ( 'TST0007', 'Gol', 'VW', '00000007', 1 )
+                RETURNING "codVeiculo"
+            `;
+
+            const nova = await repo.Create
+            (
+                {
+                    codCidade,
+                    codVeiculo:     veiculo.codVeiculo,
+                    transportadora: 'Transportadora Enriquecida',
+                    tipoPessoa:     'JURIDICA',
+                    cpfCnpjTransp:  '11111111000101',
+                    inscEstTransp:  '111111111111', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
+                },
+                1,
+                transaction
+            );
+
+            const [ listada ] = await repo.List ( 1, nova.codTransp - 1, transaction );
+
+            expect ( listada.codTransp ).toBe ( nova.codTransp );
+            expect ( listada.cidade ).toBe ( 'Cidade de Teste' );
+            expect ( listada.placaVeiculo ).toBe ( 'TST0007' );
+        });
+    });
 });
