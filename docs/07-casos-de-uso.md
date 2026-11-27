@@ -371,8 +371,9 @@ Ativação comum: **clicar no item de menu** correspondente.
   pagamento selecionada pela consulta** (RN006), o usuário pode **gerar automaticamente
   as parcelas** numa **tabela dentro do formulário de compras**. Cada parcela da
   condição (`Parcelas`: `numParcela`, `percentual`, `numDias`, `codFormaDePag`) vira uma
-  linha com `valor = vlrTotal × percentual` (centavos residuais distribuídos pelos
-  maiores restos, para a soma fechar no `vlrTotal`) e vencimento = data de emissão +
+  linha com `valor = vlrTotal × percentual` (arredondado ao centavo; a diferença de
+  centavos fica na **última** parcela, para a soma fechar no `vlrTotal` e parcelas de
+  mesmo percentual terem sempre o mesmo valor) e vencimento = data de emissão +
   `numDias`. O cálculo é feito **no Backend** (mesma regra do cálculo da compra).
 - **RN023 — Parcelas ajustáveis só na compra:** o usuário pode **ajustar as parcelas**
   geradas (valor, vencimento, forma de pagamento, adicionar ou remover linhas), assim

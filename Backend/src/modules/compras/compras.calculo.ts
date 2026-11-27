@@ -202,11 +202,33 @@ export interface ParcelaCompraCalculada
 
 const MILISSEGUNDOS_POR_DIA = 24 * 60 * 60 * 1000;
 
+// 100% em centésimos de ponto percentual (30.00% → 3000).
+const CEM_POR_CENTO_EM_CENTESIMOS = 10000;
+
+/**
+ * Valor de cada parcela em centavos: as parcelas, exceto a última, recebem
+ * `total × percentual` arredondado ao centavo (meio para cima, em inteiros); a última
+ * recebe o que falta para fechar o total. Assim, parcelas de mesmo percentual sempre têm o
+ * mesmo valor e a diferença de centavos fica na última. Como Σ percentuais = 100% (RN006),
+ * a última difere da sua cota exata em no máximo (n − 1) / 2 centavos.
+ */
+function ValoresDasParcelas ( totalCentavos: number, percentuaisCentesimos: number[] ): number[]
+{
+    const anteriores = percentuaisCentesimos.slice ( 0, -1 ).map ( ( percentual ) =>
+        Math.floor ( ( 2 * totalCentavos * percentual + CEM_POR_CENTO_EM_CENTESIMOS ) / ( 2 * CEM_POR_CENTO_EM_CENTESIMOS ) )
+    );
+
+    const somaAnteriores = anteriores.reduce ( ( soma, valor ) => soma + valor, 0 );
+
+    return [ ...anteriores, totalCentavos - somaAnteriores ];
+}
+
 /**
  * RN022 — parcelas da compra a partir das `Parcelas` da condição de pagamento: valor =
- * `vlrTotal × percentual` (centavos residuais pelos maiores restos, para a soma fechar no
- * total) e vencimento = emissão + `numDias`. As parcelas saem ordenadas pelo número.
- * Só calcula — o que o usuário ajustar depois vale apenas para a compra (RN023).
+ * `vlrTotal × percentual` arredondado ao centavo, com a diferença de centavos na última
+ * parcela (para a soma fechar no total), e vencimento = emissão + `numDias`. As parcelas
+ * saem ordenadas pelo número. Só calcula — o que o usuário ajustar depois vale apenas para
+ * a compra (RN023).
  */
 export function CalcularParcelasCompra
 (
@@ -217,8 +239,8 @@ export function CalcularParcelasCompra
 {
     const ordenadas = [ ...parcelasCondicao ].sort ( ( primeira, segunda ) => primeira.numParcela - segunda.numParcela );
 
-    // Percentual em centésimos (30.00% → 3000) para o rateio ser exato em inteiros.
-    const valores = RepartirProporcional
+    // Percentual em centésimos (30.00% → 3000) para o cálculo ser exato em inteiros.
+    const valores = ValoresDasParcelas
     (
         ParaCentavos ( vlrTotal ),
         ordenadas.map ( ( parcela ) => Math.round ( Number ( parcela.percentual ) * 100 ) )

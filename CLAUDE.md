@@ -332,7 +332,10 @@ compra e financeiro. Web API REST + SPA.
 > quantidade; custo médio = (saldo × custo + qtd × custo unit.) ÷ (saldo + qtd). A
 > regra está implementada em `CalcularCompra` (rateio e percentual repartidos pelo método dos
 > maiores restos; custo unitário com 6 casas); as parcelas fecham no `vlrTotal` que o Backend
-> calcula.
+> calcula — cada uma é `vlrTotal × percentual` arredondado ao centavo e a diferença de
+> centavos fica na **última** (`CalcularParcelasCompra`), para que parcelas de mesmo
+> percentual saiam sempre iguais (os maiores restos desempatavam pelo índice e davam o
+> centavo só à 1ª).
 >
 > **Valores calculados não são persistidos (3FN):** migration `remover-campos-calculados-compras`
 > removeu `Compras.vlrTotal` e `CompraProduto.percentualRateio`/`valorRateio`/`custoMedioProduto`.

@@ -219,7 +219,60 @@ describe ( 'CalcularParcelasCompra (RN022)', () =>
         ]);
     });
 
-    it ( 'distribui os centavos residuais pelos maiores restos e a soma fecha no total', () =>
+    const TRES_PARCELAS =
+    [
+        { numParcela: 1, codFormaDePag: 1, percentual: 33.33, numDias: 30 },
+        { numParcela: 2, codFormaDePag: 1, percentual: 33.33, numDias: 60 },
+        { numParcela: 3, codFormaDePag: 1, percentual: 33.34, numDias: 90 },
+    ];
+
+    function SomaEmCentavos ( parcelas: { valor: string }[] ): number
+    {
+        return parcelas.reduce ( ( acumulado, parcela ) => acumulado + Math.round ( Number ( parcela.valor ) * 100 ), 0 );
+    }
+
+    it ( 'parcelas de mesmo percentual saem com o mesmo valor (33,33/33,33/33,34 de 123,45)', () =>
+    {
+        const parcelas = CalcularParcelasCompra ( '123.45', TRES_PARCELAS, EMISSAO );
+
+        // 12345 × 33,33% = 4114,5885 → 41,15 nas duas primeiras; a última fecha o total
+        expect ( parcelas.map ( ( parcela ) => parcela.valor ) ).toEqual ( [ '41.15', '41.15', '41.15' ] );
+    });
+
+    it ( 'a diferença de centavos fica na última parcela (33,33/33,33/33,34 de 1,01)', () =>
+    {
+        const parcelas = CalcularParcelasCompra ( '1.01', TRES_PARCELAS, EMISSAO );
+
+        expect ( parcelas.map ( ( parcela ) => parcela.valor ) ).toEqual ( [ '0.34', '0.34', '0.33' ] );
+        expect ( SomaEmCentavos ( parcelas ) ).toBe ( 101 );
+    });
+
+    it ( 'para qualquer total, percentuais iguais (fora a última) dão valores iguais e a soma fecha', () =>
+    {
+        const condicaoQuatroIguais =
+        [
+            { numParcela: 1, codFormaDePag: 1, percentual: 25, numDias: 30  },
+            { numParcela: 2, codFormaDePag: 1, percentual: 25, numDias: 60  },
+            { numParcela: 3, codFormaDePag: 1, percentual: 25, numDias: 90  },
+            { numParcela: 4, codFormaDePag: 1, percentual: 25, numDias: 120 },
+        ];
+
+        for ( let totalCentavos = 1; totalCentavos <= 20000; totalCentavos += 7 )
+        {
+            const vlrTotal = ( totalCentavos / 100 ).toFixed ( 2 );
+
+            for ( const condicao of [ TRES_PARCELAS, condicaoQuatroIguais ] )
+            {
+                const parcelas = CalcularParcelasCompra ( vlrTotal, condicao, EMISSAO );
+                const valoresAntesDaUltima = parcelas.slice ( 0, -1 ).map ( ( parcela ) => parcela.valor );
+
+                expect ( new Set ( valoresAntesDaUltima ).size ).toBe ( 1 );
+                expect ( SomaEmCentavos ( parcelas ) ).toBe ( totalCentavos );
+            }
+        }
+    });
+
+    it ( 'a diferença de centavos fica na última parcela e a soma fecha no total', () =>
     {
         const parcelas = CalcularParcelasCompra
         (
