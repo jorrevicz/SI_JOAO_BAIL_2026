@@ -369,6 +369,10 @@ soft-delete, auditoria e paginação por cursor.
   - **Feito (Lote C-5):** a listagem de Compras mostra **Gerar NF-e** para compra não
     cancelada sem nota e **Consultar NF-e** quando já há nota (`situacaoNotaFiscal` na API
     da compra); compra com nota ativa não é cancelável (409) até a nota ser cancelada.
+  - **Revisto:** a nota é **gerada automaticamente com o lançamento da compra** — não há
+    mais botão Gerar NF-e; a listagem de Compras tem **Consultar** (a nota — a compra é
+    consultada só por ela) e **Cancelar** (cancela compra, contas a pagar e nota juntas;
+    409 se alguma parcela já foi paga).
   - **Aceite:** opção de gerar NF aparece/oculta conforme estado da compra. **Dep:** T-081, EP-09
 
 ---
@@ -379,17 +383,23 @@ soft-delete, auditoria e paginação por cursor.
 
 - [x] **T-090 — NF-e: consultas** — `GET /api/notas-fiscais[/:id]` com itens e dados de transporte; testes. **Dep:** EP-08
   - **Feito:** a nota é identificada pelas chaves da compra —
-    `GET /api/notas-fiscais/:numero/:modelo/:serie/:codFornecedor` — e há
-    `POST /api/notas-fiscais/calculo` (prévia dos impostos).
+    `GET /api/notas-fiscais/:numero/:modelo/:serie/:codFornecedor`, que é também a consulta
+    da compra lançada (traz condição de pagamento e parcelas). A prévia dos impostos
+    (`POST /calculo`) foi removida junto com os impostos.
 - [x] **T-091 — NF-e: criar com itens (transacional)** — `adicionarNotaFiscal` + `ProdutoNfe` (ICMS/IPI por item); cálculo de totais. **Dep:** T-090, T-032
   - **Feito:** `POST /api/notas-fiscais` gera a nota **a partir da compra** (itens copiados,
     tributação informada); base/ICMS/IPI/totais em `notasFiscais.calculo.ts`, nunca
     persistidos. Migrations `nfe-entrada-da-compra` (normalização) e `nfe-chave-da-compra`
     (PK = chaves da compra; `codNfe` removido). **Edição fica para
     a T-093** (a nota de entrada não é editada neste escopo).
+  - **Revisto:** `POST /api/notas-fiscais` removido — a nota é gerada por
+    `NotasFiscaisService.GerarNotaDaCompra`, chamado no lançamento da compra (mesma
+    transação), sem chave de acesso nem tributação (migration `nfe-gerada-com-a-compra`).
 - [x] **T-092 — NF-e: cancelar** — `cancelarNotaFiscal` com RN002. **Dep:** T-091
   - **Feito:** `PATCH /api/notas-fiscais/:numero/:modelo/:serie/:codFornecedor/cancelar` (justificativa, `isActive = false`;
     409 se já cancelada); popup de senha só no Frontend até o EP-10.
+  - **Revisto:** rota avulsa removida — a nota é cancelada só junto com a compra
+    (`NotasFiscaisService.CancelarNotaDaCompra`, chamado por `CancelarCompra`).
 - [ ] **T-093 — Fluxos por ator** — `solicitarNotaFiscal`, `confirmarEntregaProduto`, `vincularVeiculoNfe` (Fornecedor/Cliente/Transportadora). **Dep:** T-091
 - [ ] **T-094 — Emissão (RNF10)** — interface de emissão; integração real com SEFAZ marcada como fora do MVP ([Visão Geral](01-visao-geral.md#fora-de-escopo-por-enquanto)). **Dep:** T-091
 
@@ -398,8 +408,10 @@ soft-delete, auditoria e paginação por cursor.
 - [x] **T-115B — Telas de compras e NF-e** — ✓ parte de compras concluída (Lote C-4):
       registrar (botão Lançar compra no lugar do salvar), consultar e cancelar compras, com prévia dos totais
       calculada pelo Backend (`POST /api/compras/calculo`). ✓ NF-e (Lote C-5): página
-      **Notas Fiscais** (consultar/cancelar) e `NotaFiscalForm` (gerar a partir da compra,
-      com prévia dos impostos pelo Backend). Telas de T-093/T-094 entram com essas tasks.
+      **Notas Fiscais** e `NotaFiscalForm`. **Revisto:** `NotaFiscalForm` virou a consulta
+      da compra lançada (e a tela de cancelamento da compra); o `CompraForm` ganhou **Frete
+      por conta** e **Informações complementares** da nota; a página Notas Fiscais só
+      consulta. Telas de T-093/T-094 entram com essas tasks.
       **Dep:** T-082 (parte compras), T-091/T-092 (parte NF-e), EP-11 (T-112)
 
 ---

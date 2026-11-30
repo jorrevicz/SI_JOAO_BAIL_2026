@@ -130,7 +130,7 @@ dividida em lotes, backend-first e consultas primeiro, com TDD em todo *service*
 | **C-2** ✓ | Cadastro da compra: validar documento (RN007), criar com itens embutidos, rateio e totais calculados no service (a edição e a exclusão foram removidas junto com o estado "aberto") | T-081a |
 | **C-3** ✓ | Lançamento transacional no próprio cadastro (estoque + custo médio ponderado) e `cancelarCompra()` com estorno | T-081b, T-082 |
 | **C-4** ✓ | Frontend de Compras: listagem, formulário, lançar (substitui o salvar) e cancelar | T-115B (compras) |
-| **C-5** ✓ | NF-e de entrada: `gerarNotaFiscal` a partir da compra (RN002/RN003), consultas e cancelamento — backend + frontend | T-083, T-090–T-092, T-115B |
+| **C-5** ✓ | NF-e de entrada da compra — hoje gerada automaticamente com o lançamento e cancelada com a compra; a nota é a consulta da compra (RN002/RN003) — backend + frontend | T-083, T-090–T-092, T-115B |
 
 **Ciclo da compra (RN013):** sem rascunho — a compra nasce `lançada` e só pode ser cancelada
 (sem coluna `situacao`). O cadastro/lançamento, numa única transação, grava a compra e soma a quantidade ao
@@ -200,6 +200,18 @@ ou despesa e apenas exibe o resultado; o repository só lê o produto com trava 
 > com nota ativa não pode ser cancelada. Frontend: ações **Gerar NF-e**/**Consultar NF-e**
 > na listagem de Compras e página **Notas Fiscais**. Ficam pendentes do EP-09 os fluxos por
 > ator e o vínculo de veículo (T-093) e a emissão junto à SEFAZ (T-094, fora do MVP).
+>
+> **NF-e gerada com o lançamento da compra (revisão do C-5):** a nota deixa de ser gerada
+> manualmente — `POST /api/compras` gera, na mesma transação, a NF-e com as datas de emissão
+> e chegada da compra, os itens copiados dela e o **frete por conta** e as **informações
+> complementares** informados no formulário da nova compra (gravados só na nota). Migration
+> `nfe-gerada-com-a-compra` remove `chaveAcessoNfe` e a tributação de `ProdutoNfe` (CFOP,
+> CSOSN, alíquotas de ICMS/IPI) e gera a nota das compras antigas que não tinham. A compra
+> é consultada **só pela nota** (`GET /api/compras/:id` comentado); a listagem de Compras
+> tem só **Consultar** (a nota) e **Cancelar** — o cancelamento é soft delete da compra e
+> cancela junto as contas a pagar e a nota (409 se alguma parcela já foi paga). O módulo
+> `notas-fiscais` ficou só com consultas (sem `POST /`, `POST /calculo` nem
+> `PATCH .../cancelar`).
 >
 > **▶ Próximo passo:** retomar a Fase OS (telas de Cargos/Funcionários/Serviços/Peças e UI de
 > aprovação de orçamento de peças) — ou T-093/T-094, a confirmar com o responsável.

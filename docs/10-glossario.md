@@ -25,9 +25,9 @@ entender os atributos do [Modelo de Domínio](05-modelo-de-dominio.md) e
 | Sigla / Termo | Significado |
 |---------------|-------------|
 | **NF-e** | **Nota Fiscal Eletrônica** — documento fiscal digital de circulação de mercadoria. |
-| **Chave de Acesso (`chaveAcessoNfe`)** | Código de 44 dígitos que identifica unicamente uma NF-e. |
-| **CFOP** (`cfoPfodNfe` / `prodCfopNfe`) | **Código Fiscal de Operações e Prestações** — classifica a natureza fiscal da operação. |
-| **CSOSN** (`prodCsosnNfe`) | **Código de Situação da Operação no Simples Nacional** — situação tributária para empresas do Simples. |
+| **Chave de Acesso** | Código de 44 dígitos que identifica unicamente uma NF-e. Fora do escopo atual: a coluna `chaveAcessoNfe` foi removida (a NF-e de entrada é gerada com a compra). |
+| **CFOP** | **Código Fiscal de Operações e Prestações** — classifica a natureza fiscal da operação. Fora do escopo atual (`prodCfopNfe` removida). |
+| **CSOSN** | **Código de Situação da Operação no Simples Nacional** — situação tributária para empresas do Simples. Fora do escopo atual (`prodCsosnNfe` removida). |
 | **ICMS** | **Imposto sobre Circulação de Mercadorias e Serviços** — imposto estadual. |
 | **Base de cálculo ICMS (`baseIcmsProdNfe` / `prodBcIcms`)** | Valor sobre o qual o ICMS incide. |
 | **Alíquota ICMS (`aliqIcmsProdNfe`)** | Percentual do ICMS aplicado. |

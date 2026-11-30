@@ -15,8 +15,8 @@ Aplicam-se a praticamente todos os casos de uso:
   (integridade referencial). Implementação em
   [Modelo de Dados](06-modelo-de-dados.md#integridade-referencial-e-exclusão).
 - **RN003 — Reautenticação para cancelamento:** toda operação de **cancelamento**
-  (`cancelarCompra()` — que também exclui as contas a pagar da compra —, `cancelarContaReceber()`,
-  `cancelarNotaFiscal()`, cancelamento de parcela) exige que o usuário **reautentique**
+  (`cancelarCompra()` — que também cancela as contas a pagar e a NF-e da compra —,
+  `cancelarContaReceber()`, cancelamento de parcela) exige que o usuário **reautentique**
   (informe a senha novamente) imediatamente antes de confirmar a ação, mesmo com sessão
   ativa. Detalhamento em
   [Segurança](08-seguranca-e-autenticacao.md#reautenticação-para-cancelamento-rn003).
@@ -284,15 +284,21 @@ Ativação comum: **clicar no item de menu** correspondente.
 
 ### Gerenciar Compras
 - **Ator:** Usuário · **RF:** RF13
-- **RN002:** a geração de NF-e só aparece **após validação completa** da compra — como a
-  compra nasce lançada (RN013), a ação **Gerar NF-e** aparece para toda compra **não
-  cancelada** e sem nota ativa; o Backend recusa (409) gerar nota de compra cancelada.
-- **RN003:** compra com nota fiscal já gerada — ativa **ou cancelada** — mostra opção
-  apenas para **consultar** a nota (**Consultar NF-e** no lugar de **Gerar NF-e**): a NF-e
-  usa as mesmas chaves da compra como chave primária, então cada compra tem no máximo uma
-  nota e o Backend recusa (409) gerar outra. Enquanto a nota estiver ativa, a compra **não
-  pode ser cancelada** (o Backend responde 409 e a tela exibe a mensagem) — cancele a nota
-  primeiro; depois disso a compra pode ser cancelada (e relançada com outro documento).
+- **RN002 — NF-e gerada com o lançamento:** a nota fiscal de entrada **não é gerada
+  manualmente**: lançar a compra (RN013) gera, na mesma transação (RNF06), a NF-e com as
+  mesmas chaves da compra — uma por compra. Os únicos campos da nota informados pelo
+  usuário estão no **formulário da nova compra**: **Frete por conta** (obrigatório) e
+  **Informações complementares** (bloco de notas, opcional); eles **não são atribuídos à
+  compra** (não são colunas de `Compras`), só à nota. O restante da nota é herdado da
+  compra: as datas de emissão e chegada viram `dhEmiNfe`/`dhSaiNfe`, e quantidade, valor
+  unitário e desconto de cada item são copiados para `ProdutoNfe`. A nota não tem chave de
+  acesso nem impostos (CFOP, CSOSN e alíquotas de ICMS/IPI foram retirados).
+- **RN003 — Compra consultada pela nota:** a compra lançada é consultada **apenas pela
+  NF-e** (`GET /api/notas-fiscais/:numero/:modelo/:serie/:codFornecedor`, que traz
+  cabeçalho, itens, totais, condição de pagamento e parcelas). A consulta da compra pela
+  chave (`GET /api/compras/:numero/:modelo/:serie/:codForn`) está **desativada** — rota e
+  controller comentados, não apagados. A listagem de Compras tem só dois botões por
+  linha: **Consultar** (abre a nota) e **Cancelar** (RN014); não há mais Gerar NF-e.
 - **RN004 — Data de chegada:** `dtChegada` não pode ser **anterior** a `dtEmissao`
   (pode ser igual ou posterior a ela) e deve estar **entre `dtEmissao` e a data
   atual** — não é permitida data de chegada futura. As datas de compras e contas
@@ -334,21 +340,26 @@ Ativação comum: **clicar no item de menu** correspondente.
   grava cabeçalho, itens e parcelas, soma as quantidades ao estoque, recalcula o custo
   médio ponderado, atualiza o custo da última compra de cada produto e preenche
   `dtEntrada` — e **gera automaticamente uma Conta a Pagar para cada parcela** da compra
-  ([Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar), RN004). Antes de lançar o
+  ([Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar), RN004) e a **NF-e de entrada**
+  (RN002). O botão só é liberado com o frete por conta escolhido. Antes de lançar o
   Frontend pede confirmação. Não há `PUT`, `DELETE` nem `PATCH .../lancar`: a compra
   lançada só pode ser **cancelada** (com estorno de estoque e custo médio — RN014).
-- **RN014 — Fluxo de cancelamento:** o botão **Cancelar** abre o formulário da compra
-  em **modo de consulta**; o botão de lançar é trocado por **Confirmar cancelamento**;
+- **RN014 — Fluxo de cancelamento:** o botão **Cancelar** da listagem de Compras abre a
+  **consulta da compra pela NF-e** (RN003) com o botão **Confirmar cancelamento**;
   o usuário informa a **justificativa** (`justificativaCancelamento`) e, por fim, um
   **popup de login/confirmação** valida a identidade — só então o cancelamento é
   efetivado (RN003 transversal). **Antes de qualquer operação de cancelamento é
   necessário fazer login novamente** (reautenticação). Toda compra ainda
-  não cancelada pode ser cancelada; o cancelamento **desativa** o registro (`isActive = false`,
-  que continua visível nas consultas com a justificativa) e, na mesma transação, **exclui
-  as contas a pagar** do mesmo documento (cada parcela pela chave primária completa, com a
-  justificativa da compra — único caminho de exclusão de conta a pagar, ver
-  [Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar), RN007); o cancelamento estorna estoque e custo médio de cada item (409 se o
-  estoque atual já não comportar a quantidade comprada). Até o EP-10 o popup de senha
+  não cancelada pode ser cancelada — **exceto se alguma parcela já foi paga** (conta a
+  pagar baixada → 409, nada é cancelado). O cancelamento é um **soft delete** da compra
+  (`isActive = false`, que continua visível nas consultas com a justificativa) e, na mesma
+  transação, **cancela o que depende dela**: as contas a pagar do mesmo documento (cada
+  parcela pela chave primária completa, com a justificativa da compra — único caminho de
+  exclusão de conta a pagar, ver [Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar),
+  RN007) e a **NF-e** (`isActive = false`, mesma justificativa — único caminho de
+  cancelamento da nota). Não é preciso cancelar a nota antes. O cancelamento estorna
+  estoque e custo médio de cada item (409 se o estoque atual já não comportar a quantidade
+  comprada). Até o EP-10 o popup de senha
   é só do Frontend (o Backend ainda não confere a senha).
 - **RN015 — Saldo e preço de venda ao final:** ao final do formulário a compra
   apresenta, por item, o **saldo** (estoque resultante do produto após a entrada) e o
@@ -398,33 +409,36 @@ Ativação comum: **clicar no item de menu** correspondente.
   enquanto a soma divergir (padrão de Condição de Pagamento × Parcelas).
 - **RN003 (transversal):** `cancelarCompra()` exige reautenticação — ver
   [regras transversais](#regras-de-negócio-transversais).
-- **Pós-condição:** cadastrar, consultar, editar, cancelar compras e **gerar nota
-  fiscal eletrônica**.
+- **Pós-condição:** lançar (gerando contas a pagar e NF-e), consultar pela nota e cancelar
+  compras (com a nota e as contas).
 
 ### Gerenciar Nota Fiscal
 - **Atores:** Usuário, **Fornecedor, Cliente, Transportadora** (cada um em fluxo próprio).
 - **RF:** RF14 · **RNF10** (emissão de NF-e).
-- **Escopo implementado (Lote C-5):** NF-e de **entrada**, gerada a partir de uma compra
-  lançada (ação **Gerar NF-e** da listagem de Compras), consultada e cancelada na tela
-  **Notas Fiscais**. Não há NF-e avulsa, edição nem exclusão. A nota é identificada pelas
-  **mesmas chaves da compra** (`modelo`, `numero`, `serie`, `codFornecedor`).
-- **Geração:** documento, emitente, transporte e despesas vêm da compra (somente leitura).
-  O usuário informa a chave de acesso (44 dígitos, dígito verificador válido e com o
-  modelo/série/número da compra), a emissão (pré-preenchida com a
-  da compra), a saída (opcional, não anterior à emissão), o frete por conta e as
-  informações complementares; por item, CFOP de entrada (1xxx/2xxx/3xxx), CSOSN e
-  alíquotas de ICMS/IPI. Os itens são exatamente os produtos da compra (quantidade, valor
-  e desconto copiados). Base, ICMS, IPI e totais são calculados **no Backend**
-  (`POST /api/notas-fiscais/calculo` para a prévia); a gravação é transacional (RNF06).
+- **Escopo implementado:** NF-e de **entrada**, **gerada automaticamente com o lançamento
+  da compra** ([Gerenciar Compras](#gerenciar-compras), RN002) e usada, por padrão, como a
+  **consulta da compra lançada** (RN003). Não há geração manual, NF-e avulsa, edição,
+  exclusão nem cancelamento avulso — a nota é cancelada junto com a compra (RN014). A nota
+  é identificada pelas **mesmas chaves da compra** (`modelo`, `numero`, `serie`,
+  `codFornecedor`). A tela **Notas Fiscais** só lista e consulta.
+- **Geração (no lançamento da compra, mesma transação — RNF06):** frete por conta e
+  informações complementares vêm do formulário da nova compra; as datas de emissão e
+  chegada da nota são as da compra; os itens são exatamente os produtos da compra
+  (quantidade, valor unitário e desconto copiados). Documento, emitente, transporte,
+  despesas, condição de pagamento e parcelas vêm da compra (não são colunas da nota).
+  **Sem chave de acesso e sem impostos:** CFOP, CSOSN e alíquotas/valores de ICMS e IPI
+  foram retirados (migration `nfe-gerada-com-a-compra`). Valor de cada item, total dos
+  produtos e total da nota (= `vlrTotal` da compra) são calculados no Backend a cada
+  leitura.
 - **RN002:** fornecedor, cliente e transportadora participam de fluxos específicos
   (solicitar, confirmar entrega) — **pendentes (T-093)**, assim como a emissão junto à
   SEFAZ (T-094, fora do MVP).
-- **RN003 (transversal):** `cancelarNotaFiscal()` exige justificativa e reautenticação —
-  ver [regras transversais](#regras-de-negócio-transversais); até o EP-10 o popup de senha
-  é só do Frontend. O cancelamento desativa a nota (`isActive = false`), que continua
-  visível nas consultas; cancelar uma já cancelada → 409.
-- **Pós-condição:** consultar, gerar e cancelar a nota de entrada da compra. Pendentes:
-  editar, solicitar, confirmar entrega/recebimento e fornecer dados de transporte.
+- **Cancelamento:** só pelo `cancelarCompra()` (justificativa + reautenticação — RN003
+  transversal; até o EP-10 o popup de senha é só do Frontend). A nota é desativada
+  (`isActive = false`) com a justificativa da compra e continua visível nas consultas,
+  ocupando a chave da compra.
+- **Pós-condição:** consultar a nota de entrada (e, por ela, a compra). Pendentes: editar,
+  solicitar, confirmar entrega/recebimento e fornecer dados de transporte.
 
 ### Gerenciamento do Usuário (Cadastro)
 - **Atores:** Usuário · **RF:** RF15

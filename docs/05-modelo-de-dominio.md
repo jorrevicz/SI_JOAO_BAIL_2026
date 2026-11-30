@@ -144,7 +144,7 @@ removida do escopo do MVP — ver [Modelo de Dados](06-modelo-de-dados.md#princ�
 ### VeiculoNfe *(associativa Veículo × NF-e — FK puras)*
 - **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`
 - Chave composta (`modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`): a chave da
-  [NF-e](#notasfiscaiseletronicas-nf-e-de-entrada-gerada-a-partir-da-compra--lote-c-5) mais o veículo.
+  [NF-e](#notasfiscaiseletronicas-nf-e-de-entrada-gerada-com-o-lançamento-da-compra) mais o veículo.
 - **Operações:** `vincularVeiculoNfe()`, `desvincularVeiculoNfe()`
 
 ---
@@ -310,12 +310,16 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
   devem ser validados (formato e inexistência prévia no banco, via
   `validarDocumentoCompra()`) antes de liberar os demais campos do formulário.
 - Compra **não referencia NF-e diretamente** (sem coluna de nota em `Compras`): é a
-  [NF-e](#notasfiscaiseletronicas-nf-e-de-entrada-gerada-a-partir-da-compra--lote-c-5) que
-  usa **a mesma chave da compra** como chave primária (relação 1:1 opcional). A API da
-  compra devolve `situacaoNotaFiscal` (`'Gerada'`, `'Cancelada'` ou `null`), derivada por
-  subconsulta — usada pela RN002/RN003 da tela de Compras. Compra com nota gerada (ativa)
-  não pode ser cancelada (409) até a nota ser cancelada.
-- **Operações:** `consultarCompras()`, `validarDocumentoCompra()`, `adicionarCompra()` (já lança), `cancelarCompra()`, `consultarNotaFiscal()`, `consultarCondicoesPagamento()`, `consultarProdutos()`, `consultarFornecedores()`, `consultarClientes()`, `consultarTransportadoras()`, `realizarCompra()`, `gerarNotaFiscal()`
+  [NF-e](#notasfiscaiseletronicas-nf-e-de-entrada-gerada-com-o-lançamento-da-compra) que
+  usa **a mesma chave da compra** como chave primária (relação 1:1). **Lançar a compra gera
+  a nota** na mesma transação (RN002 de Compras); `fretePorConta` e `infoCompl` são
+  informados no formulário da compra, mas gravados só na nota. A API da compra devolve
+  `situacaoNotaFiscal` (`'Gerada'`, `'Cancelada'` ou `null` — só em dado anterior à
+  geração automática), derivada por subconsulta. A compra lançada é **consultada pela
+  nota** (a rota de consulta da compra pela chave está desativada — RN003). **Cancelar a
+  compra** (soft delete) cancela, na mesma transação, as contas a pagar e a nota; é
+  recusado (409) se alguma parcela já foi paga.
+- **Operações:** `consultarCompras()`, `validarDocumentoCompra()`, `adicionarCompra()` (já lança e gera contas a pagar e NF-e), `cancelarCompra()` (cancela também contas e NF-e), `consultarNotaFiscal()` (= consulta da compra lançada), `consultarCondicoesPagamento()`, `consultarProdutos()`, `consultarFornecedores()`, `consultarClientes()`, `consultarTransportadoras()`, `realizarCompra()`. ~~`consultarCompra()`~~ (por chave — desativada), ~~`gerarNotaFiscal()`~~ (manual — substituída pela geração no lançamento)
 - **Liga-se a:** [Fornecedores](#fornecedores), [Transportadoras](#transportadoras), [Condição de Pagamento](#condicaodepagamento), [NF-e](#7-fiscal-nf-e).
 
 ### CompraProduto *(associativa Compra × Produto)*
@@ -349,8 +353,9 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
 
 ## 7. Fiscal (NF-e)
 
-Modelagem da **Nota Fiscal Eletrônica** com campos tributários brasileiros. Termos
-fiscais explicados no [Glossário](10-glossario.md). Suporte à emissão é
+Modelagem da **Nota Fiscal Eletrônica** de entrada, gerada com o lançamento da compra.
+Chave de acesso e campos tributários (CFOP, CSOSN, ICMS, IPI) foram retirados do escopo
+atual — termos fiscais explicados no [Glossário](10-glossario.md). Suporte à emissão é
 [RNF10](04-requisitos.md#requisitos-não-funcionais).
 
 
@@ -358,22 +363,26 @@ fiscais explicados no [Glossário](10-glossario.md). Suporte à emissão é
 - **Atributos:** `numero`, `modelo`, `serie`, `codForn`, `numParcela`, `codFormaDePag`, `valor`, `dtVencimento`, `dtCriacao`, `dtEdicao`, `codUser`
 - Chave composta (`numero`, `modelo`, `serie`, `codForn`, `numParcela`); FK composta para [Compras](#compras) e FK para `FormaDePagamento`. Filha embutida da compra (sem `isActive`; remoção física na reconciliação), como `CompraProduto`.
 - Nasce da condição de pagamento (`valor = vlrTotal × percentual` arredondado ao centavo, com a diferença de centavos na última parcela — parcelas de mesmo percentual têm sempre o mesmo valor; `dtVencimento = dtEmissao + numDias`), mas é **independente** dela: ajustar uma parcela da compra nunca altera `CondicaoDePagamento`/`Parcelas`.
-### NotasFiscaisEletronicas *(NF-e de entrada gerada a partir da compra — Lote C-5)*
-- **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `chaveAcessoNfe`, `dhEmiNfe`, `dhSaiNfe`, `fretePorConta`, `infoCompl`, `dtReciboNfe`, `dtAcessoProduto`, `justificativaCancelamento`
-- **Chave primária composta (`modelo`, `numero`, `serie`, `codFornecedor`)** — as mesmas chaves da [compra](#compras) de origem, que também são FK composta para `Compras` (o documento da compra **é** a nota do fornecedor). Não há código gerado (`codNfe` foi removido): cada compra tem **no máximo uma NF-e, para sempre** — a nota cancelada continua ocupando a chave (como a compra cancelada), então não é possível gerar outra para a mesma compra.
-- `chaveAcessoNfe` — Char(44), única, 44 dígitos com dígito verificador (módulo 11), contendo o modelo (posições 21–22), a série (23–25) e o número (26–34) da compra.
-- `dhEmiNfe` e `dhSaiNfe` — datas só com dia, mês e ano (`AAAA-MM-DD`, sem horário nem fuso); `dhSaiNfe`, se informada, não é anterior à emissão.
-- `fretePorConta` — Emitente, Destinatário, Terceiros, Próprio remetente, Próprio destinatário ou Sem frete.
-- Emitente (fornecedor, CPF/CNPJ, IE), transportadora e despesas (frete, seguro, outras) **vêm da compra** — não são colunas da nota (3FN). Os campos tributários por item vivem só em [ProdutoNfe](#produtonfe-itens-da-nf-e--associativa-produto--nf-e).
-- **Totais (calculados, não persistidos):** total dos produtos, base do ICMS, ICMS, IPI e `vlrTotalNota` = produtos + IPI + frete + seguro + outras despesas (o ICMS é "por dentro").
-- **Atributos (controle):** `dtCriacao`, `dtEdicao`, `codUser`, `isActive` — cancelar grava a justificativa e `isActive = false`.
-- **Operações (implementadas):** `consultarNotaFiscal()`, `gerarNotaFiscal()` (= `adicionarNotaFiscal()` a partir da compra), `cancelarNotaFiscal()`. **Pendentes (T-093/T-094):** `editarNotaFiscal()`, `solicitarNotaFiscal()`, `confirmarEntregaProduto()` (preenche `dtReciboNfe`/`dtAcessoProduto`), emissão junto à SEFAZ.
+### NotasFiscaisEletronicas *(NF-e de entrada gerada com o lançamento da compra)*
+- **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `dhEmiNfe`, `dhSaiNfe`, `fretePorConta`, `infoCompl`, `dtReciboNfe`, `dtAcessoProduto`, `justificativaCancelamento`
+- **Geração automática:** criada por `adicionarCompra()` na mesma transação do lançamento
+  (sem geração manual). `fretePorConta` e `infoCompl` vêm do formulário da compra; as datas
+  e os itens, da própria compra.
+- **Chave primária composta (`modelo`, `numero`, `serie`, `codFornecedor`)** — as mesmas chaves da [compra](#compras) de origem, que também são FK composta para `Compras` (o documento da compra **é** a nota do fornecedor). Não há código gerado (`codNfe` foi removido): cada compra tem **exatamente uma NF-e, para sempre** — a nota cancelada continua ocupando a chave (como a compra cancelada).
+- **Sem chave de acesso:** `chaveAcessoNfe` foi removida (migration `nfe-gerada-com-a-compra`).
+- `dhEmiNfe` e `dhSaiNfe` — datas só com dia, mês e ano (`AAAA-MM-DD`, sem horário nem fuso), **preenchidas com as datas de emissão e chegada da compra** na geração.
+- `fretePorConta` — Emitente, Destinatário, Terceiros, Próprio remetente, Próprio destinatário ou Sem frete; obrigatório no formulário da compra.
+- `infoCompl` — informações complementares (bloco de notas), até 2000 caracteres, opcional no formulário da compra.
+- Emitente (fornecedor, CPF/CNPJ, IE), transportadora, despesas (frete, seguro, outras), condição de pagamento e parcelas **vêm da compra** — não são colunas da nota (3FN).
+- **Totais (calculados, não persistidos):** total dos produtos, total dos descontos e `vlrTotalNota` = produtos + frete + seguro + outras despesas (o mesmo `vlrTotal` da compra). Sem impostos.
+- **Atributos (controle):** `dtCriacao`, `dtEdicao`, `codUser`, `isActive` — o cancelamento da compra grava a mesma justificativa na nota e `isActive = false`.
+- **Operações (implementadas):** `consultarNotaFiscal()` (é também a consulta da compra lançada: traz itens, totais, condição de pagamento e parcelas), `gerarNotaDaCompra()` (interna, chamada por `adicionarCompra()`), `cancelarNotaDaCompra()` (interna, chamada por `cancelarCompra()`). Sem endpoints de geração, prévia de impostos ou cancelamento avulsos. **Pendentes (T-093/T-094):** `editarNotaFiscal()`, `solicitarNotaFiscal()`, `confirmarEntregaProduto()` (preenche `dtReciboNfe`/`dtAcessoProduto`), emissão junto à SEFAZ.
 
 ### ProdutoNfe *(itens da NF-e — associativa Produto × NF-e)*
-- **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`, `prodCfopNfe`, `prodCsosnNfe`, `prodQtdNfe`, `prodVlrUnNfe`, `prodVlrDescNfe`, `prodAliqIcmsNfe`, `prodAliqIpiNfe`, `dtCriacao`, `dtEdicao`, `codUser`
+- **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`, `prodQtdNfe`, `prodVlrUnNfe`, `prodVlrDescNfe`, `dtCriacao`, `dtEdicao`, `codUser`
 - Chave composta (`modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`): a chave da nota mais o produto.
-- Os itens são **exatamente** os produtos da compra: quantidade, valor unitário e desconto são copiados de `CompraProduto`; CFOP (4 dígitos, de entrada — inicia com 1, 2 ou 3), CSOSN e alíquotas de ICMS/IPI (0–100%) são informados pelo usuário.
-- **Calculados a cada leitura (não persistidos):** valor do produto (`quantidade × valorUnitario − desconto`), base do ICMS (= valor do produto), ICMS (`base × alíquota`) e IPI (`valor × alíquota`), arredondados em centavos.
+- Os itens são **exatamente** os produtos da compra: quantidade, valor unitário e desconto são copiados de `CompraProduto` na geração. Sem tributação: `prodCfopNfe`, `prodCsosnNfe`, `prodAliqIcmsNfe` e `prodAliqIpiNfe` foram removidos.
+- **Calculado a cada leitura (não persistido):** valor do produto (`quantidade × valorUnitario − desconto`), em centavos.
 - **Operações:** `adicionarProdutoNfe()` (na geração da nota), `listarProdutosNfe()`
 
 ### VeiculoNfe

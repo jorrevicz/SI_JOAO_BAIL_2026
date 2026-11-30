@@ -33,8 +33,7 @@ conforme DER) e ao requisito de **formas normais**.
 - **Dados sem máscara no banco:** CPF/CNPJ, CEP e telefone são armazenados como
   **dígitos puros**, sem pontuação ou formatação. A máscara de exibição é aplicada
   exclusivamente no front-end.
-- **Tamanhos de campo explícitos:** todos os campos `String` possuem `@db.VarChar(n)`;
-  a `chaveAcessoNfe` usa `@db.Char(44)` por ser sempre exatamente 44 dígitos.
+- **Tamanhos de campo explícitos:** todos os campos `String` possuem `@db.VarChar(n)`.
 - **NCM/SH fora do escopo:** a tabela `NCM_SH` foi removida do banco; o campo
   `codNcmSH` foi removido de `Produtos`. A classificação fiscal não é requisito do MVP.
 - **Auditoria denormalizada de forma controlada:** `dtCriacao`, `dtEdicao`, `codUser`,
@@ -57,6 +56,13 @@ conforme DER) e ao requisito de **formas normais**.
   `codNfe` foi removido; a PK de `NotasFiscaisEletronicas` é a chave natural da compra
   (`modelo`, `numero`, `serie`, `codFornecedor`), e `ProdutoNfe`/`VeiculoNfe` passaram a
   referenciá-la por FK composta — mesmo padrão de `CompraProduto`/`CompraParcelas`.
+- **NF-e gerada com a compra (migration `nfe-gerada-com-a-compra`):** a nota nasce no
+  lançamento da compra e perdeu os campos que eram informados à mão — `chaveAcessoNfe` (e o
+  índice único) e a tributação de `ProdutoNfe` (`prodCfopNfe`, `prodCsosnNfe`,
+  `prodAliqIcmsNfe`, `prodAliqIpiNfe`). As datas das notas existentes foram alinhadas às da
+  compra, e cada compra que ainda não tinha nota recebeu uma (itens copiados de
+  `CompraProduto`; frete por conta "Destinatário" com transportadora e "Sem frete" sem ela;
+  compra cancelada → nota cancelada com a mesma justificativa).
 - **Toda coluna de data/hora é `TimestampTz` (UTC), nunca `Timestamp` sem fuso:** um
   valor "sem fuso" depende implicitamente do `TimeZone` da sessão do Postgres para ser
   reinterpretado corretamente — frágil a um dump/restore ou a uma sessão com fuso
@@ -144,8 +150,8 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 ### Fiscal
 | Tabela | PK | FKs | Campos notáveis |
 |--------|----|-----|-----------------|
-| `NotasFiscaisEletronicas` | (`modelo`, `numero`, `serie`, `codFornecedor`) | a própria PK → `Compras` (composta), `codFornecedor` → `Fornecedores` | NF-e de entrada gerada da compra (Lote C-5), com **as mesmas chaves da compra** — no máximo uma NF-e por compra, inclusive depois de cancelada (RN003). `chaveAcessoNfe` Char(44) unique. Obrigatórios: `chaveAcessoNfe`, `dhEmiNfe`, `fretePorConta` VarChar(20); opcionais: `dhSaiNfe`, `infoCompl`, `dtReciboNfe`, `dtAcessoProduto`; `justificativaCancelamento` VarChar(255). Transportadora, CPF/CNPJ e IE do emitente vêm da compra/fornecedor (sem colunas próprias — 3FN) |
-| `ProdutoNfe` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`) | → `NotasFiscaisEletronicas` (composta de 4 colunas), → `Produtos` | itens da nota, todos obrigatórios: `prodCfopNfe` VarChar(4), `prodCsosnNfe`, `prodQtdNfe`/`prodVlrUnNfe`/`prodVlrDescNfe` (copiados da compra), `prodAliqIcmsNfe`/`prodAliqIpiNfe`. Base e valores de ICMS/IPI **não** são colunas — calculados pelo Backend a cada leitura |
+| `NotasFiscaisEletronicas` | (`modelo`, `numero`, `serie`, `codFornecedor`) | a própria PK → `Compras` (composta), `codFornecedor` → `Fornecedores` | NF-e de entrada **gerada com o lançamento da compra** (mesma transação), com **as mesmas chaves da compra** — exatamente uma NF-e por compra, inclusive depois de cancelada. Obrigatórios: `dhEmiNfe` (= `Compras.dtEmissao`), `fretePorConta` VarChar(20) (informado no formulário da compra); opcionais: `dhSaiNfe` (= `Compras.dtChegada`), `infoCompl` (informado no formulário da compra), `dtReciboNfe`, `dtAcessoProduto`; `justificativaCancelamento` VarChar(255) (a mesma da compra cancelada). Sem chave de acesso (`chaveAcessoNfe` removida). Transportadora, CPF/CNPJ e IE do emitente, condição e parcelas vêm da compra/fornecedor (sem colunas próprias — 3FN) |
+| `ProdutoNfe` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`) | → `NotasFiscaisEletronicas` (composta de 4 colunas), → `Produtos` | itens da nota, todos obrigatórios: `prodQtdNfe`/`prodVlrUnNfe`/`prodVlrDescNfe` (copiados da compra). Sem tributação (`prodCfopNfe`, `prodCsosnNfe`, `prodAliqIcmsNfe`, `prodAliqIpiNfe` removidos); o valor do item é calculado pelo Backend a cada leitura |
 
 ### Acesso
 | Tabela | PK | FKs | Campos notáveis |
@@ -171,7 +177,7 @@ As regras de negócio (RN002 dos [Casos de Uso](07-casos-de-uso.md)) determinam 
 | Produto ↔ Fornecedor | `ProdutoFornecedor` | ✓ |
 | Produto ↔ Categoria | `ProdutoCategoria` | ✓ — produto tem ao menos uma categoria; lista gerenciada embutida no formulário de produto |
 | Compra ↔ Produto | `CompraProduto` | ✓ (FK composta `numero`/`modelo`/`serie`/`codForn`) |
-| NF-e ↔ Produto | `ProdutoNfe` | ✓ + campos tributários por item |
+| NF-e ↔ Produto | `ProdutoNfe` | ✓ + quantidade/valor/desconto copiados da compra |
 | NF-e ↔ Veículo | `VeiculoNfe` | ✓ |
 
 ## Scripts de seed

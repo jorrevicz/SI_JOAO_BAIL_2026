@@ -380,6 +380,23 @@ compra e financeiro. Web API REST + SPA.
 > (`constraint_name`). Pendentes do EP-09: fluxos por ator/vínculo de veículo (T-093) e
 > emissão SEFAZ (T-094).
 >
+> **NF-e gerada com o lançamento da compra (supersede, no C-5, a geração manual, a prévia de
+> impostos e o cancelamento avulso da nota):** `POST /api/compras` gera a NF-e na mesma
+> transação (`NotasFiscaisService.GerarNotaDaCompra`) — datas = emissão/chegada da compra,
+> itens copiados de `CompraProduto`, e **Frete por conta** (obrigatório) e **Informações
+> complementares** vindos do formulário da nova compra (`camposNotaDaCompra`; não são
+> colunas de `Compras`). Migration `nfe-gerada-com-a-compra` remove `chaveAcessoNfe` e a
+> tributação de `ProdutoNfe` (CFOP, CSOSN, alíquotas — sem ICMS/IPI; total da nota = `vlrTotal`
+> da compra) e gera a nota das compras antigas sem nota. A compra é consultada **só pela
+> nota**: `GET /api/compras/:numero/:modelo/:serie/:codForn` está **comentado** (rota,
+> controller e `comprasService.obter`), e `GET /api/notas-fiscais/:id` passou a trazer
+> condição de pagamento e parcelas. O módulo `notas-fiscais` só tem consultas (sem `POST /`,
+> `POST /calculo` nem `PATCH .../cancelar`). Listagem de Compras: só **Consultar** (abre o
+> `NotaFiscalForm`) e **Cancelar** (o mesmo form em modo de cancelamento); cancelar a compra
+> é soft delete que cancela junto as contas a pagar e a nota
+> (`NotasFiscaisService.CancelarNotaDaCompra`) e é recusado (409) se alguma parcela já foi
+> paga — não é mais preciso cancelar a nota antes. A página Notas Fiscais só consulta.
+>
 > **Custos do produto com 6 casas decimais:** migration `custos-produto-6-casas` alargou
 > `Produtos.custoProd`/`custoMedioProd` de `DECIMAL(10,2)` para `DECIMAL(16,6)`. O custo unitário do
 > item da compra, a média ponderada e o estorno (`compras.calculo.ts`) são calculados em
