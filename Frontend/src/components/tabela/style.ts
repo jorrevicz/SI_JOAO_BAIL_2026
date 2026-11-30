@@ -5,6 +5,46 @@ export const TabelaWrapper = styled.div`
   box-shadow: ${ ( { theme } ) => theme.sombra.card };
   overflow: auto;
   height: clamp(400px, 65vh, 900px);
+
+  /*
+   * Barras de rolagem sempre visíveis: sem estilo próprio, o navegador (macOS e, às vezes,
+   * Chrome/Edge) usa barras "overlay", que somem quando não se está rolando — numa tabela
+   * mais larga que a tela não há sinal de que existem colunas à direita. Estilizar o
+   * pseudo-elemento faz o Chrome/Edge/Safari desenhar uma barra fixa, que ocupa espaço.
+   */
+  &::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: ${ ( { theme } ) => theme.cores.fundoSecundario };
+  }
+
+  /* Polegar em cinza escuro para contrastar com o fundo branco/claro da tabela. */
+  &::-webkit-scrollbar-thumb {
+    background: ${ ( { theme } ) => theme.cores.textoSecundario };
+    border: 3px solid ${ ( { theme } ) => theme.cores.fundoSecundario };
+    border-radius: 8px;
+
+    &:hover {
+      background: ${ ( { theme } ) => theme.cores.texto };
+    }
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: ${ ( { theme } ) => theme.cores.fundoSecundario };
+  }
+
+  /*
+   * Firefox não tem o pseudo-elemento: usa as propriedades padrão. Elas ficam restritas a
+   * ele porque, no Chrome 121+, definir scrollbar-color/scrollbar-width faz o navegador
+   * ignorar o ::-webkit-scrollbar acima.
+   */
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: ${ ( { theme } ) => `${ theme.cores.textoSecundario } ${ theme.cores.fundoSecundario }` };
+  }
 `;
 
 export const Tabela = styled.table`
