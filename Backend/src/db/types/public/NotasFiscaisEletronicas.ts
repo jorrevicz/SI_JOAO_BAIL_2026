@@ -16,8 +16,6 @@ export default interface NotasFiscaisEletronicas {
 
   infoCompl: string | null;
 
-  chaveAcessoNfe: string;
-
   fretePorConta: string;
 
   dtReciboNfe: Date | null;
@@ -50,8 +48,6 @@ export interface NotasFiscaisEletronicasInitializer {
   serie: ComprasSerie;
 
   infoCompl?: string | null;
-
-  chaveAcessoNfe: string;
 
   fretePorConta: string;
 
@@ -88,8 +84,6 @@ export interface NotasFiscaisEletronicasMutator {
   serie?: ComprasSerie;
 
   infoCompl?: string | null;
-
-  chaveAcessoNfe?: string;
 
   fretePorConta?: string;
 

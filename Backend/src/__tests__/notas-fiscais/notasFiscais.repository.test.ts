@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import type postgres from 'postgres';
 import sql from '../../lib/db';
 import withTestTransaction from '../helpers/db-helper';
-import { criarCompraDeTeste, criarFornecedorDeTeste, chaveAcessoDeTeste, type CompraDeTeste } from '../helpers/fixtures';
+import { criarCompraDeTeste, criarFornecedorDeTeste, type CompraDeTeste } from '../helpers/fixtures';
 import { NotasFiscaisRepository, type NotaFiscalId } from '../../modules/notas-fiscais/notasFiscais.repository';
 import { ComprasRepository } from '../../modules/compras/compras.repository';
 
@@ -20,18 +20,17 @@ function CompraId ( compra: CompraDeTeste )
     return { numero: compra.numero, modelo: compra.modelo, serie: compra.serie, codForn: compra.codForn };
 }
 
-// Gera a nota da compra de teste com o único item dela (2 × 100,00).
-async function criarNotaDeTeste ( transaction: postgres.TransactionSql, compra: CompraDeTeste, codigoNumerico = '12345678' )
+// Gera a nota da compra de teste com o único item dela (2 × 100,00) e as datas da compra.
+async function criarNotaDeTeste ( transaction: postgres.TransactionSql, compra: CompraDeTeste )
 {
     await repo.Create
     (
         NotaId ( compra ),
         {
-            chaveAcessoNfe: chaveAcessoDeTeste ( compra, codigoNumerico ),
-            dhEmiNfe:       '2026-09-01',
-            dhSaiNfe:       null,
-            fretePorConta:  'Emitente',
-            infoCompl:      null,
+            dhEmiNfe:      '2026-09-01',
+            dhSaiNfe:      '2026-09-02',
+            fretePorConta: 'Emitente',
+            infoCompl:     'Entregar no balcão',
         },
         1,
         transaction
@@ -42,13 +41,9 @@ async function criarNotaDeTeste ( transaction: postgres.TransactionSql, compra: 
         NotaId ( compra ),
         {
             codProduto:    compra.codProduto,
-            cfop:          '1102',
-            csosn:         '102',
             quantidade:    2,
             valorUnitario: '100.00',
             desconto:      '0.00',
-            aliqIcms:      '18.00',
-            aliqIpi:       '5.00',
         },
         1,
         transaction
@@ -62,7 +57,7 @@ describe ( 'NotasFiscaisRepository (rollback)', () =>
         await sql.end();
     });
 
-    it ( 'FindById pela chave da compra traz o cabeçalho com emitente, transporte e despesas', async () =>
+    it ( 'FindById pela chave da compra traz o cabeçalho com emitente, transporte, condição de pagamento e despesas', async () =>
     {
         await withTestTransaction ( async ( transaction ) =>
         {
@@ -83,11 +78,17 @@ describe ( 'NotasFiscaisRepository (rollback)', () =>
                 despesas:        '2.00',
                 codTransp:       null,
                 transportadora:  null,
+                codCondDePag:      compra.codCondDePag,
+                condicaoPagamento: 'CONDIÇÃO DE TESTE',
+                dhEmiNfe:        '2026-09-01',
+                dhSaiNfe:        '2026-09-02',
                 fretePorConta:   'Emitente',
+                infoCompl:       'Entregar no balcão',
                 isActive:        true,
                 justificativaCancelamento: null,
             });
             expect ( achada ).not.toHaveProperty ( 'codNfe' );
+            expect ( achada ).not.toHaveProperty ( 'chaveAcessoNfe' );
             expect ( achada?.dtEmissaoCompra ).toBe ( '2026-09-01' );
         });
     });
@@ -102,7 +103,7 @@ describe ( 'NotasFiscaisRepository (rollback)', () =>
         });
     });
 
-    it ( 'ListItens devolve os itens com nomes de API e quantidade numérica', async () =>
+    it ( 'ListItens devolve os itens com nomes de API e quantidade numérica, sem tributação', async () =>
     {
         await withTestTransaction ( async ( transaction ) =>
         {
@@ -117,13 +118,9 @@ describe ( 'NotasFiscaisRepository (rollback)', () =>
                     codProduto:    compra.codProduto,
                     produto:       'PRODUTO COMPRA 070000002',
                     undProduto:    'UN',
-                    cfop:          '1102',
-                    csosn:         '102',
                     quantidade:    2,
                     valorUnitario: '100.00',
                     desconto:      '0.00',
-                    aliqIcms:      '18.00',
-                    aliqIpi:       '5.00',
                 },
             ]);
         });
@@ -179,7 +176,7 @@ describe ( 'NotasFiscaisRepository (rollback)', () =>
             await criarNotaDeTeste ( transaction, compra );
             await repo.Cancelar ( NotaId ( compra ), 'Chave errada', 1, transaction );
 
-            await expect ( criarNotaDeTeste ( transaction, compra, '87654321' ) ).rejects.toMatchObject
+            await expect ( criarNotaDeTeste ( transaction, compra ) ).rejects.toMatchObject
             (
                 { code: '23505', constraint_name: 'NotasFiscaisEletronicas_pkey' }
             );

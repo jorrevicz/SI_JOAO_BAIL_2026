@@ -86,8 +86,7 @@ describe('ErrorHandler', () => {
 
   // O postgres.js entrega o nome da constraint em `constraint_name` (não em `constraint`).
   it.each ( [
-    [ 'NotasFiscaisEletronicas_chaveAcessoNfe_key', 'chaveAcessoNfe', 'Esta chave de acesso já pertence a outra nota fiscal.' ],
-    [ 'NotasFiscaisEletronicas_pkey',               'numero',         'Esta compra já possui nota fiscal.'                    ],
+    [ 'NotasFiscaisEletronicas_pkey', 'numero', 'Esta compra já possui nota fiscal.' ],
   ] ) ( 'mapeia %s pelo constraint_name do postgres.js (PG 23505)', ( constraintName, campo, mensagem ) => {
     const pgError = Object.assign ( new Error ( 'unique violation' ), {
       code:            '23505',

@@ -58,9 +58,10 @@ export interface CompraParcela extends CompraParcelas
     formaDePag: string;
 }
 
-// Cabeçalho gravado: só os campos do formulário (sem os itens). O `vlrTotal` não é coluna
-// de "Compras" (3FN): o service o calcula a cada leitura a partir dos itens.
-export type CabecalhoCompra = Omit < CabecalhoCompraInput, 'itens' | 'parcelas' >;
+// Cabeçalho gravado: só os campos do formulário (sem os itens, as parcelas e os campos da
+// NF-e — frete por conta e informações complementares vão para a nota). O `vlrTotal` não é
+// coluna de "Compras" (3FN): o service o calcula a cada leitura a partir dos itens.
+export type CabecalhoCompra = Omit < CabecalhoCompraInput, 'itens' | 'parcelas' | 'fretePorConta' | 'infoCompl' >;
 
 // Item gravado: apenas o que o usuário informa. Valor líquido, rateio e custo unitário
 // final são derivados (`compras.calculo.ts`) e não são colunas de "CompraProduto".

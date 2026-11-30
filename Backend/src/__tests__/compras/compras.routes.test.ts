@@ -31,7 +31,9 @@ describe ( 'Compras routes', () =>
             SELECT "codPais" FROM "Estados" WHERE "codEstado" = ${ cidade.codEstado }
         `;
 
-        // Contas a pagar geradas pelas compras do fornecedor de teste.
+        // NF-e e contas a pagar geradas pelo lançamento das compras do fornecedor de teste.
+        await sql`DELETE FROM "ProdutoNfe"              WHERE "codFornecedor" = ${ compra.codForn }`;
+        await sql`DELETE FROM "NotasFiscaisEletronicas" WHERE "codFornecedor" = ${ compra.codForn }`;
         await sql`
             DELETE FROM "ContasAPagar"
             WHERE "codFornecedor" = ${ compra.codForn }
@@ -74,42 +76,14 @@ describe ( 'Compras routes', () =>
         });
     });
 
-    it ( 'GET /api/compras/:numero/:modelo/:serie retorna o cabeçalho com os itens', async () =>
+    // A compra lançada é consultada pela NF-e (GET /api/notas-fiscais/...): a rota de
+    // consulta da compra pela chave está desativada (comentada em compras.routes.ts).
+    it ( 'GET /api/compras/:numero/:modelo/:serie/:codForn não existe mais (404)', async () =>
     {
         const res = await request ( app ).get ( `${ BASE }/080000001/55/01/${ compra.codForn }` );
 
-        expect ( res.status ).toBe ( 200 );
-        expect ( res.body ).toMatchObject
-        ({
-            numero:            '080000001',
-            fornecedor:        'FORNECEDOR DE TESTE',
-            condicaoPagamento: 'CONDIÇÃO DE TESTE',
-            transportadora:    null,
-            frete:             '5.00',
-            seguro:            '3.00',
-            despesas:          '2.00',
-            dtEmissao:         '2026-09-01',
-            dtChegada:         '2026-09-02',
-            dtEntrada:         '2026-09-02T10:00:00.000Z',
-        });
-        expect ( res.body.itens ).toHaveLength ( 1 );
-        expect ( res.body.itens[ 0 ] ).toMatchObject
-        ({
-            codProduto:        compra.codProduto,
-            produto:           'PRODUTO COMPRA 080000001',
-            quantidade:        2,
-            valorUnitario:     '100.00',
-            valorRateio:       '10.00',
-            custoMedioProduto: '105.000000',
-        });
-    });
-
-    it ( 'GET /api/compras/:numero/:modelo/:serie inexistente retorna 404', async () =>
-    {
-        const res = await request ( app ).get ( `${ BASE }/099999999/99/99/${ compra.codForn }` );
-
         expect ( res.status ).toBe ( 404 );
-        expect ( res.body ).toEqual ( { mensagem: 'Compra não encontrada.' } );
+        expect ( res.body ).not.toHaveProperty ( 'itens' );
     });
 
     it ( 'GET /api/compras/validar com formato inválido retorna 400 com erros por campo', async () =>
@@ -184,6 +158,8 @@ describe ( 'Compras routes', () =>
             frete:        '0.00',
             seguro:       '0.00',
             despesas:     '0.00',
+            // Campos da NF-e gerada com o lançamento
+            fretePorConta: 'Emitente',
             itens:        [ { codProduto: compra.codProduto, quantidade: 3, valorUnitario: '50.00', desconto: '0.00', unidade: 'CX' } ],
             // RN023 — uma parcela que fecha no vlrTotal (3 × 50,00 = 150,00)
             parcelas:
@@ -233,6 +209,7 @@ describe ( 'Compras routes', () =>
         expect ( res.body.erros ).toHaveProperty ( 'codForn' );
         expect ( res.body.erros ).toHaveProperty ( 'itens' );
         expect ( res.body.erros ).toHaveProperty ( 'parcelas' );
+        expect ( res.body.erros ).toHaveProperty ( 'fretePorConta' );
     });
 
     it ( 'POST /api/compras com chegada anterior à emissão retorna 400 (RN004)', async () =>
@@ -366,6 +343,8 @@ describe ( 'Compras routes', () =>
         expect ( criada.body.itens[ 0 ] ).toMatchObject ( { quantidade: 3, valorRateio: '6.00', custoMedioProduto: '52.000000', unidade: 'CX' } );
         expect ( criada.body.parcelas ).toHaveLength ( 1 );
         expect ( criada.body.parcelas[ 0 ] ).toMatchObject ( { numParcela: 1, valor: '156.00' } );
+        // A NF-e nasce com o lançamento.
+        expect ( criada.body.situacaoNotaFiscal ).toBe ( 'Gerada' );
 
         // O cadastro já dá entrada no estoque e no custo médio.
         expect ( await EstoqueDoProduto() ).toEqual ( { estoque: antes.estoque + 3, custoMedioProd: '52.000000' } );
@@ -402,6 +381,7 @@ describe ( 'Compras routes', () =>
         expect ( cancelada.status ).toBe ( 200 );
         expect ( cancelada.body.justificativaCancelamento ).toBe ( 'Mercadoria devolvida ao fornecedor' );
         expect ( cancelada.body.isActive ).toBe ( false );
+        expect ( cancelada.body.situacaoNotaFiscal ).toBe ( 'Cancelada' );
         expect ( await EstoqueDoProduto() ).toEqual ( { estoque: antes.estoque, custoMedioProd: '0.000000' } );
 
         const contaCancelada = await request ( app ).get ( contaId );

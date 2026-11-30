@@ -87,21 +87,23 @@ export class ComprasController
         }
     };
 
-    GetByIdCompraController = async (
-        req:  Request,
-        res:  Response,
-        next: NextFunction
-    ) =>
-    {
-        try
-        {
-            res.status ( 200 ).json ( await this.service.FindCompra ( ExtrairId ( req ) ) );
-        }
-        catch ( err )
-        {
-            next ( err );
-        }
-    };
+    // Consulta da compra pela chave — desativada (rota comentada em `compras.routes.ts`):
+    // a compra lançada é consultada pela NF-e.
+    // GetByIdCompraController = async (
+    //     req:  Request,
+    //     res:  Response,
+    //     next: NextFunction
+    // ) =>
+    // {
+    //     try
+    //     {
+    //         res.status ( 200 ).json ( await this.service.FindCompra ( ExtrairId ( req ) ) );
+    //     }
+    //     catch ( err )
+    //     {
+    //         next ( err );
+    //     }
+    // };
 
     SimularCompraController = async (
         req:  Request,

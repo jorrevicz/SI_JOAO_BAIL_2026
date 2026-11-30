@@ -9,6 +9,7 @@ import { ProdutosRepository } from '../produtos/produtos.repository';
 import { ParcelasRepository } from '../parcelas/parcelas.repository';
 import { FormasPagamentoRepository } from '../formas-pagamento/formasPagamento.repository';
 import { ContasPagamentoService } from '../contas-pagamento/contasPagamento.service';
+import { NotasFiscaisService } from '../notas-fiscais/notasFiscais.service';
 import type Produtos from '../../db/types/public/Produtos';
 import { ComprasRepository } from './compras.repository';
 import type { CompraId, CompraDetalhe, CompraItem } from './compras.repository';
@@ -32,6 +33,7 @@ export class ComprasService
         private readonly parcelasCondicaoRepo: ParcelasRepository          = new ParcelasRepository(),
         private readonly formasPagamentoRepo: FormasPagamentoRepository    = new FormasPagamentoRepository(),
         private readonly contasPagamentoService: ContasPagamentoService    = new ContasPagamentoService(),
+        private readonly notasFiscaisService:    NotasFiscaisService       = new NotasFiscaisService(),
     ) {}
 
     async ListCompras ( limit = 50, afterCursor?: CompraId, filtros: FiltrosListagemCompra = {} )
@@ -45,8 +47,10 @@ export class ComprasService
         ) ) );
     }
 
-    // Cabeçalho + itens numa resposta só: o formulário da compra é aberto em modo de
-    // consulta (RN014) com a tabela de produtos completa.
+    // Cabeçalho + itens + parcelas numa resposta só. A rota de consulta da compra
+    // (`GET /api/compras/:id`) está desativada — a compra lançada é consultada pela NF-e
+    // (`GET /api/notas-fiscais/:id`); este método segue como retorno do lançamento e do
+    // cancelamento.
     async FindCompra ( id: CompraId )
     {
         const compra = await this.repo.FindById ( id );
@@ -168,11 +172,14 @@ export class ComprasService
      * (RNF06) grava cabeçalho, itens e parcelas e dá entrada de cada item no estoque,
      * recalculando o custo médio ponderado do produto (RN018). Rateio, custo unitário dos
      * itens e vlrTotal são sempre calculados aqui, nunca aceitos do cliente. Gera
-     * automaticamente uma Conta a Pagar por parcela da compra (RN004 de Contas a Pagar).
+     * automaticamente uma Conta a Pagar por parcela da compra (RN004 de Contas a Pagar) e a
+     * NF-e de entrada da compra (frete por conta e informações complementares vêm do
+     * formulário; o restante, da própria compra).
      */
     async CreateCompra ( data: CreateCompraInput, codUser: number )
     {
         const id: CompraId = { numero: data.numero, modelo: data.modelo, serie: data.serie, codForn: data.codForn };
+        const { fretePorConta, infoCompl, ...compra } = data;
 
         await ValidarDocumentoFiscalInexistente
         (
@@ -188,7 +195,7 @@ export class ComprasService
 
         await WithTransaction ( async ( transaction ) =>
         {
-            await this.repo.Create ( { ...data }, codUser, transaction );
+            await this.repo.Create ( compra, codUser, transaction );
 
             for ( const item of this.ItensGravacao ( data ) )
             {
@@ -219,16 +226,19 @@ export class ComprasService
             }
 
             await this.contasPagamentoService.CreatePagamentosPorCompra ( id, codUser, transaction );
+
+            await this.notasFiscaisService.GerarNotaDaCompra ( id, { fretePorConta, infoCompl }, codUser, transaction );
         } );
 
         return this.FindCompra ( id );
     }
 
     /**
-     * RN014 — cancela a compra lançada: grava a justificativa, desativa a compra e, na mesma
-     * transação (RNF06), exclui (soft delete) as contas a pagar do mesmo documento e estorna
-     * o estoque e o custo médio de cada item. É o único caminho de exclusão de uma conta a
-     * pagar: a tela de Contas a Pagar não cancela nem exclui contas. A reautenticação (RN003)
+     * RN014 — cancela a compra lançada (soft delete): grava a justificativa, desativa a compra
+     * e, na mesma transação (RNF06), cancela o que depende dela — as contas a pagar do mesmo
+     * documento e a NF-e — e estorna o estoque e o custo médio de cada item. Não cancela se
+     * alguma parcela já foi paga (conta a pagar baixada → 409, a transação reverte). É o único
+     * caminho de cancelamento de uma conta a pagar e da nota fiscal. A reautenticação (RN003)
      * é feita pelo Frontend até o EP-10.
      */
     async CancelarCompra ( id: CompraId, justificativaCancelamento: string, codUser: number )
@@ -245,12 +255,6 @@ export class ComprasService
             throw new AppError ( 'Esta compra já foi cancelada.', 409 );
         }
 
-        // A NF-e é o documento fiscal da compra: enquanto estiver ativa, a compra não cai.
-        if ( compra.situacaoNotaFiscal === 'Gerada' )
-        {
-            throw new AppError ( 'Esta compra possui nota fiscal gerada; cancele a nota fiscal antes de cancelar a compra.', 409 );
-        }
-
         await WithTransaction ( async ( transaction ) =>
         {
             if ( !( await this.repo.Cancelar ( id, justificativaCancelamento, codUser, transaction ) ) )
@@ -258,9 +262,11 @@ export class ComprasService
                 throw new AppError ( 'Esta compra já foi cancelada.', 409 );
             }
 
-            // A compra já está desativada nesta transação: só agora as contas a pagar dela
-            // podem ser excluídas (o service de contas confere `isActive = false`).
+            // A compra já está desativada nesta transação: só agora as contas a pagar e a nota
+            // dela podem ser canceladas (os dois services conferem `isActive = false`). Conta
+            // já baixada (parcela paga) impede o cancelamento.
             await this.contasPagamentoService.CancelarContasDaCompra ( id, justificativaCancelamento, codUser, transaction );
+            await this.notasFiscaisService.CancelarNotaDaCompra ( id, justificativaCancelamento, codUser, transaction );
 
             const itens   = await this.repo.ListItens ( id, transaction );
             const calculo = this.Calcular ( compra, itens );

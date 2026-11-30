@@ -1,10 +1,10 @@
+import type postgres from 'postgres';
 import { AppError } from '../../shared/errors/AppError';
-import { WithTransaction } from '../../shared/transaction/withTransaction';
 import { ComprasRepository } from '../compras/compras.repository';
-import type { CompraId, CompraItem } from '../compras/compras.repository';
+import type { CompraId } from '../compras/compras.repository';
 import { NotasFiscaisRepository } from './notasFiscais.repository';
-import type { NotaFiscalId, FiltrosNotaFiscal, NotaFiscalItem, ItemNotaFiscalGravacao } from './notasFiscais.repository';
-import type { CalcularNotaFiscalInput, GerarNotaFiscalInput, ItemNotaFiscalInput } from './notasFiscais.schema';
+import type { NotaFiscalId, FiltrosNotaFiscal, NotaFiscalItem } from './notasFiscais.repository';
+import type { DadosNotaDaCompra } from './notasFiscais.schema';
 import { CalcularNotaFiscal } from './notasFiscais.calculo';
 
 type DespesasCompra = { frete: string; seguro: string; despesas: string };
@@ -28,9 +28,11 @@ export class NotasFiscaisService
         ) ) );
     }
 
-    // Cabeçalho, itens e totais numa resposta só: base, ICMS e IPI de cada item são
-    // calculados a cada leitura — nenhum deles é coluna do banco. A nota é identificada
-    // pelas chaves da compra de origem (RN003 — a compra com nota só a consulta).
+    /**
+     * Consulta da compra lançada: a compra não tem consulta própria — é consultada pela nota.
+     * Cabeçalho, itens, totais e as parcelas da compra numa resposta só; o valor de cada
+     * item e os totais são calculados a cada leitura (nenhum deles é coluna do banco).
+     */
     async FindNotaFiscal ( id: NotaFiscalId )
     {
         const nota = await this.repo.FindById ( id );
@@ -40,134 +42,118 @@ export class NotasFiscaisService
             throw new AppError ( 'Nota fiscal não encontrada.', 404 );
         }
 
-        const itens = await this.repo.ListItens ( id );
+        const itens    = await this.repo.ListItens ( id );
+        const parcelas = await this.comprasRepo.ListParcelas ( this.CompraIdDe ( id ) );
         const { itens: itensCalculados, ...totais } = this.Calcular ( nota, itens );
 
         return {
             ...nota,
             ...totais,
-            itens: itens.map ( ( item, indice ) => ( { ...item, ...itensCalculados[ indice ] } ) ),
+            itens: itens.map ( ( item, indice ) => ( { ...item, valorProduto: itensCalculados[ indice ].valorProduto } ) ),
+            parcelas,
         };
     }
 
     /**
-     * Prévia dos impostos e totais para o formulário de geração: quantidade, valor e
-     * desconto vêm da compra; a tributação, do que o usuário informou. Nada é gravado.
+     * Gera a NF-e de entrada da compra. Chamado só pelo lançamento da compra
+     * (`ComprasService.CreateCompra`), dentro da mesma transação (RNF06), depois de gravados
+     * os itens: o cabeçalho recebe as datas de emissão e chegada da compra e o frete por conta
+     * e as informações complementares informados no formulário dela; os itens copiam
+     * quantidade, valor unitário e desconto da compra. A nota tem as mesmas chaves da compra
+     * como chave primária — no máximo uma por compra.
      */
-    async CalcularNotaFiscal ( data: CalcularNotaFiscalInput )
+    async GerarNotaDaCompra
+    (
+        compraId: CompraId,
+        dados:    DadosNotaDaCompra,
+        codUser:  number,
+        transaction?: postgres.TransactionSql
+    )
     {
-        const compraId = this.CompraIdDe ( data );
+        const id     = this.NotaIdDaCompra ( compraId );
+        const compra = await this.comprasRepo.FindById ( compraId, transaction );
 
-        const compra      = await this.FindCompraOuFalhar ( compraId );
-        const itensCompra = await this.comprasRepo.ListItens ( compraId );
-        const itens       = this.MesclarItens ( itensCompra, data.itens );
-        const calculo     = this.Calcular ( compra, itens );
-
-        return {
-            ...calculo,
-            itens: calculo.itens.map ( ( item, indice ) =>
-            (
-                { ...item, produto: itens[ indice ].produto, undProduto: itens[ indice ].undProduto }
-            ) ),
-        };
-    }
-
-    /**
-     * Gera a NF-e de entrada da compra numa única transação (RNF06): cabeçalho e itens, que
-     * copiam quantidade, valor unitário e desconto da compra e recebem a tributação informada.
-     * RN002 — só de compra lançada e não cancelada. RN003 — a nota tem as mesmas chaves da
-     * compra como chave primária: no máximo uma por compra, inclusive cancelada (a chave
-     * primária garante também sob concorrência).
-     */
-    async GerarNotaFiscal ( data: GerarNotaFiscalInput, codUser: number )
-    {
-        const id       = this.NotaIdDe ( data );
-        const compraId = this.CompraIdDe ( data );
-
-        const compra = await this.FindCompraOuFalhar ( compraId );
+        if ( !compra )
+        {
+            throw new AppError ( 'Compra não encontrada.', 404 );
+        }
 
         if ( compra.justificativaCancelamento !== null )
         {
             throw new AppError ( 'Não é possível gerar nota fiscal de uma compra cancelada.', 409 );
         }
 
-        const existente = await this.repo.FindById ( id );
-
-        if ( existente )
+        if ( await this.repo.FindById ( id, transaction ) )
         {
-            throw new AppError
-            (
-                existente.isActive
-                    ? 'Esta compra já possui nota fiscal gerada.'
-                    : 'A nota fiscal desta compra foi cancelada; não é possível gerar outra para o mesmo documento.',
-                409
-            );
+            throw new AppError ( 'Esta compra já possui nota fiscal.', 409 );
         }
 
-        const itens = this.MesclarItens ( await this.comprasRepo.ListItens ( compraId ), data.itens );
+        await this.repo.Create
+        (
+            id,
+            {
+                dhEmiNfe:      compra.dtEmissao,
+                dhSaiNfe:      compra.dtChegada,
+                fretePorConta: dados.fretePorConta,
+                infoCompl:     dados.infoCompl ?? null,
+            },
+            codUser,
+            transaction
+        );
 
-        await WithTransaction ( async ( transaction ) =>
+        for ( const item of await this.comprasRepo.ListItens ( compraId, transaction ) )
         {
-            await this.repo.Create
+            await this.repo.CreateItem
             (
                 id,
                 {
-                    chaveAcessoNfe: data.chaveAcessoNfe,
-                    dhEmiNfe:       data.dhEmiNfe,
-                    dhSaiNfe:       data.dhSaiNfe ?? null,
-                    fretePorConta:  data.fretePorConta,
-                    infoCompl:      data.infoCompl ?? null,
+                    codProduto:    item.codProduto,
+                    quantidade:    item.quantidade,
+                    valorUnitario: item.valorUnitario,
+                    desconto:      item.desconto,
                 },
                 codUser,
                 transaction
             );
-
-            // Só o que é coluna de "ProdutoNfe" vai para o banco (nome e unidade são do produto).
-            for ( const item of itens )
-            {
-                await this.repo.CreateItem
-                (
-                    id,
-                    {
-                        codProduto:    item.codProduto,
-                        cfop:          item.cfop,
-                        csosn:         item.csosn,
-                        quantidade:    item.quantidade,
-                        valorUnitario: item.valorUnitario,
-                        desconto:      item.desconto,
-                        aliqIcms:      item.aliqIcms,
-                        aliqIpi:       item.aliqIpi,
-                    },
-                    codUser,
-                    transaction
-                );
-            }
-        } );
-
-        return this.FindNotaFiscal ( id );
+        }
     }
 
-    // A reautenticação (RN003 transversal) é feita pelo Frontend até o EP-10.
-    async CancelarNotaFiscal ( id: NotaFiscalId, justificativaCancelamento: string, codUser: number )
+    /**
+     * Cancelamento (soft delete) da nota da compra. Não há cancelamento avulso da nota: ela
+     * depende da compra e cai junto com ela — este método é chamado só pelo
+     * `ComprasService.CancelarCompra`, dentro da mesma transação (RNF06), e exige que a
+     * compra já esteja desativada (409 se ativa). A nota recebe a justificativa da compra.
+     * Compra sem nota, ou com a nota já cancelada, não tem o que cancelar (devolve null).
+     */
+    async CancelarNotaDaCompra
+    (
+        compraId:                  CompraId,
+        justificativaCancelamento: string,
+        codUser:                   number,
+        transaction?: postgres.TransactionSql
+    )
     {
-        const nota = await this.repo.FindById ( id );
+        const compra = await this.comprasRepo.FindById ( compraId, transaction );
 
-        if ( !nota )
+        if ( !compra )
         {
-            throw new AppError ( 'Nota fiscal não encontrada.', 404 );
+            throw new AppError ( 'Compra não encontrada.', 404 );
         }
 
-        if ( !nota.isActive )
+        if ( compra.isActive )
         {
-            throw new AppError ( 'Esta nota fiscal já foi cancelada.', 409 );
+            throw new AppError ( 'A nota fiscal só pode ser cancelada a partir de uma compra cancelada.', 409 );
         }
 
-        if ( !( await this.repo.Cancelar ( id, justificativaCancelamento, codUser ) ) )
+        const id   = this.NotaIdDaCompra ( compraId );
+        const nota = await this.repo.FindById ( id, transaction );
+
+        if ( !nota || !nota.isActive )
         {
-            throw new AppError ( 'Esta nota fiscal já foi cancelada.', 409 );
+            return null;
         }
 
-        return this.FindNotaFiscal ( id );
+        return this.repo.Cancelar ( id, justificativaCancelamento, codUser, transaction );
     }
 
     private NotaIdDe ( data: NotaFiscalId ): NotaFiscalId
@@ -176,79 +162,20 @@ export class NotasFiscaisService
     }
 
     // No repositório de compras o fornecedor da chave chama-se `codForn`.
+    private NotaIdDaCompra ( compraId: CompraId ): NotaFiscalId
+    {
+        return { numero: compraId.numero, modelo: compraId.modelo, serie: compraId.serie, codFornecedor: compraId.codForn };
+    }
+
     private CompraIdDe ( data: NotaFiscalId ): CompraId
     {
         return { numero: data.numero, modelo: data.modelo, serie: data.serie, codForn: data.codFornecedor };
     }
 
-    private async FindCompraOuFalhar ( id: CompraId )
-    {
-        const compra = await this.comprasRepo.FindById ( id );
-
-        if ( !compra )
-        {
-            throw new AppError ( 'Compra não encontrada.', 404 );
-        }
-
-        return compra;
-    }
-
-    /**
-     * Os itens da nota são exatamente os produtos da compra (diferença de conjuntos nos dois
-     * sentidos): cada produto da compra recebe a tributação informada para ele. Devolve os
-     * itens na ordem da compra.
-     */
-    private MesclarItens
-    (
-        itensCompra: Pick < CompraItem, 'codProduto' | 'produto' | 'undProduto' | 'quantidade' | 'valorUnitario' | 'desconto' >[],
-        tributacao:  ItemNotaFiscalInput[]
-    ): ( ItemNotaFiscalGravacao & Pick < NotaFiscalItem, 'produto' | 'undProduto' > )[]
-    {
-        const produtosDaCompra = new Set < number > ( itensCompra.map ( ( item ) => item.codProduto ) );
-
-        const estranho = tributacao.find ( ( item ) => !produtosDaCompra.has ( item.codProduto ) );
-
-        if ( estranho )
-        {
-            throw new AppError ( `O produto ${ estranho.codProduto } não pertence à compra.`, 400 );
-        }
-
-        const porProduto = new Map ( tributacao.map ( ( item ) => [ item.codProduto, item ] ) );
-
-        const faltando = itensCompra.filter ( ( item ) => !porProduto.has ( item.codProduto ) );
-
-        if ( faltando.length > 0 )
-        {
-            throw new AppError
-            (
-                `Informe a tributação de todos os produtos da compra (falta: ${ faltando.map ( ( item ) => item.produto ).join ( ', ' ) }).`,
-                400
-            );
-        }
-
-        return itensCompra.map ( ( item ) =>
-        {
-            const tributo = porProduto.get ( item.codProduto )!;
-
-            return {
-                codProduto:    item.codProduto,
-                produto:       item.produto,
-                undProduto:    item.undProduto,
-                cfop:          tributo.cfop,
-                csosn:         tributo.csosn,
-                quantidade:    item.quantidade,
-                valorUnitario: item.valorUnitario,
-                desconto:      item.desconto,
-                aliqIcms:      tributo.aliqIcms,
-                aliqIpi:       tributo.aliqIpi,
-            };
-        } );
-    }
-
     private Calcular
     (
         despesas: DespesasCompra,
-        itens:    Pick < NotaFiscalItem, 'codProduto' | 'quantidade' | 'valorUnitario' | 'desconto' | 'aliqIcms' | 'aliqIpi' >[]
+        itens:    Pick < NotaFiscalItem, 'codProduto' | 'quantidade' | 'valorUnitario' | 'desconto' >[]
     )
     {
         return CalcularNotaFiscal
@@ -263,8 +190,6 @@ export class NotasFiscaisService
                     quantidade:    item.quantidade,
                     valorUnitario: item.valorUnitario,
                     desconto:      item.desconto,
-                    aliqIcms:      item.aliqIcms,
-                    aliqIpi:       item.aliqIpi,
                 }
             ) ),
         } );

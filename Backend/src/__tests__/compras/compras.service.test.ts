@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ComprasService } from '../../modules/compras/compras.service';
 import type { CompraId } from '../../modules/compras/compras.repository';
 import type { CreateCompraInput, CabecalhoCompraInput } from '../../modules/compras/compras.schema';
+import { AppError } from '../../shared/errors/AppError';
 
 // A transação é neutralizada: o callback roda direto com um objeto vazio no lugar da
 // TransactionSql, por isso as asserções sobre os repositórios terminam em `, {}`.
@@ -21,6 +22,9 @@ const CABECALHO: CabecalhoCompraInput =
     frete:        '60.00',
     seguro:       '20.00',
     despesas:     '20.00',
+    // Campos da NF-e (não são colunas de "Compras"): a nota nasce com o lançamento.
+    fretePorConta: 'Emitente',
+    infoCompl:     'Entregar no balcão',
     itens:
     [
         { codProduto: 7, quantidade: 5,  valorUnitario: '380.00', desconto: '0.00',   unidade: 'UN' },
@@ -63,6 +67,7 @@ describe ( 'ComprasService', () =>
     let parcelasCondicaoRepo: MockRepo;
     let formasPagamentoRepo:  MockRepo;
     let contasPagamentoService: MockRepo;
+    let notasFiscaisService:    MockRepo;
     let service:           ComprasService;
 
     beforeEach ( () =>
@@ -79,6 +84,7 @@ describe ( 'ComprasService', () =>
         parcelasCondicaoRepo = MakeMock ( [ 'List' ] );
         formasPagamentoRepo  = MakeMock ( [ 'FindById' ] );
         contasPagamentoService = MakeMock ( [ 'CreatePagamentosPorCompra', 'CancelarContasDaCompra' ] );
+        notasFiscaisService    = MakeMock ( [ 'GerarNotaDaCompra', 'CancelarNotaDaCompra' ] );
 
         // Por padrão todas as referências existem; cada teste derruba só a que interessa.
         fornecedoresRepo.FindById.mockResolvedValue    ( { codForn: 3 } );
@@ -99,6 +105,7 @@ describe ( 'ComprasService', () =>
             parcelasCondicaoRepo as never,
             formasPagamentoRepo  as never,
             contasPagamentoService as never,
+            notasFiscaisService    as never,
         );
     });
 
@@ -320,6 +327,9 @@ describe ( 'ComprasService', () =>
                 {}
             );
             expect ( repo.Create.mock.calls[ 0 ][ 0 ] ).not.toHaveProperty ( 'vlrTotal' );
+            // Frete por conta e informações complementares são da nota, não da compra.
+            expect ( repo.Create.mock.calls[ 0 ][ 0 ] ).not.toHaveProperty ( 'fretePorConta' );
+            expect ( repo.Create.mock.calls[ 0 ][ 0 ] ).not.toHaveProperty ( 'infoCompl' );
             expect ( repo.CreateItem ).toHaveBeenCalledTimes ( 2 );
             expect ( repo.CreateItem ).toHaveBeenNthCalledWith
             (
@@ -461,6 +471,24 @@ describe ( 'ComprasService', () =>
             expect ( contasPagamentoService.CreatePagamentosPorCompra ).toHaveBeenCalledWith ( ID_TESTE, 1, {} );
         });
 
+        it ( 'gera a NF-e da compra na mesma transação, com o frete por conta e as informações complementares', async () =>
+        {
+            produtosRepo.FindByIdForUpdate.mockResolvedValue ( { codProd: 7, estoque: 0, custoMedioProd: '0.00', custoProd: '0.00' } );
+
+            await service.CreateCompra ( NOVA_COMPRA, 1 );
+
+            expect ( notasFiscaisService.GerarNotaDaCompra ).toHaveBeenCalledWith
+            (
+                ID_TESTE,
+                { fretePorConta: 'Emitente', infoCompl: 'Entregar no balcão' },
+                1,
+                {}
+            );
+            // A nota copia os itens já gravados da compra.
+            expect ( repo.CreateItem.mock.invocationCallOrder[ 1 ] )
+                .toBeLessThan ( notasFiscaisService.GerarNotaDaCompra.mock.invocationCallOrder[ 0 ] );
+        });
+
         it ( 'lança 409 (e a transação reverte) quando um produto não está mais ativo', async () =>
         {
             produtosRepo.FindByIdForUpdate
@@ -495,6 +523,10 @@ describe ( 'ComprasService', () =>
             expect ( contasPagamentoService.CancelarContasDaCompra ).toHaveBeenCalledWith ( ID_TESTE, 'Nota devolvida', 1, {} );
             expect ( repo.Cancelar.mock.invocationCallOrder[ 0 ] )
                 .toBeLessThan ( contasPagamentoService.CancelarContasDaCompra.mock.invocationCallOrder[ 0 ] );
+            // A NF-e depende da compra: é cancelada junto, também depois da compra.
+            expect ( notasFiscaisService.CancelarNotaDaCompra ).toHaveBeenCalledWith ( ID_TESTE, 'Nota devolvida', 1, {} );
+            expect ( repo.Cancelar.mock.invocationCallOrder[ 0 ] )
+                .toBeLessThan ( notasFiscaisService.CancelarNotaDaCompra.mock.invocationCallOrder[ 0 ] );
             // item sozinho na compra: custo unitário (1.900,00 + rateio 100,00) / 5 = 400,00
             // (30 × 381,624 − 5 × 400,00) / 25 = 377,948800
             expect ( produtosRepo.AtualizarEstoqueCusto ).toHaveBeenCalledWith
@@ -503,25 +535,44 @@ describe ( 'ComprasService', () =>
             );
         });
 
-        it.each
-        ([
-            [ 'já cancelada', COMPRA_CANCELADA, 'Esta compra já foi cancelada.' ],
-            [
-                'com nota fiscal gerada',
-                { ...COMPRA_LANCADA, situacaoNotaFiscal: 'Gerada' },
-                'Esta compra possui nota fiscal gerada; cancele a nota fiscal antes de cancelar a compra.',
-            ],
-        ])
-        ( 'lança 409 quando a compra está %s', async ( _rotulo, compra, mensagem ) =>
+        it ( 'lança 409 quando a compra já está cancelada', async () =>
         {
-            repo.FindById.mockResolvedValue ( compra );
+            repo.FindById.mockResolvedValue ( COMPRA_CANCELADA );
 
             await expect ( service.CancelarCompra ( ID_TESTE, 'motivo', 1 ) ).rejects.toMatchObject
             (
-                { status: 409, message: mensagem }
+                { status: 409, message: 'Esta compra já foi cancelada.' }
             );
             expect ( repo.Cancelar ).not.toHaveBeenCalled();
             expect ( contasPagamentoService.CancelarContasDaCompra ).not.toHaveBeenCalled();
+            expect ( notasFiscaisService.CancelarNotaDaCompra ).not.toHaveBeenCalled();
+        });
+
+        it ( 'não exige cancelar a nota antes: a compra com NF-e gerada é cancelada com ela', async () =>
+        {
+            repo.FindById.mockResolvedValue ( { ...COMPRA_LANCADA, situacaoNotaFiscal: 'Gerada' } );
+            repo.Cancelar.mockResolvedValue ( COMPRA_CANCELADA );
+
+            await service.CancelarCompra ( ID_TESTE, 'motivo', 1 );
+
+            expect ( notasFiscaisService.CancelarNotaDaCompra ).toHaveBeenCalledWith ( ID_TESTE, 'motivo', 1, {} );
+        });
+
+        it ( 'lança 409 (e a transação reverte) quando uma parcela já foi paga, sem cancelar a nota', async () =>
+        {
+            repo.FindById.mockResolvedValue ( COMPRA_LANCADA );
+            repo.Cancelar.mockResolvedValue ( COMPRA_CANCELADA );
+            contasPagamentoService.CancelarContasDaCompra.mockRejectedValue
+            (
+                new AppError ( 'Não é possível cancelar a compra pois existem contas a pagar já baixadas.', 409 )
+            );
+
+            await expect ( service.CancelarCompra ( ID_TESTE, 'motivo', 1 ) ).rejects.toMatchObject
+            (
+                { status: 409, message: 'Não é possível cancelar a compra pois existem contas a pagar já baixadas.' }
+            );
+            expect ( notasFiscaisService.CancelarNotaDaCompra ).not.toHaveBeenCalled();
+            expect ( produtosRepo.AtualizarEstoqueCusto ).not.toHaveBeenCalled();
         });
 
         it ( 'lança 409 quando o estoque atual não comporta o estorno', async () =>

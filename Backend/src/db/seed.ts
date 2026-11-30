@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import sql from '../lib/db';
 import { CalcularCompra, CalcularEntradaEstoque } from '../modules/compras/compras.calculo';
-import { DigitoVerificadorChaveAcesso } from '../modules/notas-fiscais/notasFiscais.schema';
 
 // ============================================================
 // T-021 — Seed geográfico
@@ -902,19 +901,15 @@ async function seedCompras(): Promise < void >
     `;
   }
 
-  // Lote C-5 — NF-e de entrada da compra de exemplo. A chave de acesso traz o CNPJ do
-  // fornecedor, o modelo, a série e o número da compra (DV módulo 11); impostos e totais
-  // são calculados pelo Backend a partir das alíquotas abaixo.
-  const chaveSemDigito = `352609${ '12345678000190' }${ compra.modelo }${ compra.serie.padStart ( 3, '0' ) }${ compra.numero }100000101`;
-
-  // A NF-e tem as mesmas chaves da compra (chave primária composta).
+  // NF-e de entrada da compra de exemplo — no sistema ela nasce com o lançamento da compra:
+  // mesmas chaves (chave primária composta), datas de emissão e chegada da compra e itens
+  // copiados dela; sem chave de acesso nem tributação.
   const notaCriada = await sql`
     INSERT INTO "NotasFiscaisEletronicas"
-      ( "modelo", "numero", "serie", "codFornecedor", "chaveAcessoNfe", "dhEmiNfe", "fretePorConta" )
+      ( "modelo", "numero", "serie", "codFornecedor", "dhEmiNfe", "dhSaiNfe", "fretePorConta" )
     VALUES
       ( ${ compra.modelo }, ${ compra.numero }, ${ compra.serie }, ${ fornecedor.codForn },
-       ${ chaveSemDigito + DigitoVerificadorChaveAcesso ( chaveSemDigito ) },
-       ${ compra.dtEmissao }, 'Emitente' )
+       ${ compra.dtEmissao }, ${ compra.dtChegada }, 'Emitente' )
     ON CONFLICT ( "modelo", "numero", "serie", "codFornecedor" ) DO NOTHING
     RETURNING "numero"
   `;
@@ -925,11 +920,10 @@ async function seedCompras(): Promise < void >
     {
       await sql`
         INSERT INTO "ProdutoNfe"
-          ( "modelo", "numero", "serie", "codFornecedor", "codProduto", "prodCfopNfe", "prodCsosnNfe",
-           "prodQtdNfe", "prodVlrUnNfe", "prodVlrDescNfe", "prodAliqIcmsNfe", "prodAliqIpiNfe" )
+          ( "modelo", "numero", "serie", "codFornecedor", "codProduto", "prodQtdNfe", "prodVlrUnNfe", "prodVlrDescNfe" )
         VALUES
           ( ${ compra.modelo }, ${ compra.numero }, ${ compra.serie }, ${ fornecedor.codForn }, ${ item.codProduto },
-           '2102', '102', ${ item.quantidade }, ${ item.valorUnitario }, ${ item.desconto }, '12.00', '0.00' )
+           ${ item.quantidade }, ${ item.valorUnitario }, ${ item.desconto } )
       `;
     }
   }

@@ -7,6 +7,7 @@ import
     ValidarDatasDocumentoFiscal,
     type DatasDocumentoFiscal,
 } from '../../shared/documento-fiscal/documentoFiscal.schema';
+import { camposNotaDaCompra } from '../notas-fiscais/notasFiscais.schema';
 
 const DECIMAL_2_CASAS = /^[0-9]+\.[0-9]{2}$/;
 
@@ -211,6 +212,9 @@ const camposCompra = {
     parcelas: z
         .array ( parcelaCompraSchema, { message: 'Informe as parcelas da compra.' } )
         .min ( 1, 'A compra deve ter ao menos uma parcela.' ),
+    // Campos da NF-e gerada com o lançamento: informados no formulário da compra, mas
+    // gravados só na nota (não são colunas de "Compras").
+    ...camposNotaDaCompra,
 };
 
 // Prévia dos totais (POST /api/compras/calculo): só o que entra no cálculo — despesas e

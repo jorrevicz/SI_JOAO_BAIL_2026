@@ -17,19 +17,11 @@ export default interface ProdutoNfe {
 
   codFornecedor: FornecedoresCodForn;
 
-  prodCfopNfe: string;
-
-  prodCsosnNfe: string;
-
   prodVlrUnNfe: string;
 
   prodQtdNfe: string;
 
   prodVlrDescNfe: string;
-
-  prodAliqIcmsNfe: string;
-
-  prodAliqIpiNfe: string;
 
   dtCriacao: Date;
 
@@ -50,19 +42,11 @@ export interface ProdutoNfeInitializer {
 
   codFornecedor: FornecedoresCodForn;
 
-  prodCfopNfe: string;
-
-  prodCsosnNfe: string;
-
   prodVlrUnNfe: string;
 
   prodQtdNfe: string;
 
   prodVlrDescNfe: string;
-
-  prodAliqIcmsNfe: string;
-
-  prodAliqIpiNfe: string;
 
   /** Default value: CURRENT_TIMESTAMP */
   dtCriacao?: Date;
@@ -85,19 +69,11 @@ export interface ProdutoNfeMutator {
 
   codFornecedor?: FornecedoresCodForn;
 
-  prodCfopNfe?: string;
-
-  prodCsosnNfe?: string;
-
   prodVlrUnNfe?: string;
 
   prodQtdNfe?: string;
 
   prodVlrDescNfe?: string;
-
-  prodAliqIcmsNfe?: string;
-
-  prodAliqIpiNfe?: string;
 
   dtCriacao?: Date;
 

@@ -27,40 +27,41 @@ export interface NotaFiscalResumo extends NotasFiscaisEletronicas
     despesas:   string;
 }
 
-// Cabeçalho completo: emitente (fornecedor), transporte e datas vêm da compra de origem
-// — a NF-e não duplica esses dados (3FN).
+// Cabeçalho completo: emitente (fornecedor), transporte, condição de pagamento e datas vêm
+// da compra de origem — a NF-e não duplica esses dados (3FN). É também a consulta da compra
+// lançada: a compra não tem consulta própria.
 export interface NotaFiscalDetalhe extends NotaFiscalResumo
 {
-    cpfCnpjForn:     string;
-    inscEstSubTrib:  string;
-    codTransp:       number | null;
-    transportadora:  string | null;
-    dtEmissaoCompra: string;
-    dtChegada:       string;
+    cpfCnpjForn:       string;
+    inscEstSubTrib:    string;
+    codTransp:         number | null;
+    transportadora:    string | null;
+    codCondDePag:      number;
+    condicaoPagamento: string;
+    dtEmissaoCompra:   string;
+    dtChegada:         string;
 }
 
-// Item com nomes de API (as colunas de "ProdutoNfe" levam o prefixo `prod…Nfe`).
+// Item com nomes de API (as colunas de "ProdutoNfe" levam o prefixo `prod…Nfe`): quantidade,
+// valor unitário e desconto copiados do item da compra.
 export interface NotaFiscalItem
 {
     codProduto:    number;
     produto:       string;
     undProduto:    string;
-    cfop:          string;
-    csosn:         string;
     quantidade:    number;
     valorUnitario: string;
     desconto:      string;
-    aliqIcms:      string;
-    aliqIpi:       string;
 }
 
+// As datas da nota são as da compra de origem; frete por conta e informações complementares
+// vêm do formulário da compra.
 export interface CabecalhoNotaFiscalGravacao
 {
-    chaveAcessoNfe: string;
-    dhEmiNfe:       string;
-    dhSaiNfe?:      string | null;
-    fretePorConta:  string;
-    infoCompl?:     string | null;
+    dhEmiNfe:      string;
+    dhSaiNfe:      string | null;
+    fretePorConta: string;
+    infoCompl:     string | null;
 }
 
 export type ItemNotaFiscalGravacao = Omit < NotaFiscalItem, 'produto' | 'undProduto' >;
@@ -131,6 +132,8 @@ export class NotasFiscaisRepository
                    compra."despesas",
                    compra."codTransp",
                    transportadora."transportadora",
+                   compra."codCondDePag",
+                   condicao."descricao" AS "condicaoPagamento",
                    compra."dtEmissao" AS "dtEmissaoCompra",
                    compra."dtChegada"
             FROM   "NotasFiscaisEletronicas" nota
@@ -143,6 +146,8 @@ export class NotasFiscaisRepository
                    AND compra."codForn" = nota."codFornecedor"
             LEFT  JOIN "Transportadoras" transportadora
                     ON transportadora."codTransp" = compra."codTransp"
+            INNER JOIN "CondicaoDePagamento" condicao
+                    ON condicao."codCondDePag" = compra."codCondDePag"
             WHERE  nota."modelo"        = ${ id.modelo }
             AND    nota."numero"        = ${ id.numero }
             AND    nota."serie"         = ${ id.serie }
@@ -164,13 +169,9 @@ export class NotasFiscaisRepository
             SELECT item."codProduto",
                    produto."produto",
                    produto."undProduto",
-                   item."prodCfopNfe"            AS "cfop",
-                   item."prodCsosnNfe"           AS "csosn",
                    item."prodQtdNfe"::float8     AS "quantidade",
                    item."prodVlrUnNfe"           AS "valorUnitario",
-                   item."prodVlrDescNfe"         AS "desconto",
-                   item."prodAliqIcmsNfe"        AS "aliqIcms",
-                   item."prodAliqIpiNfe"         AS "aliqIpi"
+                   item."prodVlrDescNfe"         AS "desconto"
             FROM   "ProdutoNfe" item
             INNER JOIN "Produtos" produto
                     ON produto."codProd" = item."codProduto"
@@ -198,7 +199,6 @@ export class NotasFiscaisRepository
                 "numero",
                 "serie",
                 "codFornecedor",
-                "chaveAcessoNfe",
                 "dhEmiNfe",
                 "dhSaiNfe",
                 "fretePorConta",
@@ -211,11 +211,10 @@ export class NotasFiscaisRepository
                 ${ id.numero },
                 ${ id.serie },
                 ${ id.codFornecedor },
-                ${ nota.chaveAcessoNfe },
                 ${ nota.dhEmiNfe },
-                ${ nota.dhSaiNfe ?? null },
+                ${ nota.dhSaiNfe },
                 ${ nota.fretePorConta },
-                ${ nota.infoCompl ?? null },
+                ${ nota.infoCompl },
                 ${ codUser }
             )
             RETURNING *
@@ -241,13 +240,9 @@ export class NotasFiscaisRepository
                 "serie",
                 "codFornecedor",
                 "codProduto",
-                "prodCfopNfe",
-                "prodCsosnNfe",
                 "prodQtdNfe",
                 "prodVlrUnNfe",
                 "prodVlrDescNfe",
-                "prodAliqIcmsNfe",
-                "prodAliqIpiNfe",
                 "codUser"
             )
             VALUES
@@ -257,13 +252,9 @@ export class NotasFiscaisRepository
                 ${ id.serie },
                 ${ id.codFornecedor },
                 ${ item.codProduto },
-                ${ item.cfop },
-                ${ item.csosn },
                 ${ item.quantidade },
                 ${ item.valorUnitario },
                 ${ item.desconto },
-                ${ item.aliqIcms },
-                ${ item.aliqIpi },
                 ${ codUser }
             )
         `;
@@ -271,7 +262,8 @@ export class NotasFiscaisRepository
 
     // Cancelar desativa a nota (`isActive = false`) com a justificativa; ela continua
     // visível nas consultas e ocupando a chave da compra. Só a nota ativa é cancelável;
-    // caso contrário devolve null.
+    // caso contrário devolve null. Chamado só pelo cancelamento da compra (via
+    // `CancelarNotaDaCompra`), na mesma transação.
     async Cancelar
     (
         id:                        NotaFiscalId,
