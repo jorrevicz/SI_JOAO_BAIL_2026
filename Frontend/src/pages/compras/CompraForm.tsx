@@ -12,6 +12,7 @@ import {
 import { fornecedoresService } from '../../services/fornecedores';
 import { transportadorasService } from '../../services/transportadoras';
 import { condicoesPagamentoService } from '../../services/condicoesPagamento';
+import { FRETE_POR_CONTA } from '../../services/notasFiscais';
 import { CampoConsulta } from '../../components/campoConsulta';
 import { ConfirmarSenhaModal } from '../../components/confirmarSenha';
 import { useCampoConsulta } from '../../hooks/campoConsulta';
@@ -31,8 +32,9 @@ import {
 } from './style';
 
 // novo: o botão "Lançar compra" faz o cadastro já lançado (a compra não tem rascunho nem
-// edição — RN013). consulta: só leitura. cancelar (RN014): o formulário abre em modo de
-// consulta e o botão de lançar dá lugar à confirmação do cancelamento.
+// edição — RN013) e gera a NF-e da compra. consulta/cancelar: sem uso desde que a compra
+// passou a ser consultada e cancelada pela NF-e (`NotaFiscalForm`) — a consulta da compra
+// pela chave foi desativada no Backend; os modos ficam aqui até a mudança se consolidar.
 export type ModoCompra = 'novo' | 'consulta' | 'cancelar';
 
 interface Props {
@@ -112,6 +114,9 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
   const [frete, setFrete] = useState(compra?.frete ?? '');
   const [seguro, setSeguro] = useState(compra?.seguro ?? '');
   const [despesas, setDespesas] = useState(compra?.despesas ?? '');
+  // Campos da NF-e gerada com o lançamento — informados aqui, gravados só na nota.
+  const [fretePorConta, setFretePorConta] = useState('');
+  const [infoCompl, setInfoCompl] = useState('');
   const [itens, setItens] = useState<ItemLocal[]>(
     (compra?.itens ?? []).map((item) => ({
       codProduto: item.codProduto,
@@ -367,7 +372,7 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
       return;
     }
 
-    if (!window.confirm('Lançar a compra? O estoque e o custo médio dos produtos serão atualizados, as contas a pagar serão geradas no financeiro e a compra não poderá mais ser editada.')) {
+    if (!window.confirm('Lançar a compra? O estoque e o custo médio dos produtos serão atualizados, as contas a pagar e a nota fiscal serão geradas e a compra não poderá mais ser editada.')) {
       return;
     }
 
@@ -381,6 +386,8 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
       despesas: paraDecimal(despesas),
       itens: itens.map(paraEntradaItem),
       parcelas: parcelas.map(paraEntradaParcela),
+      fretePorConta,
+      infoCompl: infoCompl.trim() || null,
     };
 
     await comprasService.criar({ ...idCompra, ...dados });
@@ -735,6 +742,20 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
             colunas={[2, 1.5, 6]}
             desabilitado={!produtosLiberados || itens.length === 0}
           />
+
+          {/* NF-e — modalidade do frete, gravada só na nota gerada com o lançamento */}
+          <FormCampo label="Frete por conta" obrigatorio colunas={2.3} htmlFor="fretePorConta" erro={erros.fretePorConta}>
+            <select
+              id="fretePorConta"
+              value={fretePorConta}
+              onChange={(evento) => setFretePorConta(evento.target.value)}
+              disabled={!camposLiberados}
+              required
+            >
+              <option value="">Selecione…</option>
+              {FRETE_POR_CONTA.map((opcao) => <option key={opcao} value={opcao}>{opcao}</option>)}
+            </select>
+          </FormCampo>
         </FormSecao>
 
 
@@ -828,6 +849,24 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
           )
         }
 
+        {/* NF-e — bloco de notas (informações complementares), gravado só na nota */}
+        {
+          modo === 'novo' && (
+            <FormSecao>
+              <FormCampo label="Informações complementares" colunas={12} htmlFor="infoCompl" erro={erros.infoCompl}>
+                <textarea
+                  id="infoCompl"
+                  value={infoCompl}
+                  onChange={(evento) => setInfoCompl(evento.target.value)}
+                  maxLength={2000}
+                  rows={2}
+                  disabled={!camposLiberados}
+                />
+              </FormCampo>
+            </FormSecao>
+          )
+        }
+
         {/* RN014 — justificativa do cancelamento */}
         {
           (modo === 'cancelar' || compra?.justificativaCancelamento) && (
@@ -859,7 +898,7 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
           </Botao>
           {
             modo === 'novo' && (
-              <Botao type="submit" disabled={lancando || !chaveValidada || itens.length === 0 || !parcelasFecham}>
+              <Botao type="submit" disabled={lancando || !chaveValidada || itens.length === 0 || !parcelasFecham || fretePorConta === ''}>
                 {lancando ? 'Lançando…' : 'Lançar compra'}
               </Botao>
             )

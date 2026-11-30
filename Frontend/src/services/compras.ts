@@ -86,17 +86,20 @@ export interface ParcelaCompraInput
 }
 
 // Dados da compra além da chave natural (CompraId); o fornecedor faz parte da chave.
+// `fretePorConta` e `infoCompl` são da NF-e gerada com o lançamento (não da compra).
 export interface CabecalhoCompraInput
 {
-  codTransp:    number | null;
-  codCondDePag: number;
-  dtEmissao:    string;
-  dtChegada:    string;
-  frete:        string;
-  seguro:       string;
-  despesas:     string;
-  itens:        ItemCompraInput[];
-  parcelas:     ParcelaCompraInput[];
+  codTransp:     number | null;
+  codCondDePag:  number;
+  dtEmissao:     string;
+  dtChegada:     string;
+  frete:         string;
+  seguro:        string;
+  despesas:      string;
+  itens:         ItemCompraInput[];
+  parcelas:      ParcelaCompraInput[];
+  fretePorConta: string;
+  infoCompl:     string | null;
 }
 
 export type CreateCompraInput = CompraId & CabecalhoCompraInput;
@@ -156,11 +159,13 @@ export const comprasService = {
     .get < Compra[] > ( '/api/compras', { params: { limit: 100, ...params } } )
     .then ( ( resposta ) => resposta.data ),
 
-  obter: (
-    id: CompraId
-  ) => api
-    .get < CompraDetalhe > ( caminho ( id ) )
-    .then ( ( resposta ) => resposta.data ),
+  // Consulta da compra pela chave — desativada no Backend: a compra lançada é consultada
+  // pela NF-e (`notasFiscaisService.obter`).
+  // obter: (
+  //   id: CompraId
+  // ) => api
+  //   .get < CompraDetalhe > ( caminho ( id ) )
+  //   .then ( ( resposta ) => resposta.data ),
 
   validarChave: (
     chave: CompraId

@@ -1,8 +1,7 @@
 import api from './api';
+import type { ParcelaCompra } from './compras';
 
-// Opções do leiaute da NF-e (iguais às aceitas pelo Backend).
-export const CSOSN_VALIDOS = [ '101', '102', '103', '201', '202', '203', '300', '400', '500', '900' ] as const;
-
+// Opções do leiaute da NF-e (iguais às aceitas pelo Backend), informadas no formulário da compra.
 export const FRETE_POR_CONTA = [
   'Emitente',
   'Destinatário',
@@ -21,11 +20,11 @@ export interface NotaFiscalId
   codFornecedor: number;
 }
 
-// Linha da listagem (GET /api/notas-fiscais). O total é calculado pelo Backend.
+// Linha da listagem (GET /api/notas-fiscais). A nota nasce com o lançamento da compra e
+// suas datas são as de emissão e chegada dela. O total é calculado pelo Backend.
 export interface NotaFiscal extends NotaFiscalId
 {
   fornecedor:                string;
-  chaveAcessoNfe:            string;
   dhEmiNfe:                  string;
   dhSaiNfe:                  string | null;
   fretePorConta:             string;
@@ -41,69 +40,40 @@ export interface NotaFiscal extends NotaFiscalId
   isActive:                  boolean;
 }
 
-// Tributação informada por item; quantidade, valor e desconto vêm da compra.
-export interface TributacaoItemInput
+// Item da nota: quantidade, valor e desconto copiados da compra; sem tributação.
+export interface ItemNotaFiscal
 {
-  codProduto: number;
-  cfop:       string;
-  csosn:      string;
-  aliqIcms:   string;
-  aliqIpi:    string;
-}
-
-export interface ItemNotaFiscalCalculado extends TributacaoItemInput
-{
+  codProduto:    number;
   produto:       string;
   undProduto:    string;
   quantidade:    number;
   valorUnitario: string;
   desconto:      string;
   valorProduto:  string;
-  baseIcms:      string;
-  valorIcms:     string;
-  valorIpi:      string;
 }
 
-export interface TotaisNotaFiscal
+// Detalhe (GET /api/notas-fiscais/:numero/:modelo/:serie/:codFornecedor) — é também a
+// consulta da compra lançada: emitente, transporte, condição e parcelas vêm da compra.
+export interface NotaFiscalDetalhe extends NotaFiscal
 {
-  totalProdutos:  string;
-  totalDescontos: string;
-  totalBaseIcms:  string;
-  totalIcms:      string;
-  totalIpi:       string;
-  vlrTotalNota:   string;
-}
-
-// Prévia calculada pelo Backend (POST /api/notas-fiscais/calculo) — o Frontend não faz conta.
-export interface CalculoNotaFiscal extends TotaisNotaFiscal
-{
-  itens: ItemNotaFiscalCalculado[];
-}
-
-// Detalhe (GET /api/notas-fiscais/:numero/:modelo/:serie/:codFornecedor): emitente e transporte vêm da compra de origem.
-export interface NotaFiscalDetalhe extends NotaFiscal, TotaisNotaFiscal
-{
-  cpfCnpjForn:     string;
-  inscEstSubTrib:  string;
-  codTransp:       number | null;
-  transportadora:  string | null;
-  dtEmissaoCompra: string;
-  dtChegada:       string;
-  itens:           ItemNotaFiscalCalculado[];
-}
-
-export interface GerarNotaFiscalInput extends NotaFiscalId
-{
-  chaveAcessoNfe: string;
-  dhEmiNfe:       string;
-  dhSaiNfe:       string | null;
-  fretePorConta:  string;
-  infoCompl:      string | null;
-  itens:          TributacaoItemInput[];
+  cpfCnpjForn:       string;
+  inscEstSubTrib:    string;
+  codTransp:         number | null;
+  transportadora:    string | null;
+  codCondDePag:      number;
+  condicaoPagamento: string;
+  dtEmissaoCompra:   string;
+  dtChegada:         string;
+  totalProdutos:     string;
+  totalDescontos:    string;
+  itens:             ItemNotaFiscal[];
+  parcelas:          ParcelaCompra[];
 }
 
 const caminho = ( id: NotaFiscalId ) => `/api/notas-fiscais/${ id.numero }/${ id.modelo }/${ id.serie }/${ id.codFornecedor }`;
 
+// Só consultas: a nota é gerada com o lançamento da compra e cancelada junto com ela
+// (`comprasService.criar` / `comprasService.cancelar`).
 export const notasFiscaisService = {
   listar: (
     params?: { codFornecedor?: number; limit?: number }
@@ -115,24 +85,5 @@ export const notasFiscaisService = {
     id: NotaFiscalId
   ) => api
     .get < NotaFiscalDetalhe > ( caminho ( id ) )
-    .then ( ( resposta ) => resposta.data ),
-
-  calcular: (
-    dados: NotaFiscalId & { itens: TributacaoItemInput[] }
-  ) => api
-    .post < CalculoNotaFiscal > ( '/api/notas-fiscais/calculo', dados )
-    .then ( ( resposta ) => resposta.data ),
-
-  gerar: (
-    dados: GerarNotaFiscalInput
-  ) => api
-    .post < NotaFiscalDetalhe > ( '/api/notas-fiscais', dados )
-    .then ( ( resposta ) => resposta.data ),
-
-  cancelar: (
-    id:    NotaFiscalId,
-    dados: { justificativaCancelamento: string }
-  ) => api
-    .patch < NotaFiscalDetalhe > ( `${ caminho ( id ) }/cancelar`, dados )
     .then ( ( resposta ) => resposta.data ),
 };

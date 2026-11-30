@@ -13,14 +13,12 @@ import { formatarData, formatarDataHora } from '../../utils/formatters';
 import {
   comprasService,
   type Compra,
-  type CompraDetalhe,
-  type CompraId,
 } from '../../services/compras';
 import {
   Toolbar, GrupoBotoes, Botao, InputBusca, InfoBlock,
   TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
 } from './style';
-import CompraForm, { type ModoCompra } from './CompraForm';
+import CompraForm from './CompraForm';
 import { notasFiscaisService } from '../../services/notasFiscais';
 import NotaFiscalForm, { type ModoNotaFiscal } from '../notasFiscais/NotaFiscalForm';
 import type { NotaFiscalDetalhe } from '../../services/notasFiscais';
@@ -28,30 +26,22 @@ import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper<Compra>();
 
-const chaveDe = (compra: CompraId): CompraId =>
-  ({ numero: compra.numero, modelo: compra.modelo, serie: compra.serie, codForn: compra.codForn });
-
 // RN013 — toda compra nasce lançada; cancelada é derivada da justificativa.
 function DescricaoSituacao(compra: Compra) {
   return compra.justificativaCancelamento ? 'Cancelada' : 'Lançada';
 }
 
-interface FormularioAberto {
-  modo: ModoCompra;
-  compra: CompraDetalhe | null;
-}
-
-// Gerar: a compra de origem; consultar: a nota ativa da compra (RN003).
+// A compra lançada é consultada (e cancelada) pela NF-e gerada com ela — a compra não tem
+// consulta própria. O formulário da compra só existe para o lançamento (nova compra).
 interface FormularioNotaAberto {
   modo: ModoNotaFiscal;
-  compra?: CompraDetalhe;
-  nota?: NotaFiscalDetalhe;
+  nota: NotaFiscalDetalhe;
 }
 
 export default function ComprasPage() {
   'use no memo';
   const [dados, setDados] = useState<Compra[]>([]);
-  const [formulario, setFormulario] = useState<FormularioAberto | null>(null);
+  const [novaCompra, setNovaCompra] = useState(false);
   const [formularioNota, setFormularioNota] = useState<FormularioNotaAberto | null>(null);
   const [erro, setErro] = useState('');
   const { sorting, setSorting } = useTabelaOrdenada(['fornecedor', 'numero']);
@@ -67,35 +57,18 @@ export default function ComprasPage() {
     carregar();
   }, []);
 
-  // Consultar/cancelar abrem o formulário com o detalhe completo (itens).
-  const abrir = async (compra: Compra, modo: ModoCompra) => {
+  // Consultar e cancelar abrem a NF-e da compra (mesmas chaves): ela traz itens, totais e
+  // parcelas. Cancelar é da compra — a nota e as contas a pagar caem junto.
+  const abrirNota = async (compra: Compra, modo: ModoNotaFiscal) => {
     setErro('');
 
     try {
-      setFormulario({ modo, compra: await comprasService.obter(chaveDe(compra)) });
-    }
-    catch (err) {
-      setErro((err as Error).message);
-    }
-  };
-
-  // RN002/RN003 — compra sem nota abre a geração; com nota (gerada ou cancelada), só a
-  // consulta dela. A nota tem as mesmas chaves da compra.
-  const abrirNota = async (compra: Compra) => {
-    setErro('');
-
-    try {
-      if (compra.situacaoNotaFiscal) {
-        setFormularioNota({
-          modo: 'consulta',
-          nota: await notasFiscaisService.obter(
-            { numero: compra.numero, modelo: compra.modelo, serie: compra.serie, codFornecedor: compra.codForn }
-          ),
-        });
-      }
-      else {
-        setFormularioNota({ modo: 'gerar', compra: await comprasService.obter(chaveDe(compra)) });
-      }
+      setFormularioNota({
+        modo,
+        nota: await notasFiscaisService.obter(
+          { numero: compra.numero, modelo: compra.modelo, serie: compra.serie, codFornecedor: compra.codForn }
+        ),
+      });
     }
     catch (err) {
       setErro((err as Error).message);
@@ -152,26 +125,14 @@ export default function ComprasPage() {
         const cancelada = !!compra.justificativaCancelamento;
         return (
           <GrupoBotoes>
-            {/* RN003 — com nota (gerada ou cancelada) só a consulta; sem nota, gerar (RN002). */}
-            {
-              (compra.situacaoNotaFiscal || !cancelada) && (
-                <div>
-                  {compra.situacaoNotaFiscal ?
-                    <Botao $variante="secundario" onClick={() => { void abrirNota(compra); }}>
-                      <InfoBlock>Cons. NF-e</InfoBlock>
-                    </Botao>
-                    :
-                    <Botao type="submit" onClick={() => { void abrirNota(compra); }}>
-                      <InfoBlock>Gerar NF-e</InfoBlock>
-                    </Botao>
-                  }
-                </div>
-              )
-            }
-            {/* A compra com NF-e gerada só é cancelada depois de cancelar a nota (o Backend responde 409). */}
+            {/* A NF-e nasce com o lançamento: consultar a compra é consultar a nota. */}
+            <Botao $variante="secundario" onClick={() => { void abrirNota(compra, 'consulta'); }}>
+              Consultar
+            </Botao>
+            {/* Soft delete da compra; nota e contas a pagar caem junto (409 se houver parcela paga). */}
             {
               !cancelada && (
-                <Botao $variante="perigo" onClick={() => { void abrir(compra, 'cancelar'); }}>
+                <Botao $variante="perigo" onClick={() => { void abrirNota(compra, 'cancelar'); }}>
                   Cancelar
                 </Botao>
               )
@@ -203,7 +164,7 @@ export default function ComprasPage() {
       <Toolbar>
         <h2>Compras</h2>
         <GrupoBotoes>
-          <Botao onClick={() => setFormulario({ modo: 'novo', compra: null })}>Nova Compra</Botao>
+          <Botao onClick={() => setNovaCompra(true)}>Nova Compra</Botao>
         </GrupoBotoes>
       </Toolbar>
 
@@ -266,15 +227,15 @@ export default function ComprasPage() {
       </RodapeTabela>
 
       {
-        formulario !== null && (
+        novaCompra && (
           <CompraForm
-            compra={formulario.compra}
-            modo={formulario.modo}
+            compra={null}
+            modo="novo"
             onConcluido={() => {
-              setFormulario(null);
+              setNovaCompra(false);
               carregar();
             }}
-            onFechar={() => setFormulario(null)}
+            onFechar={() => setNovaCompra(false)}
           />
         )
       }
@@ -283,7 +244,6 @@ export default function ComprasPage() {
         formularioNota !== null && (
           <NotaFiscalForm
             modo={formularioNota.modo}
-            compra={formularioNota.compra}
             nota={formularioNota.nota}
             onConcluido={() => {
               setFormularioNota(null);

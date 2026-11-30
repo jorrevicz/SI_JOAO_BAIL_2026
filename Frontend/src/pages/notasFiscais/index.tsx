@@ -31,8 +31,8 @@ interface FormularioAberto
   nota: NotaFiscalDetalhe;
 }
 
-// Notas fiscais de entrada geradas a partir das compras. A geração fica na listagem de
-// Compras (RN002); aqui só se consulta e cancela.
+// Notas fiscais de entrada, geradas automaticamente com o lançamento da compra e canceladas
+// junto com ela (listagem de Compras). Aqui só se consulta.
 export default function NotasFiscaisPage ()
 {
   'use no memo';
@@ -78,10 +78,21 @@ export default function NotasFiscaisPage ()
     columnHelper.accessor ( 'numero', { meta: { numerico: true }, header: 'Número' } ), 
     columnHelper.accessor ( 'codFornecedor', { meta: { numerico: true }, header: 'Cód. Fornecedor' } ),
     columnHelper.accessor ( 'fornecedor', { header: 'Fornecedor', cell: ( info ) => <InfoBlock title={ info.getValue() }>{ info.getValue() }</InfoBlock> } ),
-    columnHelper.accessor ( 'chaveAcessoNfe', { meta: { numerico: true }, header: 'Chave de acesso', cell: ( info ) => <InfoBlock title={ info.getValue() }>{ info.getValue() }</InfoBlock> } ),
     columnHelper.accessor (
       'dhEmiNfe',
       { header: 'Emissão', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
+    ),
+    columnHelper.accessor (
+      'dhSaiNfe',
+      {
+        header: 'Chegada',
+        cell:   ( info ) =>
+        {
+          const chegada = info.getValue();
+
+          return <InfoBlock>{ chegada ? formatarData ( chegada ) : '—' }</InfoBlock>;
+        },
+      }
     ),
     columnHelper.accessor ( 'fretePorConta', { header: 'Frete por conta' } ),
     columnHelper.accessor ( 'vlrTotalNota', { meta: { numerico: true }, header: 'Total (R$)' } ),
@@ -111,13 +122,6 @@ export default function NotasFiscaisPage ()
             <Botao $variante="secundario" onClick={ () => { void abrir ( nota, 'consulta' ); } }>
               Consultar
             </Botao>
-            {
-              nota.isActive && (
-                <Botao $variante="perigo" onClick={ () => { void abrir ( nota, 'cancelar' ); } }>
-                  Cancelar
-                </Botao>
-              )
-            }
           </GrupoBotoes>
         );
       },
