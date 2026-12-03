@@ -26,7 +26,7 @@ describe ( 'TransportadorasRepository (rollback)', () =>
                     transportadora: 'Expressa Logística Ltda',
                     tipoPessoa:     'JURIDICA',
                     cpfCnpjTransp:  '11111111000101',
-                    inscEstTransp:  '111111111111', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
+                    inscEstTranspSubTrib:  '111111111111', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
                 },
                 1,
                 transaction
@@ -59,7 +59,7 @@ describe ( 'TransportadorasRepository (rollback)', () =>
                 transaction
             );
 
-            expect ( nova.inscEstTransp ).toBeNull();
+            expect ( nova.inscEstTranspSubTrib ).toBeNull();
         });
     });
 
@@ -76,7 +76,7 @@ describe ( 'TransportadorasRepository (rollback)', () =>
                 enderecoTransp: 'RUA DO PORTO',
                 numeroTransp:   88,
                 cpfCnpjTransp:  '11111111000101',
-                inscEstTransp:  '111111111111', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
+                inscEstTranspSubTrib:  '111111111111', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
             };
 
             const nova = await repo.Create ( dados as never, 1, transaction );
@@ -100,7 +100,7 @@ describe ( 'TransportadorasRepository (rollback)', () =>
                     transportadora: 'Transportadora Original',
                     tipoPessoa:     'JURIDICA',
                     cpfCnpjTransp:  '22222222000102',
-                    inscEstTransp:  '222222222222', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
+                    inscEstTranspSubTrib:  '222222222222', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
                 },
                 1,
                 transaction
@@ -114,7 +114,7 @@ describe ( 'TransportadorasRepository (rollback)', () =>
                     transportadora: 'Transportadora Atualizada',
                     tipoPessoa:     'JURIDICA',
                     cpfCnpjTransp:  '22222222000102',
-                    inscEstTransp:  '222222222222', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
+                    inscEstTranspSubTrib:  '222222222222', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
                     isActive:       true,
                 },
                 1,
@@ -139,7 +139,7 @@ describe ( 'TransportadorasRepository (rollback)', () =>
                     transportadora: 'Para Excluir',
                     tipoPessoa:     'JURIDICA',
                     cpfCnpjTransp:  '33333333000103',
-                    inscEstTransp:  '333333333333', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
+                    inscEstTranspSubTrib:  '333333333333', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
                 },
                 1,
                 transaction
@@ -172,7 +172,7 @@ describe ( 'TransportadorasRepository (rollback)', () =>
                     transportadora: 'Sem Dependentes',
                     tipoPessoa:     'JURIDICA',
                     cpfCnpjTransp:  '44444444000104',
-                    inscEstTransp:  '444444444444', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
+                    inscEstTranspSubTrib:  '444444444444', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
                 },
                 1,
                 transaction
@@ -193,7 +193,7 @@ describe ( 'TransportadorasRepository (rollback)', () =>
             (
                 {
                     codCidade, transportadora: 'Carlos Frete', tipoPessoa: 'FISICA',
-                    cpfCnpjTransp: '12345678901', inscEstTransp: '111111',
+                    cpfCnpjTransp: '12345678901', inscEstTranspSubTrib: '111111',
                     cepTransp: '01310100', foneTransp: '5511988887777', foneFixo: '551133334444',
                     email: 'carlos@kaneko.com.br', apelido: 'CARLINHOS', rg: '123456789',
                     dtNascimento: '1980-03-20', genero: 'MASCULINO',
@@ -229,7 +229,7 @@ describe ( 'TransportadorasRepository (rollback)', () =>
                     transportadora: 'Transportadora Enriquecida',
                     tipoPessoa:     'JURIDICA',
                     cpfCnpjTransp:  '11111111000101',
-                    inscEstTransp:  '111111111111', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
+                    inscEstTranspSubTrib:  '111111111111', cepTransp: '01310100', foneTransp: '5511988887777', email: 'teste@kaneko.com.br', dtFundacao: '2000-01-01',
                 },
                 1,
                 transaction

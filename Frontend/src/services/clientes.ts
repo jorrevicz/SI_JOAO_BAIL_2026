@@ -15,7 +15,7 @@ export interface Cliente
   cepCl:        string | null;
   foneCl:       string | null;
   cpfCnpjCl:    string | null;
-  inscEstCl:    string | null;
+  inscEstClSubTrib:    string | null;
   foneFixo:     string | null;
   email:        string | null;
   apelido:      string | null;
@@ -50,7 +50,7 @@ export interface CreateClienteInput
   cepCl:         string;
   foneCl:        string;
   cpfCnpjCl:     string;
-  inscEstCl:     string;
+  inscEstClSubTrib?:    string;
   foneFixo?:     string;
   email:         string;
   apelido?:      string;

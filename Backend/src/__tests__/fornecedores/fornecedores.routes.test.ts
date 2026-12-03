@@ -2,6 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import request from 'supertest';
 import app from '../../app';
 import sql from '../../lib/db';
+import { createFornecedorSchema } from '../../modules/fornecedores/fornecedores.schema';
 
 describe ( 'Fornecedores routes', () =>
 {
@@ -89,6 +90,38 @@ describe ( 'Fornecedores routes', () =>
             });
         expect ( res.status ).toBe ( 400 );
         expect ( res.body.erros ).toHaveProperty ( 'cpfCnpjForn' );
+    });
+
+    describe ( 'inscrição estadual de substituição tributária', () =>
+    {
+        // O CEP zerado força um 400 para o teste não gravar nada.
+        const base =
+        {
+            codCidade: 1, codCondDePag: 1, fornecedor: 'Fornecedor Teste', cepForn: '00000000',
+            foneForn: '551133331111', email: 'teste@kaneko.com.br', cpfCnpjForn: '12345678000190',
+        };
+
+        it.each ( [ 'FISICA', 'JURIDICA' ] )
+        ( 'é opcional para pessoa %s', async ( tipoPessoa ) =>
+        {
+            const res = await request ( app ).post ( '/api/fornecedores' ).send ( { ...base, tipoPessoa } );
+            expect ( res.status ).toBe ( 400 );
+            expect ( res.body.erros ).not.toHaveProperty ( 'inscEstSubTrib' );
+        });
+
+        it ( 'com mais de 15 caracteres é recusada', async () =>
+        {
+            const res = await request ( app )
+                .post ( '/api/fornecedores' )
+                .send ( { ...base, tipoPessoa: 'JURIDICA', inscEstSubTrib: '1'.repeat ( 16 ) } );
+            expect ( res.body.erros ).toHaveProperty ( 'inscEstSubTrib' );
+        });
+
+        it ( 'é descartada para pessoa física', () =>
+        {
+            const dados = createFornecedorSchema.parse ( { ...base, cepForn: '01310100', tipoPessoa: 'FISICA', inscEstSubTrib: '123' } );
+            expect ( dados.inscEstSubTrib ).toBeNull();
+        });
     });
 
     describe ( 'dados pessoais por tipo de pessoa', () =>

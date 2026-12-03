@@ -60,21 +60,30 @@ const camposFornecedor =
         .trim()
         .regex ( /^([0-9]{11}|[0-9]{14})$/, 'O CPF/CNPJ deve conter 11 dígitos (CPF) ou 14 dígitos (CNPJ).')
         .refine ( ( valor ) => ! ( valor.length === 11 || valor.length === 14 ) || !/^0+$/.test ( valor ), 'O CPF/CNPJ não pode ser preenchido apenas com zeros.' ),
+    // Só vale para pessoa jurídica e é opcional.
     inscEstSubTrib: z
-        .string ( { message: 'A inscrição estadual é obrigatória.' } )
+        .string()
         .trim()
-        .min ( 1, 'A inscrição estadual é obrigatória.' )
-        .max ( 15,  'A inscrição estadual deve ter no máximo 15 caracteres.' ),
+        .max ( 15,  'A inscrição estadual deve ter no máximo 15 caracteres.' )
+        .nullish(),
     ...camposDadosPessoais,
 };
 
+// Além dos dados pessoais, a inscrição de substituição tributária é descartada na pessoa física.
+function limparCamposDoFornecedor < T extends Parameters < typeof limparCamposDoOutroTipo >[ 0 ] & { inscEstSubTrib?: string | null | undefined } > ( dados: T ): T
+{
+    const limpos = limparCamposDoOutroTipo ( dados );
+
+    return limpos.tipoPessoa === 'FISICA' ? { ...limpos, inscEstSubTrib: null } : limpos;
+}
+
 export const createFornecedorSchema = z
     .object ( camposFornecedor )
-    .transform ( limparCamposDoOutroTipo );
+    .transform ( limparCamposDoFornecedor );
 
 export const updateFornecedorSchema = z
     .object ( { ...camposFornecedor, isActive: z.boolean() } )
-    .transform ( limparCamposDoOutroTipo );
+    .transform ( limparCamposDoFornecedor );
 
 export type CreateFornecedorInput = z.infer < typeof createFornecedorSchema >;
 export type UpdateFornecedorInput = z.infer < typeof updateFornecedorSchema >;

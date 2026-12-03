@@ -50,7 +50,7 @@ export interface CreateFornecedorInput
   cepForn:         string;
   foneForn:        string;
   cpfCnpjForn:     string;
-  inscEstSubTrib:  string;
+  inscEstSubTrib?: string;
   foneFixo?:       string;
   email:           string;
   apelido?:        string;

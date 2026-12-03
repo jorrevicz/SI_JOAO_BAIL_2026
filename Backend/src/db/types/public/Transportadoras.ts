@@ -26,7 +26,7 @@ export default interface Transportadoras {
 
   cpfCnpjTransp: string;
 
-  inscEstTransp: string | null;
+  inscEstTranspSubTrib: string | null;
 
   dtCriacao: Date;
 
@@ -77,7 +77,7 @@ export interface TransportadorasInitializer {
 
   cpfCnpjTransp: string;
 
-  inscEstTransp?: string | null;
+  inscEstTranspSubTrib?: string | null;
 
   /** Default value: CURRENT_TIMESTAMP */
   dtCriacao?: Date;
@@ -131,7 +131,7 @@ export interface TransportadorasMutator {
 
   cpfCnpjTransp?: string;
 
-  inscEstTransp?: string | null;
+  inscEstTranspSubTrib?: string | null;
 
   dtCriacao?: Date;
 

@@ -54,7 +54,7 @@ export default interface Clientes {
 
   cpfCnpjCl: string | null;
 
-  inscEstCl: string | null;
+  inscEstClSubTrib: string | null;
 
   numeroCl: number | null;
 }
@@ -108,7 +108,7 @@ export interface ClientesInitializer {
 
   cpfCnpjCl?: string | null;
 
-  inscEstCl?: string | null;
+  inscEstClSubTrib?: string | null;
 
   numeroCl?: number | null;
 }
@@ -159,7 +159,7 @@ export interface ClientesMutator {
 
   cpfCnpjCl?: string | null;
 
-  inscEstCl?: string | null;
+  inscEstClSubTrib?: string | null;
 
   numeroCl?: number | null;
 }

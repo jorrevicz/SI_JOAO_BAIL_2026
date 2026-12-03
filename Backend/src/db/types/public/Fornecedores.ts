@@ -30,7 +30,7 @@ export default interface Fornecedores {
 
   cpfCnpjForn: string;
 
-  inscEstSubTrib: string;
+  inscEstSubTrib: string | null;
 
   dtCriacao: Date;
 
@@ -81,7 +81,7 @@ export interface FornecedoresInitializer {
 
   cpfCnpjForn: string;
 
-  inscEstSubTrib: string;
+  inscEstSubTrib?: string | null;
 
   /** Default value: CURRENT_TIMESTAMP */
   dtCriacao?: Date;
@@ -135,7 +135,7 @@ export interface FornecedoresMutator {
 
   cpfCnpjForn?: string;
 
-  inscEstSubTrib?: string;
+  inscEstSubTrib?: string | null;
 
   dtCriacao?: Date;
 

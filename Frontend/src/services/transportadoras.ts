@@ -12,7 +12,7 @@ export interface Transportadora
   enderecoTransp: string | null;
   numeroTransp:   number | null;
   cpfCnpjTransp:  string | null;
-  inscEstTransp:  string | null;
+  inscEstTranspSubTrib:  string | null;
   bairroTransp:   string | null;
   cepTransp:      string | null;
   foneTransp:     string | null;
@@ -47,7 +47,7 @@ export interface CreateTransportadoraInput
   enderecoTransp?: string;
   numeroTransp?:   number;
   cpfCnpjTransp:   string;
-  inscEstTransp?:  string;
+  inscEstTranspSubTrib?:  string;
   bairroTransp?:   string;
   cepTransp:       string;
   foneTransp:      string;

@@ -526,7 +526,7 @@ async function seedParceiros( estadoMap: Record < string, number > ): Promise < 
         "codCidade"       = ${ cidadeSP.codCidade },
         "codVeiculo"      = ${ codVeiculo },
         "enderecoTransp"  = 'RUA DOS CAMINHÕES, 300',
-        "inscEstTransp"   = '333333333333'
+        "inscEstTranspSubTrib"   = '333333333333'
       WHERE "codTransp" = ${ existTransp[ 0 ].codTransp }
     `;
   }
@@ -535,7 +535,7 @@ async function seedParceiros( estadoMap: Record < string, number > ): Promise < 
     await sql`
       INSERT INTO "Transportadoras"
         ( "transportadora", "nomeFantasia", "tipoPessoa", "codCidade", "codVeiculo",
-         "enderecoTransp", "cpfCnpjTransp", "inscEstTransp" )
+         "enderecoTransp", "cpfCnpjTransp", "inscEstTranspSubTrib" )
       VALUES
         ( 'EXPRESSO RÁPIDO CARGAS LTDA', 'EXPRESSO RÁPIDO', 'JURIDICA', ${ cidadeSP.codCidade },
          ${ codVeiculo }, 'RUA DOS CAMINHÕES, 300', '55555555000155', '333333333333' )

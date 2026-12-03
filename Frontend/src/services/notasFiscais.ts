@@ -57,7 +57,7 @@ export interface ItemNotaFiscal
 export interface NotaFiscalDetalhe extends NotaFiscal
 {
   cpfCnpjForn:       string;
-  inscEstSubTrib:    string;
+  inscEstSubTrib:    string | null;
   codTransp:         number | null;
   transportadora:    string | null;
   codCondDePag:      number;

@@ -2,6 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import request from 'supertest';
 import app from '../../app';
 import sql from '../../lib/db';
+import { createClienteSchema } from '../../modules/clientes/clientes.schema';
 
 describe ( 'Clientes routes', () =>
 {
@@ -44,7 +45,7 @@ describe ( 'Clientes routes', () =>
             .post ( '/api/clientes' )
             .send ({
                 codCidade: 1, cliente: 'Cliente Teste', tipoPessoa: 'FISICA',
-                cepCl: '00000000', cpfCnpjCl: '12345678901', inscEstCl: '123456', foneCl: '5511988887777',
+                cepCl: '00000000', cpfCnpjCl: '12345678901', inscEstClSubTrib: '123456', foneCl: '5511988887777',
             });
         expect ( res.status ).toBe ( 400 );
         expect ( res.body.erros ).toHaveProperty ( 'cepCl' );
@@ -57,7 +58,7 @@ describe ( 'Clientes routes', () =>
             .post ( '/api/clientes' )
             .send ({
                 codCidade: 1, cliente: 'Cliente Teste', tipoPessoa: 'FISICA', numeroCl,
-                cepCl: '20511120', cpfCnpjCl: '12345678901', inscEstCl: '123456', foneCl: '5511988887777',
+                cepCl: '20511120', cpfCnpjCl: '12345678901', inscEstClSubTrib: '123456', foneCl: '5511988887777',
             });
         expect ( res.status ).toBe ( 400 );
         expect ( res.body.erros ).toHaveProperty ( 'numeroCl' );
@@ -69,13 +70,13 @@ describe ( 'Clientes routes', () =>
             .post ( '/api/clientes' )
             .send ({
                 codCidade: 1, cliente: 'Cliente Teste', tipoPessoa: 'FISICA',
-                cepCl: '20511120', cpfCnpjCl: '12345678901', inscEstCl: '123456', foneCl: '0000000000',
+                cepCl: '20511120', cpfCnpjCl: '12345678901', inscEstClSubTrib: '123456', foneCl: '0000000000',
             });
         expect ( res.status ).toBe ( 400 );
         expect ( res.body.erros ).toHaveProperty ( 'foneCl' );
     });
 
-    it ( 'POST /api/clientes sem CPF/CNPJ e inscrição estadual retorna 400', async () =>
+    it ( 'POST /api/clientes sem CPF/CNPJ retorna 400 sem exigir a inscrição estadual', async () =>
     {
         const res = await request ( app )
             .post ( '/api/clientes' )
@@ -85,14 +86,30 @@ describe ( 'Clientes routes', () =>
             });
         expect ( res.status ).toBe ( 400 );
         expect ( res.body.erros ).toHaveProperty ( 'cpfCnpjCl' );
-        expect ( res.body.erros ).toHaveProperty ( 'inscEstCl' );
+        expect ( res.body.erros ).not.toHaveProperty ( 'inscEstClSubTrib' );
+    });
+
+    describe ( 'inscrição estadual de pessoa jurídica', () =>
+    {
+        const base = { codCidade: 1, cliente: 'Cliente Teste', foneCl: '5511988887777', cpfCnpjCl: '12345678000190', cepCl: '01310100', email: 'teste@kaneko.com.br' };
+
+        it ( 'é opcional', () =>
+        {
+            expect ( createClienteSchema.safeParse ( { ...base, tipoPessoa: 'JURIDICA' } ).success ).toBe ( true );
+        });
+
+        it ( 'é descartada para pessoa física', () =>
+        {
+            const dados = createClienteSchema.parse ( { ...base, tipoPessoa: 'FISICA', inscEstClSubTrib: '123' } );
+            expect ( dados.inscEstClSubTrib ).toBeNull();
+        });
     });
 
     describe ( 'dados pessoais por tipo de pessoa', () =>
     {
         const base =
         {
-            codCidade: 1, cliente: 'Cliente Teste', cepCl: '20511120', cpfCnpjCl: '12345678901', inscEstCl: '123456',
+            codCidade: 1, cliente: 'Cliente Teste', cepCl: '20511120', cpfCnpjCl: '12345678901', inscEstClSubTrib: '123456',
             foneCl: '5521988887777', email: 'teste@kaneko.com.br',
         };
 

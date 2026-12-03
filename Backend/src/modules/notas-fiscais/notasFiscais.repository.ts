@@ -33,7 +33,7 @@ export interface NotaFiscalResumo extends NotasFiscaisEletronicas
 export interface NotaFiscalDetalhe extends NotaFiscalResumo
 {
     cpfCnpjForn:       string;
-    inscEstSubTrib:    string;
+    inscEstSubTrib:    string | null;
     codTransp:         number | null;
     transportadora:    string | null;
     codCondDePag:      number;
