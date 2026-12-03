@@ -639,22 +639,10 @@ fora dessas.
 
 ### Indentação e espaçamento
 
-A referência de formatação é
-[Backend/src/shared/middleware/errorHandler.ts](Backend/src/shared/middleware/errorHandler.ts).
-Aplique o mesmo estilo em todo o código novo (backend e frontend):
-
-1. **Chaves no estilo Allman** — a chave de abertura de `if`/`else`/`try`/`catch`/`finally`,
-   funções e métodos fica em **linha própria**, alinhada à palavra-chave. Não use a forma K&R
-   (`if (x) {`) nem condições de uma linha sem chaves (`if (x) return;`).
-2. **Espaço dentro de parênteses e colchetes** — `funcao ( arg )`, `if ( condicao )`,
-   `vetor[ indice ]`, `objeto[ chave ]`.
-3. **Espaço dentro de chaves de objetos** — `{ campo: valor }`, e listas/objetos com vários
-   itens podem ser quebrados em uma linha por item para melhor visualização.
-4. Alinhe blocos relacionados de atribuições/propriedades quando isso ajudar a leitura
-   (ver o `CONSTRAINT_CAMPO` no `errorHandler`).
-5. **Não use Prettier** (nem outro formatador automático) — ele desfaz esse padrão. Está
-   desabilitado no projeto: sem `.prettierrc`, sem script `format` e com `prettier.enable:
-   false` / `formatOnSave: false` no `.vscode/settings.json` (arquivo local, fora do git).
+A formatação de todo o código (backend e frontend) é feita pelo **Prettier**, com a
+configuração do [.prettierrc](.prettierrc) na raiz (exceções em `.prettierignore`). Não
+formate à mão nem alinhe colunas manualmente: rode `npm run format` em `/Backend` ou
+`/Frontend` após alterar o código (`npm run format:check` só confere).
 
 ## Camada de dados — postgres.js + node-pg-migrate + kanel
 
@@ -689,6 +677,8 @@ npm run test:int       # Vitest — vitest.config.integration.ts (banco de teste
 npm run test:unit:watch  # unitários em modo watch
 npm run test:int:watch   # integração em modo watch
 npm run lint           # ESLint em src/
+npm run format         # Prettier (grava)
+npm run format:check   # Prettier (só confere)
 npm run migrate:up     # node-pg-migrate up (aplica migrations SQL)
 npm run migrate:down   # node-pg-migrate down (reverte a última migration)
 npm run migrate:drop   # node-pg-migrate down 0 (reverte todas as migrations)
@@ -698,6 +688,7 @@ npm run seed           # tsx src/db/seed.ts (idempotente)
 
 # Frontend (em /Frontend — EP-11, ainda não inicializado)
 npm run dev            # Vite dev server
+npm run format         # Prettier (grava)
 npm test               # Vitest
 ```
 
