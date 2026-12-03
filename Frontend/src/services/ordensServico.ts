@@ -79,6 +79,7 @@ export interface OrdemServico
   codEquipamento:         number | null;
   historicoManutencao:   string | null;
   solicitante:           string | null;
+  situacao:              string;
   dtCriacao:             string;
   dtEdicao:              string;
   codUser:               number | null;

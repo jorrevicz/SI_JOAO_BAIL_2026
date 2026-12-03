@@ -21,6 +21,7 @@ import OrdemServicoForm from './OrdemServicoForm';
 import DiagnosticoModal from './DiagnosticoModal';
 import ExecucaoModal from './ExecucaoModal';
 import ProcedimentoModal from './ProcedimentoModal';
+import OrdemServicoConsulta from './OrdemServicoConsulta';
 import { ClienteConsulta } from '../clientes/ClienteConsulta';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
@@ -31,6 +32,7 @@ export default function OrdensServicoPage ()
   'use no memo';
   const [ dados, setDados ]       = useState < OrdemServicoListagem[] > ([]);
   const [ abrindo, setAbrindo ]   = useState ( false );
+  const [ consultando, setConsultando ] = useState < number | null > ( null );
   const [ editandoProcedimentos, setEditandoProcedimentos ] = useState < OrdemServico | null > ( null );
   const [ diagnosticando, setDiagnosticando ] = useState < OrdemServico | null > ( null );
   const [ executando, setExecutando ] = useState < OrdemServico | null > ( null );
@@ -197,6 +199,12 @@ export default function OrdensServicoPage ()
         <GrupoBotoes>
           <Botao
             $variante="secundario"
+            onClick={ ( evento ) => { evento.stopPropagation(); setConsultando ( row.original.numOdS ); } }
+          >
+            Consultar
+          </Botao>
+          <Botao
+            $variante="secundario"
             onClick={ ( evento ) => { evento.stopPropagation(); setEditandoProcedimentos ( row.original ); } }
           >
             Procedimentos
@@ -344,6 +352,13 @@ export default function OrdensServicoPage ()
             carregar();
           }}
           onCancelar={ () => setAbrindo ( false ) }
+        />
+      )}
+
+      { consultando !== null && (
+        <OrdemServicoConsulta
+          numOdS={ consultando }
+          onFechar={ () => setConsultando ( null ) }
         />
       )}
 
