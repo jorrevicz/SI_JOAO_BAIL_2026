@@ -177,13 +177,38 @@ Ativação comum: **clicar no item de menu** correspondente.
   RN013), o sistema gera, na mesma transação (RNF06), **uma conta a pagar para cada
   parcela** da compra (`CompraParcelas`), já preenchida: `numero`/`modelo`/`serie`/
   `codFornecedor` da compra, `parcela` (número da parcela), `codFormaDePag`,
-  `dtVencimento` e `valor` da parcela; `juro`, `desconto` e `multa` nascem 0. A conta
-  nasce **em aberto** (sem `valorBaixa`/`dtBaixa`).
+  `dtVencimento` da parcela; `desconto` e `multa` nascem 0. A prestação (que já traz o
+  juro da condição — RN022) é separada em `valor` = **amortização** e `juro` = **juro
+  daquela parcela** (RN010), de modo que o total da conta é a própria prestação. A conta
+  nasce **em aberto** (sem `dtBaixa`; `valorBaixa` guarda o total até a baixa regravá-lo).
+- **RN010 — Decomposição em amortização e juro:** pela Tabela Price, sobre o saldo devedor
+  (que começa no `vlrTotal` da compra), em ordem de número da parcela: juro do período =
+  saldo × `juroCondPag`% (arredondado ao centavo); amortização = prestação − juro. Se a
+  prestação não cobre o juro (ex.: condição 1%/99%), a amortização é 0, a prestação inteira
+  é juro e o restante é somado ao saldo. A última parcela absorve o arredondamento, a soma
+  das amortizações é exatamente o `vlrTotal`, a dos juros é `Σ parcelas − vlrTotal` e
+  **nenhum valor fica negativo**, inclusive com parcelas ajustadas à mão
+  (`DecomporParcelasPrice`, `compras.calculo.ts`). Com juro 0, `valor` = parcela e `juro` = 0.
 - **RN008 — Baixa pelo responsável financeiro:** o usuário responsável pelo financeiro
-  **consulta** a conta e **registra a baixa** (`registrarBaixa()`, `PATCH .../baixa`),
-  informando `valorBaixa` (em branco = `vlrTotal` calculado pelo Backend) e `dtBaixa`.
-  Conta já baixada ou cancelada não pode ser baixada de novo (409). Não há edição nem
-  exclusão avulsa (`PUT` e `DELETE` inexistentes).
+  **consulta** a conta e **registra a baixa** (`registrarBaixa()`, `PATCH .../baixar`),
+  informando só a `dtBaixa`: `multa`, `desconto` e `valorBaixa` são calculados pelo Backend
+  (RN009) e gravados junto com a data. Conta já baixada ou cancelada não pode ser baixada de
+  novo (409). Não há edição nem exclusão avulsa (`PUT` e `DELETE` inexistentes).
+- **RN009 — Multa por atraso e desconto por antecipação na baixa:** a verificação do
+  vencimento é feita **no momento da baixa** (não há rotina agendada): comparando `dtBaixa`
+  com `dtVencimento` (dias `AAAA-MM-DD`), se a baixa é **anterior** ao vencimento aplica-se o
+  **desconto** = `valor` da conta (amortização — RN010) × `descontoCondPag`%; se é **posterior**, a **multa** =
+  `valor` × `multaCondPag`%; **no próprio dia** do vencimento, nenhum dos dois. Os
+  percentuais vêm da condição de pagamento da **compra do mesmo documento** (`numero`,
+  `modelo`, `serie`, fornecedor → `Compras.codCondDePag`); conta sem compra correspondente
+  mantém a multa/desconto já gravados. O `juroCondPag` não é reaplicado na baixa — é juro do
+  parcelamento, não de atraso, e já está no `juro` da conta (RN010); multa e desconto incidem
+  só sobre a amortização, e o total pago é `valor + juro + multa − desconto`. Arredondamento único ao centavo, em centavos inteiros
+  (`CalcularEncargosBaixa`, `shared/conta/contaTotal.ts`). O formulário de baixa pede a
+  **prévia** (`POST .../baixar/previa`, nada é gravado) a cada mudança da data e exibe multa,
+  desconto, o **Valor total da baixa** (`valor + juro`, sem multa nem desconto) e o campo **Diferença na
+  baixa** (total já com a diferença, com o aviso `+multa` ou
+  `−desconto` ao lado).
 - **RN007 — Exclusão só a partir da compra cancelada:** a conta a pagar **não** pode ser
   cancelada nem excluída pela própria tela/API de Contas a Pagar (`PATCH .../cancelar`
   removido; a listagem só tem **Consultar**). Ela é excluída (soft delete:
@@ -196,8 +221,9 @@ Ativação comum: **clicar no item de menu** correspondente.
 - **RN005 — Data da baixa no lugar da emissão:** a conta **não tem `dtEmissao`** (migration
   `remove-data-emissao-das-contas`): o vencimento vem da parcela da compra e `dtBaixa` registra o pagamento.
   `dtVencimento` é obrigatório (preenchido na geração) e `dtBaixa` é obrigatória na baixa, armazenados como `Date` (só **dia, mês e
-  ano**, `AAAA-MM-DD`, sem horário nem fuso — migration `datas-de-negocio-somente-dia`). Não há checagem cruzada entre as duas datas — pagar depois
-  do vencimento é legítimo (com juro e multa). O Frontend usa
+  ano**, `AAAA-MM-DD`, sem horário nem fuso — migration `datas-de-negocio-somente-dia`). `dtBaixa` **não pode ser futura** (400 no Backend; o Frontend limita o
+  calendário e avisa). Não há checagem cruzada entre as duas datas — pagar depois
+  do vencimento é legítimo (com multa — RN009). O Frontend usa
   `<input type="date">` (ver princípio de datas em
   [docs/06](06-modelo-de-dados.md#princípios-de-modelagem)) no modal de baixa, pré-preenchido
   com a data de hoje.
@@ -219,7 +245,12 @@ Ativação comum: **clicar no item de menu** correspondente.
   `dtEmissao`; `dtVencimento` e `dtBaixa` obrigatórios, sem checagem cruzada) — ver RN005 de [Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar).
 - **RN006 — Ordenação da listagem:** a listagem é ordenada por **cliente**, depois por
   **número da nota** (`numero`) e, por fim, por **número da parcela** (`parcela`).
-- **Pós-condição:** cadastrar, consultar, editar, remover e **cancelar** contas a receber.
+- **Multa/desconto automáticos (pendente):** a regra de multa por atraso e desconto por
+  antecipação de Contas a Pagar (RN009) ainda **não** se aplica a Contas a Receber — a conta
+  a receber não tem vínculo com condição de pagamento; será implementada junto da operação
+  de **Vendas** (ver [roadmap](09-roadmap.md#fase-5--acesso-e-fluxos-adiados)). Até lá,
+  `juro`/`multa`/`desconto` são informados no lançamento.
+- **Pós-condição:** lançar (já baixada), consultar e **cancelar** contas a receber.
 
 ### Gerenciar Ordem de Serviço
 - **Atores:** Usuário, **Técnico**, **Cliente** (cada um em fluxo próprio) · **RF:** RF16
@@ -254,6 +285,11 @@ Ativação comum: **clicar no item de menu** correspondente.
     possível marcar um procedimento como não confirmado sem justificar.
   - **Pós-condição:** consultar, abrir, definir a estrutura da checklist e registrar
     diagnóstico (incluindo orçamento de peças) de ordens de serviço.
+- **Consulta da OS:** a ação **Consultar** da listagem abre o formulário completo da ordem
+  (cabeçalho e cliente, aparelho, checklist de procedimentos, histórico de manutenção,
+  equipamento, orçamento de peças, serviços executados, peças substituídas e observações),
+  com todos os campos bloqueados; a única ação é **Voltar**. Usa o detalhe já existente
+  (`GET /api/ordens-servico/:numOdS`), sem alterar a OS. Está disponível também para OS inativa.
 - **Lote OS-B (execução, aprovação):**
   - **RN005 — `tipoOdS` não é status:** `tipoOdS` classifica a OS livremente (ex.:
     "Garantia") e é definido uma única vez na abertura; `situacao` é a máquina de
@@ -396,17 +432,29 @@ Ativação comum: **clicar no item de menu** correspondente.
   pagamento selecionada pela consulta** (RN006), o usuário pode **gerar automaticamente
   as parcelas** numa **tabela dentro do formulário de compras**. Cada parcela da
   condição (`Parcelas`: `numParcela`, `percentual`, `numDias`, `codFormaDePag`) vira uma
-  linha com `valor = vlrTotal × percentual` (arredondado ao centavo; a diferença de
-  centavos fica na **última** parcela, para a soma fechar no `vlrTotal` e parcelas de
-  mesmo percentual terem sempre o mesmo valor) e vencimento = data de emissão +
-  `numDias`. O cálculo é feito **no Backend** (mesma regra do cálculo da compra).
+  linha com vencimento = data de emissão + `numDias` e valor:
+  - **sem juro** (`juroCondPag` = 0): `vlrTotal × percentual`, arredondado ao centavo;
+  - **com juro** — **Tabela Price ponderada**: `j = juroCondPag / 100` é a taxa **por
+    parcela** (o expoente é a posição 1, 2, …, n na ordem do `numParcela`; `numDias` não
+    influi no juro). O `vlrTotal` é o valor presente: total a prazo
+    `T = vlrTotal ÷ Σ ( percentualᵢ / 100 ÷ (1 + j)ⁱ )` e `parcelaᵢ = T × percentualᵢ`.
+    A taxa interna de retorno do fluxo é o próprio `juroCondPag`; com percentuais iguais é a
+    Price clássica.
+
+  A diferença de centavos fica na **última** parcela (fecha o total, ou o total a prazo
+  arredondado), e parcelas anteriores de mesmo percentual têm sempre o mesmo valor — ex.:
+  R$ 1.000,00 em 4 × 25% a 2% = `262,62 + 262,62 + 262,62 + 262,64` (total a prazo
+  R$ 1.050,50), e não quatro valores idênticos. A resposta traz também `juros` e
+  `totalAPrazo`. O cálculo é feito **no Backend**. O juro **não** entra no `vlrTotal` da
+  compra nem no total da NF-e.
 - **RN023 — Parcelas ajustáveis só na compra:** o usuário pode **ajustar as parcelas**
   geradas (valor, vencimento, forma de pagamento, adicionar ou remover linhas), assim
   como edita os produtos. As edições valem **somente para aquela compra** e **nunca
   sobrescrevem** a condição de pagamento original nem suas `Parcelas` cadastradas.
   Invariantes: ao menos 1 parcela, vencimentos estritamente crescentes e **soma dos
-  valores igual ao `vlrTotal`**; o Frontend exibe o total ao vivo e bloqueia o salvamento
-  enquanto a soma divergir (padrão de Condição de Pagamento × Parcelas).
+  valores igual ao total a prazo** (o `vlrTotal` quando não há juro), recalculado pelo
+  Backend no lançamento a partir da condição; o Frontend exibe total da compra, juros, total
+  a prazo e a soma ao vivo, e bloqueia o salvamento enquanto divergir.
 - **RN003 (transversal):** `cancelarCompra()` exige reautenticação — ver
   [regras transversais](#regras-de-negócio-transversais).
 - **Pós-condição:** lançar (gerando contas a pagar e NF-e), consultar pela nota e cancelar

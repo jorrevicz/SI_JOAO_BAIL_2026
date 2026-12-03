@@ -185,9 +185,15 @@ ou despesa e apenas exibe o resultado; o repository só lê o produto com trava 
 > produtos com parcelas geradas, voltando só ao descartá-las com confirmação (RN021),
 > geração automática das parcelas pela condição (RN022 — `POST /api/compras/parcelas`,
 > `CalcularParcelasCompra` no Backend) e parcelas ajustáveis só na compra (RN023 — nova
-> tabela `CompraParcelas`, reconciliada por `numParcela`; soma = `vlrTotal`). Datas no
+> tabela `CompraParcelas`, reconciliada por `numParcela`; soma = `vlrTotal`, depois total a
+> prazo — ver abaixo). Datas no
 > Frontend passaram a `dd/mm/aa` (RNF14). Ver
 > [Gerenciar Compras](07-casos-de-uso.md#gerenciar-compras).
+>
+> **Juros do parcelamento concluídos:** `juroCondPag` aplicado pela Tabela Price ponderada na
+> geração das parcelas (RN022), soma conferida contra o total a prazo (RN023) e contas a
+> pagar separadas em amortização (`valor`) e `juro`
+> ([RN010 de Contas a Pagar](07-casos-de-uso.md#gerenciar-contas-a-pagar)). Sem migration.
 >
 > **Lote C-5 concluído (NF-e de entrada):** migrations `nfe-entrada-da-compra` e
 > `nfe-chave-da-compra` dão à NF-e **as mesmas chaves da compra** como chave primária
@@ -212,6 +218,12 @@ ou despesa e apenas exibe o resultado; o repository só lê o produto com trava 
 > cancela junto as contas a pagar e a nota (409 se alguma parcela já foi paga). O módulo
 > `notas-fiscais` ficou só com consultas (sem `POST /`, `POST /calculo` nem
 > `PATCH .../cancelar`).
+>
+> **Multa/desconto na baixa de Contas a Pagar ✓:** a baixa (`PATCH .../baixar`) calcula no
+> Backend a multa (pagamento após o vencimento) ou o desconto (antes do vencimento) pelos
+> percentuais `multaCondPag`/`descontoCondPag` da condição da compra e grava `multa`,
+> `desconto` e `valorBaixa`; `POST .../baixar/previa` alimenta o campo **Diferença na baixa**
+> do formulário. Contas a Receber fica para a operação de Vendas (Fase 5).
 >
 > **▶ Próximo passo:** retomar a Fase OS (telas de Cargos/Funcionários/Serviços/Peças e UI de
 > aprovação de orçamento de peças) — ou T-093/T-094, a confirmar com o responsável.
@@ -284,6 +296,8 @@ de backend + frontend, consultas antes de escrita:
        `Equipamentos`).
 2. [x] **Frontend:** listagem com filtro por cliente.
 3. [x] **Frontend:** formulário de abertura e de diagnóstico (modal).
+4. [x] **Frontend:** consulta da OS — formulário completo (abertura, diagnóstico e execução)
+       com todos os campos bloqueados (ação **Consultar** da listagem).
 
 > **Backend concluído:** `abrirOS()` cria o cabeçalho e, na mesma transação (RNF06),
 > o registro de `Aparelhos` daquela unidade (a ficha de `Equipamentos` foi **movida para
@@ -353,6 +367,9 @@ de backend + frontend, consultas antes de escrita:
   ver [Segurança](08-seguranca-e-autenticacao.md).
 - Fluxo completo de **venda** (a decidir). O fluxo de **compra** foi antecipado para a
   [Fase 4](#fase-4--compras-e-nf-e--prioridade-sobre-a-fase-os).
+- [ ] **Multa/desconto em Contas a Receber** — após a operação de vendas: vincular a conta
+      a receber à condição de pagamento da venda e aplicar a mesma regra da baixa de Contas a
+      Pagar (RN009 em [docs/07](07-casos-de-uso.md#gerenciar-contas-a-pagar)).
 
 > **Frontend desta fase** (após backend pronto): telas de login e conta de usuário.
 

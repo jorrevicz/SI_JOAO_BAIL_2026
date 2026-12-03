@@ -83,7 +83,7 @@ compra e financeiro. Web API REST + SPA.
 >
 > **Endurecimento de validação (campos obrigatórios e formato):** vários campos que eram
 > opcionais viraram `NOT NULL` — `tipoPessoa`/`cepCl`/`foneCl` (Clientes), `modeloVeiculo`/
-> `marca`/`codAntt` (Veículos), `tipoPessoa`/`cpfCnpjTransp`/`inscEstTransp` (Transportadoras),
+> `marca`/`codAntt` (Veículos), `tipoPessoa`/`cpfCnpjTransp`/`inscEstTranspSubTrib` (Transportadoras),
 > `tipoPessoa`/`cepForn`/`foneForn`/`cpfCnpjForn`/`inscEstSubTrib` (Fornecedores), `undProduto`
 > (Produtos — `pesoBruto`/`pesoLiq` voltaram a ser anuláveis, ver nota "Produtos com campos
 > opcionais"), `ddd` (Cidades), `ddi`/`moeda` (Países), `prazoCompensacao`
@@ -338,7 +338,7 @@ compra e financeiro. Web API REST + SPA.
 > **RN022/RN023:** `POST /api/compras/parcelas` (`CalcularParcelasCompra`, em
 > `compras.calculo.ts`) gera as parcelas pela condição escolhida; `CompraParcelas.tsx` permite
 > ajustar valor/vencimento/forma e adicionar/remover linhas só na compra; `POST`/`PUT` exigem
-> ≥ 1 parcela, vencimentos crescentes e posteriores à emissão (Zod) e soma = `vlrTotal`
+> ≥ 1 parcela, vencimentos crescentes e posteriores à emissão (Zod) e soma = `vlrTotal` (total a prazo quando há juro)
 > (service, 400). Detalhe/`PUT` da compra devolvem `parcelas`. Lançar passa a gerar uma
 > Conta a Pagar por parcela (nota "Contas a Pagar geradas pela compra"). Regra de cálculo definida (docs/05, RN011/RN012 em docs/07, docs/09):
 > líquido = (valor unitário − desconto) × quantidade; total dos produtos = Σ líquidos;
@@ -403,18 +403,38 @@ compra e financeiro. Web API REST + SPA.
 > BigInt (micro-reais) com um único arredondamento no resultado; o Frontend exibe até 6 casas
 > (mínimo 2) via `formatarCusto` e o campo "Custo inicial" aceita `step` de 0,000001.
 >
-> **Contas a Pagar geradas pela compra (requisito atualizado nos `docs/`; implementação pendente):**
+> **Contas a Pagar geradas pela compra (implementado):**
 > lançar uma compra deve gerar, na mesma transação (RNF06), **uma conta a pagar por parcela**
 > (`CompraParcelas`), já preenchida e **em aberto** — herda `numero`/`modelo`/`serie`/
-> `codFornecedor` da compra e `parcela`, `codFormaDePag`, `dtVencimento` e `valor` da parcela;
-> `juro`/`desconto`/`multa` = 0; `valorBaixa`/`dtBaixa` nulos. A conta **não é criada pelo
+> `codFornecedor` da compra e `parcela`, `codFormaDePag`, `dtVencimento` da parcela (e `valor` = amortização da parcela);
+> `desconto`/`multa` = 0, `juro` = juro da parcela (ver "Juros do parcelamento"); `dtBaixa` nulo
+> (`valorBaixa` guarda o total até a baixa). A conta **não é criada pelo
 > usuário nem a partir de outra conta** (sem `POST` nem botão de cadastro): o responsável
 > financeiro só **consulta** e **registra a baixa** (`PATCH .../baixa`; `valorBaixa` em branco =
 > `vlrTotal`). A geração exige que a compra esteja efetivamente lançada (existente e ativa).
 > A exclusão continua só pelo `cancelarCompra()`. Supersede, para Contas a Pagar, as notas
 > "nascem já baixadas" e "não gera Contas a Pagar" acima; **Contas a Receber não mudou**.
-> Implementação exige migration (`valorBaixa`/`dtBaixa` voltam a ser anuláveis), `GerarContasDaCompra`
-> no service de contas e a volta de `RegistrarBaixa` + modal de baixa no Frontend.
+> Geração em `ContasPagamentoService.CreatePagamentosPorCompra`.
+>
+> **Multa e desconto na baixa de Contas a Pagar:** `BaixarConta` calcula no Backend, pela
+> `dtBaixa` × `dtVencimento`, a multa (depois do vencimento) ou o desconto (antes; no dia,
+> nenhum) com os percentuais `multaCondPag`/`descontoCondPag` da condição da compra do mesmo
+> documento (`CalcularEncargosBaixa` em `shared/conta/contaTotal.ts`) e grava `multa`,
+> `desconto` e `valorBaixa` com a data. `juroCondPag` é do parcelamento: não é reaplicado na baixa, pois já está no `juro` da conta
+> (ver nota "Juros do parcelamento"); multa/desconto incidem sobre a amortização (`valor`).
+> `POST .../baixar/previa` alimenta o campo **Diferença na baixa** do `ContaPagamentoForm`.
+> Contas a Receber fica para depois da operação de Vendas.
+>
+> **Juros do parcelamento (Tabela Price ponderada):** `CalcularParcelasCompra` recebe o
+> `juroCondPag` (taxa por parcela, expoente = posição pelo `numParcela`): o `vlrTotal` é o
+> valor presente, o total a prazo é repartido pelos percentuais da condição (TIR = juro) e a
+> última parcela fecha o total a prazo arredondado (1.000,00 em 4×25% a 2% = 262,62 × 3 +
+> 262,64). Sem juro o cálculo é o anterior. `POST /api/compras/parcelas` devolve `juros` e
+> `totalAPrazo`; no lançamento a soma das parcelas deve fechar no total a prazo (com juro > 0
+> a condição precisa ter `Parcelas`). `vlrTotal` e NF-e seguem sem juros. Cada conta a pagar
+> nasce com `valor` = amortização e `juro` = juro da parcela (`DecomporParcelasPrice`);
+> parcela menor que o juro do período não amortiza (o restante é capitalizado) e nenhum
+> valor fica negativo. Sem migration.
 >
 > **Produtos com campos opcionais:** `custoProd`, `estoque`, `precoVenda`, `pesoBruto` e
 > `pesoLiq` passaram a ser anuláveis (migration `produtos-campos-opcionais`; supersede o
@@ -432,6 +452,10 @@ compra e financeiro. Web API REST + SPA.
 > repository e nos services do Frontend; as tabelas (e os pickers de Estado/Cidade/Veículo)
 > ganharam a coluna ao lado do código, coberta pela busca e ordenação. Ver
 > [docs/02](docs/02-arquitetura.md#acesso-a-dados-postgresjs).
+>
+> **Consulta da OS (frontend):** a listagem de Ordens de Serviço tem a ação **Consultar**
+> (`OrdemServicoConsulta`), que mostra o formulário completo da ordem com todos os campos
+> bloqueados, a partir de `GET /api/ordens-servico/:numOdS`.
 >
 > **Próximo passo:** retomar a Fase OS (telas de Cargos/Funcionarios/Servicos/Pecas e UI de
 > aprovação de orçamento de peças) — ou T-093/T-094, a confirmar.

@@ -60,7 +60,7 @@ Pessoas/empresas com quem a empresa transaciona. Todos referenciam **Cidade**
 - **Liga-se a:** [Produtos](#3-produtos-e-catálogo) (via [ProdutoFornecedor](#produtofornecedor)), [Contas a Pagar](#contasapagar), [Compras](#6-compras), [NF-e](#7-fiscal-nf-e).
 
 ### Clientes
-- **Atributos:** `codCliente`, `codCidade`, `codCondDePag`, `cliente`, `enderecoCl`, `numeroCl`, `bairroCl`, `cepCl`, `foneCl`, `cpfCnpjCl`, `inscEstCl`, `tipoPessoa`, `apelido`, `nomeFantasia`, `rg`, `dtNascimento`, `dtFundacao`, `genero`, `foneFixo`, `email`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
+- **Atributos:** `codCliente`, `codCidade`, `codCondDePag`, `cliente`, `enderecoCl`, `numeroCl`, `bairroCl`, `cepCl`, `foneCl`, `cpfCnpjCl`, `inscEstClSubTrib`, `tipoPessoa`, `apelido`, `nomeFantasia`, `rg`, `dtNascimento`, `dtFundacao`, `genero`, `foneFixo`, `email`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Relacionamento:** referencia **Cidade** (`codCidade`) e **Condição de Pagamento** (`codCondDePag`).
 - **Operações:** `consultarClientes()`, `adicionarCliente()`, `editarCliente()`, `removerCliente()`
 - **Liga-se a:** [Contas a Receber](#contasareceber), [NF-e](#7-fiscal-nf-e).
@@ -70,13 +70,15 @@ Pessoas/empresas com quem a empresa transaciona. Todos referenciam **Cidade**
 > e `genero` (enum `Genero`: `MASCULINO`/`FEMININO`/`OUTRO`). **Jurídica:** `nomeFantasia` e `dtFundacao`.
 > **Todos esses campos do tipo de pessoa são anuláveis** — nenhum é obrigatório, nem no Zod nem no
 > formulário; quando informados, só o formato é validado. Continuam obrigatórios, para os dois tipos,
-> `cpfCnpjCl`/`cpfCnpjForn`/`cpfCnpjTransp` (11 ou 14 dígitos), a inscrição estadual e o `email`;
+> `cpfCnpjCl`/`cpfCnpjForn`/`cpfCnpjTransp` (11 ou 14 dígitos) e o `email`;
+> a inscrição estadual (`inscEstClSubTrib`, `inscEstSubTrib`, `inscEstTranspSubTrib`) é opcional e só existe para
+> pessoa jurídica;
 > `foneFixo` é opcional. Campos do outro tipo são descartados (gravados como `NULL`,
 > `limparCamposDoOutroTipo`). Datas são `DATE`, não podem estar no futuro.
 
 
 ### Transportadoras
-- **Atributos:** `codTransp`, `codCidade`, `codVeiculo`, `transportadora`, `nomeFantasia`, `tipoPessoa`, `enderecoTransp`, `numeroTransp`, `bairroTransp`, `cepTransp`, `foneTransp`, `cpfCnpjTransp`, `inscEstTransp`, `tipoPessoa`, `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero`, `foneFixo`, `email`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
+- **Atributos:** `codTransp`, `codCidade`, `codVeiculo`, `transportadora`, `nomeFantasia`, `tipoPessoa`, `enderecoTransp`, `numeroTransp`, `bairroTransp`, `cepTransp`, `foneTransp`, `cpfCnpjTransp`, `inscEstTranspSubTrib`, `tipoPessoa`, `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero`, `foneFixo`, `email`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Operações:** `consultarTransportadoras()`, `adicionarTransportadora()`, `editarTransportadora()`, `removerTransportadora()`, `consultarVeiculos()`
 - **Liga-se a:** [Veículos](#4-logística-e-veículos), [NF-e](#7-fiscal-nf-e).
 
@@ -157,6 +159,13 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 ### CondicaoDePagamento
 - **Atributos:** `codCondDePag`, `descricao`, `juroCondPag`, `multaCondPag`, `descontoCondPag`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Operações:** `consultarCondicaoPagamento()`, `adicionarCondicaoPagamento()`, `editarCondicaoPagamento()`, `consultarParcelas()`, `removerCondicaoPagamento()`
+- **Percentuais (`DECIMAL(5,2)`, em %):** `juroCondPag` refere-se ao **parcelamento** (um
+  parcelamento pode ou não ter juros), independente de atraso: é a taxa **por parcela**
+  aplicada pela Tabela Price ponderada na geração das parcelas da compra
+  ([RN022](07-casos-de-uso.md#gerenciar-compras)) e separada em `ContasAPagar.juro`; `multaCondPag` e
+  `descontoCondPag` são aplicados **na baixa** de cada conta a pagar gerada pela compra —
+  multa se paga depois do vencimento, desconto se paga antes, nenhum no dia (ver RN009 de
+  [Gerenciar Contas a Pagar](07-casos-de-uso.md#gerenciar-contas-a-pagar)).
 - **Invariantes do plano de parcelamento** (validadas no backend, Zod):
   - Toda condição deve ter **≥ 1 parcela** (RN003).
   - Os `numDias` das parcelas devem ser **estritamente crescentes** — sem dias repetidos (RN004).
@@ -197,8 +206,11 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 - `juro`, `desconto` e `multa` são os encargos apurados no título. `valorBaixa` e `dtBaixa`
   registram o valor e a data em que o título foi efetivamente quitado — **nulos até a
   baixa**: a conta é **gerada automaticamente em aberto** por `adicionarCompra()` (uma por parcela da compra,
-  com `valor`, `dtVencimento` e `codFormaDePag` da parcela e `juro`/`desconto`/`multa` = 0); o responsável
-  financeiro a consulta e registra a baixa (`registrarBaixa()`), que exige ambos. `justificativaCancelamento`
+  com `dtVencimento` e `codFormaDePag` da parcela, `valor` = amortização e `juro` = juro daquela parcela
+  (a soma é a prestação; juro 0 se a condição não tiver juros), `desconto`/`multa` = 0); o responsável
+  financeiro a consulta e registra a baixa (`registrarBaixa()`) informando a `dtBaixa` — o
+  Backend calcula a `multa` (atraso) ou o `desconto` (antecipação) pelos percentuais da
+  condição da compra e grava o `valorBaixa` (valor + juro + multa − desconto). `justificativaCancelamento`
   é preenchida pelo cancelamento da **compra** do mesmo documento, com a justificativa dela.
 - **Exclusão só pela compra cancelada:** não há edição, baixa, exclusão nem cancelamento
   avulso de conta a pagar (nem pela API — `PATCH .../cancelar` removido —, nem por botão na
@@ -287,7 +299,8 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
   Backend a cada leitura a partir dos itens e das despesas e só exibido ao Frontend: **total dos produtos** (Σ `quantidade × valorUnitario −
   desconto` de cada `CompraProduto`) **+ `frete` + `seguro` + `despesas`**. Os encargos
   da condição de pagamento (`juroCondPag`/`multaCondPag`/`descontoCondPag`) **não**
-  entram no total — aplicam-se a títulos em atraso, não ao valor da compra. É o campo
+  entram no total — o juro vai para as parcelas e para o `juro` das contas a pagar (RN022), e
+  multa e desconto aplicam-se na baixa de cada conta, não ao valor da compra. É o campo
   exibido como total geral da compra, logo abaixo das despesas.
 - `justificativaCancelamento` — preenchida por `cancelarCompra()`, registra o motivo do
   cancelamento da compra; `cancelarCompra()` exige **reautenticação** do usuário
@@ -304,8 +317,8 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
   no formulário e podem ser **ajustadas só para a compra**, sem alterar a condição nem
   suas `Parcelas` originais (RN023). Ficam persistidas em `CompraParcelas` (ver abaixo),
   gravadas junto com a compra e sem edição posterior, como `CompraProduto`; a compra
-  exige **≥ 1 parcela**, vencimentos crescentes e posteriores à emissão e **soma = `vlrTotal`**
-  (400 se divergir). Lançar a compra **gera uma Conta a Pagar para cada parcela** (valor, vencimento e forma de pagamento da parcela).
+  exige **≥ 1 parcela**, vencimentos crescentes e posteriores à emissão e **soma = total a prazo**
+  (`vlrTotal` + juros da condição — RN023; 400 se divergir). Lançar a compra **gera uma Conta a Pagar para cada parcela** (vencimento e forma de pagamento da parcela; a prestação dividida em `valor` = amortização e `juro`).
 - **Validação prévia do documento (RN007):** numa compra nova, `numero`/`modelo`/`serie`
   devem ser validados (formato e inexistência prévia no banco, via
   `validarDocumentoCompra()`) antes de liberar os demais campos do formulário.

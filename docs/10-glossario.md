@@ -34,7 +34,7 @@ entender os atributos do [Modelo de Domínio](05-modelo-de-dominio.md) e
 | **ICMS-ST / Substituição (`calcIcmsSubs`, `vlrIcmsSubs`)** | ICMS por **substituição tributária** (recolhido antecipadamente por um contribuinte). |
 | **IPI** | **Imposto sobre Produtos Industrializados** — imposto federal. |
 | **Alíquota / Valor IPI (`aliqIpiProdNfe`, `vlrIpiProdNfe`)** | Percentual e valor do IPI. |
-| **Inscrição Estadual (`inscEstadualNfe`, `inscEstTransp`, `inscEstSubTrib`)** | Registro do contribuinte na Secretaria da Fazenda estadual. |
+| **Inscrição Estadual (`inscEstadualNfe`, `inscEstTranspSubTrib`, `inscEstSubTrib`)** | Registro do contribuinte na Secretaria da Fazenda estadual. |
 | **CPF/CNPJ (`cpfCnpjNfe`, `cpfCnpj`, `cpfCnpjTransp`)** | Identificadores fiscais de pessoa física (CPF) e jurídica (CNPJ). |
 | **Frete por conta (`fretePorConta`)** | Indica quem paga o frete (emitente ou destinatário). |
 | **Código ANTT (`codAntt`)** | Registro do veículo/transportador na Agência Nacional de Transportes Terrestres. |
