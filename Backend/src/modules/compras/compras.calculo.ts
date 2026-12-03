@@ -229,28 +229,66 @@ function ValoresDasParcelas ( totalCentavos: number, percentuaisCentesimos: numb
     return [ ...anteriores, totalCentavos - somaAnteriores ];
 }
 
+// Taxa em centésimos de ponto percentual ("1.50" → 150).
+function TaxaEmCentesimos ( juroPercentual: string ): number
+{
+    return Math.round ( Number ( juroPercentual ) * 100 );
+}
+
 /**
- * RN022 — parcelas da compra a partir das `Parcelas` da condição de pagamento: valor =
- * `vlrTotal × percentual` arredondado ao centavo, com a diferença de centavos na última
- * parcela (para a soma fechar no total), e vencimento = emissão + `numDias`. As parcelas
- * saem ordenadas pelo número. Só calcula — o que o usuário ajustar depois vale apenas para
- * a compra (RN023).
+ * Tabela Price ponderada pelos percentuais da condição. O total à vista é o valor presente
+ * do fluxo: com taxa `j` por parcela (a posição 1, 2, …, n é o expoente) e `v = 1 / (1 + j)`,
+ * o total a prazo é `T = total / Σ percentual_i × v^i` e cada parcela vale
+ * `T × percentual_i` — assim a taxa interna de retorno do fluxo é o próprio juro. Com
+ * percentuais iguais é a Price clássica. A última parcela recebe o que falta para fechar o
+ * total a prazo arredondado ao centavo.
+ */
+function ValoresDasParcelasComJuro ( totalCentavos: number, percentuaisCentesimos: number[], taxa: number ): number[]
+{
+    const fatorDesconto = 1 / ( 1 + taxa );
+
+    const valorPresenteUnitario = percentuaisCentesimos.reduce
+    (
+        ( soma, percentual, indice ) => soma + ( percentual / CEM_POR_CENTO_EM_CENTESIMOS ) * fatorDesconto ** ( indice + 1 ),
+        0
+    );
+
+    const totalAPrazo = totalCentavos / valorPresenteUnitario;
+
+    const anteriores = percentuaisCentesimos.slice ( 0, -1 ).map ( ( percentual ) =>
+        Math.round ( totalAPrazo * percentual / CEM_POR_CENTO_EM_CENTESIMOS )
+    );
+
+    const somaAnteriores = anteriores.reduce ( ( soma, valor ) => soma + valor, 0 );
+
+    return [ ...anteriores, Math.round ( totalAPrazo ) - somaAnteriores ];
+}
+
+/**
+ * RN022 — parcelas da compra a partir das `Parcelas` da condição de pagamento: sem juro,
+ * valor = `vlrTotal × percentual` arredondado ao centavo; com `juroPercentual` (o
+ * `juroCondPag` da condição), a Tabela Price ponderada. Nos dois casos a diferença de
+ * centavos fica na última parcela e o vencimento = emissão + `numDias` (que não influi no
+ * juro). As parcelas saem ordenadas pelo número. Só calcula — o que o usuário ajustar depois
+ * vale apenas para a compra (RN023).
  */
 export function CalcularParcelasCompra
 (
     vlrTotal: string,
     parcelasCondicao: ParcelaCondicaoEntrada[],
-    dtEmissao: string
+    dtEmissao: string,
+    juroPercentual = '0'
 ): ParcelaCompraCalculada[]
 {
     const ordenadas = [ ...parcelasCondicao ].sort ( ( primeira, segunda ) => primeira.numParcela - segunda.numParcela );
 
     // Percentual em centésimos (30.00% → 3000) para o cálculo ser exato em inteiros.
-    const valores = ValoresDasParcelas
-    (
-        ParaCentavos ( vlrTotal ),
-        ordenadas.map ( ( parcela ) => Math.round ( Number ( parcela.percentual ) * 100 ) )
-    );
+    const percentuais   = ordenadas.map ( ( parcela ) => Math.round ( Number ( parcela.percentual ) * 100 ) );
+    const taxaCentesimos = TaxaEmCentesimos ( juroPercentual );
+
+    const valores = taxaCentesimos > 0
+        ? ValoresDasParcelasComJuro ( ParaCentavos ( vlrTotal ), percentuais, taxaCentesimos / CEM_POR_CENTO_EM_CENTESIMOS )
+        : ValoresDasParcelas ( ParaCentavos ( vlrTotal ), percentuais );
 
     return ordenadas.map ( ( parcela, indice ) => (
     {
@@ -259,6 +297,49 @@ export function CalcularParcelasCompra
         valor:         DeCentavos ( valores[ indice ] ),
         dtVencimento:  SomarDias ( dtEmissao, parcela.numDias ),
     } ) );
+}
+
+export interface ParcelaDecomposta
+{
+    amortizacao: string;
+    juro:        string;
+}
+
+/**
+ * Separa cada parcela (já com juro, na ordem do número) em amortização e juro, pelo saldo
+ * devedor: juro do período = saldo × taxa; o que a parcela não cobre é capitalizado no
+ * saldo (parcela inicial pequena não amortiza nada). A amortização é limitada para que a soma
+ * feche exatamente em `vlrTotal` e nenhum valor fique negativo — vale também para parcelas
+ * ajustadas à mão, desde que Σ valores ≥ `vlrTotal`.
+ */
+export function DecomporParcelasPrice ( vlrTotal: string, juroPercentual: string, valores: string[] ): ParcelaDecomposta[]
+{
+    const taxaCentesimos = TaxaEmCentesimos ( juroPercentual );
+    const centavos       = valores.map ( ( valor ) => ParaCentavos ( valor ) );
+
+    let principal     = ParaCentavos ( vlrTotal );
+    let juroPendente  = 0;
+    let somaRestante  = centavos.reduce ( ( soma, valor ) => soma + valor, 0 );
+
+    return centavos.map ( ( valor ) =>
+    {
+        somaRestante -= valor;
+
+        const saldo       = principal + juroPendente;
+        const juroPeriodo = Math.floor ( ( 2 * saldo * taxaCentesimos + CEM_POR_CENTO_EM_CENTESIMOS ) / ( 2 * CEM_POR_CENTO_EM_CENTESIMOS ) );
+        const juroDevido  = juroPendente + juroPeriodo;
+
+        // Mínimo: o que as parcelas seguintes não conseguem amortizar; máximo: o que resta.
+        const minima      = Math.max ( 0, principal - somaRestante );
+        const maxima      = Math.min ( valor, principal );
+        const amortizacao = Math.min ( maxima, Math.max ( minima, valor - juroDevido ) );
+        const juro        = valor - amortizacao;
+
+        principal   -= amortizacao;
+        juroPendente = Math.max ( 0, juroDevido - juro );
+
+        return { amortizacao: DeCentavos ( amortizacao ), juro: DeCentavos ( juro ) };
+    } );
 }
 
 // ------------------------------------------------------------------

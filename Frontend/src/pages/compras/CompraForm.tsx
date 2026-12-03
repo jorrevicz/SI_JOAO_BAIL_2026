@@ -138,6 +138,8 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
     }))
   );
   const [gerandoParcelas, setGerandoParcelas] = useState(false);
+  // Juros e total a prazo calculados pelo Backend ao gerar as parcelas (RN022/RN023).
+  const [prazo, setPrazo] = useState<{ juros: string; totalAPrazo: string } | null>(null);
 
   const [ultimoCalculo, setCalculo] = useState<CalculoCompra | null>(null);
   const [ultimosErrosCalculo, setErrosCalculo] = useState<Record<string, string>>({});
@@ -170,7 +172,8 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
     && !errosCampo.dtEmissao
     && !errosCampo.dtChegada;
   const totalCompra = calculo?.vlrTotal ?? null;
-  const parcelasFecham = totalCompra !== null && somaParcelasEmCentavos(parcelas) === Math.round(Number(totalCompra) * 100);
+  const totalAPrazo = prazo?.totalAPrazo ?? null;
+  const parcelasFecham = totalAPrazo !== null && somaParcelasEmCentavos(parcelas) === Math.round(Number(totalAPrazo) * 100);
 
   // RN006 — ao escolher o fornecedor, a condição de pagamento cadastrada nele é
   // pré-preenchida; o usuário pode trocá-la só para esta compra. Na edição, o fornecedor
@@ -322,6 +325,7 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
         itens: itens.map(paraEntradaItem),
       });
 
+      setPrazo({ juros: gerado.juros, totalAPrazo: gerado.totalAPrazo });
       setParcelas(gerado.parcelas.map((parcela) => ({
         numParcela: parcela.numParcela,
         codFormaDePag: String(parcela.codFormaDePag),
@@ -341,6 +345,7 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
   const DescartarParcelas = () => {
     if (window.confirm('Descartar as parcelas geradas para voltar a editar o documento e os produtos?')) {
       setParcelas([]);
+      setPrazo(null);
     }
   };
 
@@ -807,6 +812,8 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
                   onAlterar={setParcelas}
                   somenteLeitura={somenteLeitura}
                   totalCompra={totalCompra}
+                  juros={prazo?.juros ?? null}
+                  totalAPrazo={totalAPrazo}
                   erro={erros.parcelas}
                 />
               </>

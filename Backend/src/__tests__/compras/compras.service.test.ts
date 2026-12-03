@@ -278,13 +278,29 @@ describe ( 'ComprasService', () =>
             expect ( parcelasCondicaoRepo.List ).toHaveBeenCalledWith ( 100, 0, 4 );
             expect ( resultado ).toEqual
             ({
-                vlrTotal: '1000.00',
+                vlrTotal:    '1000.00',
+                juros:       '0.00',
+                totalAPrazo: '1000.00',
                 parcelas:
                 [
                     { numParcela: 1, codFormaDePag: 2, valor: '400.00', dtVencimento: '2026-10-20' },
                     { numParcela: 2, codFormaDePag: 2, valor: '600.00', dtVencimento: '2026-11-19' },
                 ],
             });
+        });
+
+        it ( 'aplica o juro da condição e devolve os juros e o total a prazo', async () =>
+        {
+            condicoesRepo.FindById.mockResolvedValue ( { codCondDePag: 4, juroCondPag: '2.00' } );
+            parcelasCondicaoRepo.List.mockResolvedValue
+            (
+                [ 1, 2, 3, 4 ].map ( ( numParcela ) => ( { numParcela, codFormaDePag: 2, percentual: '25.00', numDias: 30 * numParcela } ) )
+            );
+
+            const resultado = await service.GerarParcelas ( PEDIDO );
+
+            expect ( resultado ).toMatchObject ( { vlrTotal: '1000.00', juros: '50.50', totalAPrazo: '1050.50' } );
+            expect ( resultado.parcelas.map ( ( parcela ) => parcela.valor ) ).toEqual ( [ '262.62', '262.62', '262.62', '262.64' ] );
         });
 
         it ( 'lança 400 quando a condição de pagamento não existe', async () =>
@@ -405,6 +421,30 @@ describe ( 'ComprasService', () =>
             expect ( repo.CreateParcela ).not.toHaveBeenCalled();
         });
 
+        it ( 'com juro na condição, exige que a soma das parcelas feche no total a prazo (RN023)', async () =>
+        {
+            condicoesRepo.FindById.mockResolvedValue ( { codCondDePag: 4, juroCondPag: '2.00' } );
+            parcelasCondicaoRepo.List.mockResolvedValue
+            ([
+                { numParcela: 1, codFormaDePag: 2, percentual: '50.00', numDias: 30 },
+                { numParcela: 2, codFormaDePag: 2, percentual: '50.00', numDias: 60 },
+            ]);
+
+            // NOVA_COMPRA soma o próprio vlrTotal (3.100,00), sem os juros.
+            await expect ( service.CreateCompra ( NOVA_COMPRA, 1 ) ).rejects.toMatchObject
+            (
+                { status: 400, message: expect.stringContaining ( 'total a prazo' ) }
+            );
+            expect ( repo.Create ).not.toHaveBeenCalled();
+
+            // 3.100,00 em 2×50% a 2%: total a prazo de 3.193,31.
+            const parcelas = [ { ...NOVA_COMPRA.parcelas[ 0 ], valor: '1596.66' }, { ...NOVA_COMPRA.parcelas[ 1 ], valor: '1596.65' } ];
+
+            await service.CreateCompra ( { ...NOVA_COMPRA, parcelas }, 1 );
+
+            expect ( repo.CreateParcela ).toHaveBeenCalledTimes ( 2 );
+        });
+
         it ( 'lança 400 quando a forma de pagamento de uma parcela não existe', async () =>
         {
             formasPagamentoRepo.FindById.mockResolvedValue ( null );
@@ -468,7 +508,7 @@ describe ( 'ComprasService', () =>
 
             await service.CreateCompra ( NOVA_COMPRA, 1 );
 
-            expect ( contasPagamentoService.CreatePagamentosPorCompra ).toHaveBeenCalledWith ( ID_TESTE, 1, {} );
+            expect ( contasPagamentoService.CreatePagamentosPorCompra ).toHaveBeenCalledWith ( ID_TESTE, '3100.00', 1, {} );
         });
 
         it ( 'gera a NF-e da compra na mesma transação, com o frete por conta e as informações complementares', async () =>

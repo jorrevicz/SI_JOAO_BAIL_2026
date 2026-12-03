@@ -430,7 +430,7 @@ describe ( 'ContasPagamentoService', () =>
         {
             comprasRepo.FindById.mockResolvedValue ( null );
 
-            await expect ( service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO ) )
+            await expect ( service.CreatePagamentosPorCompra ( COMPRA_ID, '300.00', 1, TRANSACAO ) )
                 .rejects.toMatchObject ( { status: 404 } );
             expect ( comprasRepo.ListParcelas ).not.toHaveBeenCalled();
             expect ( repo.Create ).not.toHaveBeenCalled();
@@ -446,7 +446,7 @@ describe ( 'ContasPagamentoService', () =>
                 MakeParcela ( 3, '100.00' ),
             ]);
 
-            await service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO );
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, '300.00', 1, TRANSACAO );
 
             expect ( comprasRepo.FindById ).toHaveBeenCalledWith ( COMPRA_ID, TRANSACAO );
             expect ( comprasRepo.ListParcelas ).toHaveBeenCalledWith ( COMPRA_ID, TRANSACAO );
@@ -458,7 +458,7 @@ describe ( 'ContasPagamentoService', () =>
             comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: true } );
             comprasRepo.ListParcelas.mockResolvedValue ( [ MakeParcela ( 1, '60.00' ), MakeParcela ( 2, '40.00' ) ] );
 
-            await service.CreatePagamentosPorCompra ( COMPRA_ID, 7, TRANSACAO );
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, '100.00', 7, TRANSACAO );
 
             expect ( repo.Create ).toHaveBeenNthCalledWith
             (
@@ -481,7 +481,7 @@ describe ( 'ContasPagamentoService', () =>
             comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: true } );
             comprasRepo.ListParcelas.mockResolvedValue ( [ MakeParcela ( 1, '60.00' ) ] );
 
-            await service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO );
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, '300.00', 1, TRANSACAO );
 
             const conta = repo.Create.mock.calls[ 0 ][ 0 ];
 
@@ -494,9 +494,30 @@ describe ( 'ContasPagamentoService', () =>
             comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: true } );
             comprasRepo.ListParcelas.mockResolvedValue ( [ MakeParcela ( 1, '300.00' ) ] );
 
-            await service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO );
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, '300.00', 1, TRANSACAO );
 
             expect ( repo.Create ).toHaveBeenCalledTimes ( 1 );
+        });
+
+        it ( 'separa a amortização (valor) do juro da condição em cada conta', async () =>
+        {
+            comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, codCondDePag: 3, isActive: true } );
+            condicoesRepo.FindById.mockResolvedValue ( { codCondDePag: 3, juroCondPag: '2.00' } );
+            // Fora de ordem de propósito: a decomposição segue o número da parcela.
+            comprasRepo.ListParcelas.mockResolvedValue
+            ([
+                MakeParcela ( 4, '262.64' ), MakeParcela ( 1, '262.62' ), MakeParcela ( 3, '262.62' ), MakeParcela ( 2, '262.62' ),
+            ]);
+
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, '1000.00', 1, TRANSACAO );
+
+            const contas = repo.Create.mock.calls.map ( ( chamada ) => chamada[ 0 ] );
+            const soma   = ( campo: 'valor' | 'juro' ) => contas.reduce ( ( total, conta ) => total + Math.round ( Number ( conta[ campo ] ) * 100 ), 0 );
+
+            expect ( condicoesRepo.FindById ).toHaveBeenCalledWith ( 3, TRANSACAO );
+            expect ( contas[ 0 ] ).toMatchObject ( { parcela: 1, valor: '242.62', juro: '20.00' } );
+            expect ( soma ( 'valor' ) ).toBe ( 100000 );
+            expect ( soma ( 'juro' ) ).toBe ( 5050 );
         });
 
         it ( 'não chama Create quando a compra não possui parcelas', async () =>
@@ -504,7 +525,7 @@ describe ( 'ContasPagamentoService', () =>
             comprasRepo.FindById.mockResolvedValue ( { ...COMPRA_ID, isActive: true } );
             comprasRepo.ListParcelas.mockResolvedValue ( [] );
 
-            await service.CreatePagamentosPorCompra ( COMPRA_ID, 1, TRANSACAO );
+            await service.CreatePagamentosPorCompra ( COMPRA_ID, '300.00', 1, TRANSACAO );
 
             expect ( repo.Create ).not.toHaveBeenCalled();
         });

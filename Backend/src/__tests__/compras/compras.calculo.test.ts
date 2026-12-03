@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CalcularCompra, CalcularEntradaEstoque, CalcularEstornoEstoque, CalcularParcelasCompra } from '../../modules/compras/compras.calculo';
+import { CalcularCompra, CalcularEntradaEstoque, CalcularEstornoEstoque, CalcularParcelasCompra, DecomporParcelasPrice } from '../../modules/compras/compras.calculo';
 
 describe ( 'CalcularCompra', () =>
 {
@@ -304,5 +304,121 @@ describe ( 'CalcularParcelasCompra (RN022)', () =>
         );
 
         expect ( parcelas.map ( ( parcela ) => parcela.numParcela ) ).toEqual ( [ 1, 2 ] );
+    });
+});
+
+// Soma em centavos de uma lista de strings decimais.
+const CentavosDe = ( valores: string[] ) => valores.reduce ( ( soma, valor ) => soma + Math.round ( Number ( valor ) * 100 ), 0 );
+
+describe ( 'CalcularParcelasCompra — juros da condição (Tabela Price ponderada)', () =>
+{
+    const EMISSAO = '2026-09-20';
+
+    const Condicao = ( percentuais: number[] ) => percentuais.map ( ( percentual, indice ) =>
+    (
+        { numParcela: indice + 1, codFormaDePag: 1, percentual, numDias: 30 * ( indice + 1 ) }
+    ) );
+
+    const Valores = ( vlrTotal: string, percentuais: number[], juro: string ) =>
+        CalcularParcelasCompra ( vlrTotal, Condicao ( percentuais ), EMISSAO, juro ).map ( ( parcela ) => parcela.valor );
+
+    // Valor presente do fluxo à taxa por parcela: precisa devolver o total à vista (TIR = juro).
+    const ValorPresente = ( valores: string[], juro: number ) =>
+        valores.reduce ( ( soma, valor, indice ) => soma + Number ( valor ) / ( 1 + juro / 100 ) ** ( indice + 1 ), 0 );
+
+    it ( 'arredondamento: a última fecha o total a prazo (1.000,00 em 4×25% a 2% → 262,62 × 3 + 262,64)', () =>
+    {
+        const valores = Valores ( '1000.00', [ 25, 25, 25, 25 ], '2.00' );
+
+        expect ( valores ).toEqual ( [ '262.62', '262.62', '262.62', '262.64' ] );
+        expect ( CentavosDe ( valores ) ).toBe ( 105050 );
+    });
+
+    it ( 'percentuais diferentes (30/70): o valor presente à taxa da condição volta ao total à vista', () =>
+    {
+        const valores = Valores ( '1000.00', [ 30, 70 ], '3.00' );
+
+        expect ( Math.abs ( ValorPresente ( valores, 3 ) - 1000 ) ).toBeLessThan ( 0.02 );
+        expect ( CentavosDe ( valores ) ).toBeGreaterThan ( 100000 );
+    });
+
+    it ( 'mesmo percentual continua com o mesmo valor quando há juro (33,33/33,33/33,34)', () =>
+    {
+        const valores = Valores ( '1000.00', [ 33.33, 33.33, 33.34 ], '1.50' );
+
+        expect ( valores[ 0 ] ).toBe ( valores[ 1 ] );
+        expect ( Math.abs ( ValorPresente ( valores, 1.5 ) - 1000 ) ).toBeLessThan ( 0.02 );
+    });
+
+    it ( 'juro 0.00 dá o mesmo resultado do cálculo sem juro', () =>
+    {
+        expect ( Valores ( '1.01', [ 33.33, 33.33, 33.34 ], '0.00' ) ).toEqual ( [ '0.34', '0.34', '0.33' ] );
+    });
+});
+
+describe ( 'DecomporParcelasPrice (amortização + juro de cada parcela)', () =>
+{
+    it ( 'Price clássica: juros decrescentes, Σ amortização = total à vista e Σ juro = juros', () =>
+    {
+        const valores = [ '262.62', '262.62', '262.62', '262.64' ];
+        const partes  = DecomporParcelasPrice ( '1000.00', '2.00', valores );
+
+        expect ( partes[ 0 ] ).toEqual ( { amortizacao: '242.62', juro: '20.00' } );
+        expect ( CentavosDe ( partes.map ( ( parte ) => parte.amortizacao ) ) ).toBe ( 100000 );
+        expect ( CentavosDe ( partes.map ( ( parte ) => parte.juro ) ) ).toBe ( 5050 );
+
+        const juros = partes.map ( ( parte ) => Number ( parte.juro ) );
+
+        expect ( juros ).toEqual ( [ ...juros ].sort ( ( primeiro, segundo ) => segundo - primeiro ) );
+
+        partes.forEach ( ( parte, indice ) =>
+            expect ( CentavosDe ( [ parte.amortizacao, parte.juro ] ) ).toBe ( CentavosDe ( [ valores[ indice ] ] ) ) );
+    });
+
+    it ( 'sem juro, a amortização é a própria parcela', () =>
+    {
+        expect ( DecomporParcelasPrice ( '100.00', '0.00', [ '40.00', '60.00' ] ) ).toEqual
+        ([
+            { amortizacao: '40.00', juro: '0.00' },
+            { amortizacao: '60.00', juro: '0.00' },
+        ]);
+    });
+
+    it ( 'parcela inicial menor que o juro do período (1%/99%): não amortiza e o juro restante é capitalizado', () =>
+    {
+        const valores = CalcularParcelasCompra
+        (
+            '1000.00',
+            [
+                { numParcela: 1, codFormaDePag: 1, percentual: 1,  numDias: 30 },
+                { numParcela: 2, codFormaDePag: 1, percentual: 99, numDias: 60 },
+            ],
+            '2026-09-20',
+            '5.00'
+        ).map ( ( parcela ) => parcela.valor );
+
+        const [ primeira, segunda ] = DecomporParcelasPrice ( '1000.00', '5.00', valores );
+
+        expect ( primeira ).toEqual ( { amortizacao: '0.00', juro: valores[ 0 ] } );
+        expect ( segunda.amortizacao ).toBe ( '1000.00' );
+        expect ( Number ( segunda.juro ) ).toBeGreaterThan ( 50 );
+    });
+
+    it ( 'nunca gera valor negativo nem perde o total, mesmo com parcelas ajustadas à mão', () =>
+    {
+        // Σ = 1.050,00 nos dois casos, concentrada no início ou no fim.
+        for ( const valores of [ [ '1049.00', '0.50', '0.50' ], [ '0.01', '0.01', '1049.98' ] ] )
+        {
+            const partes = DecomporParcelasPrice ( '1000.00', '2.00', valores );
+
+            for ( const parte of partes )
+            {
+                expect ( Number ( parte.amortizacao ) ).toBeGreaterThanOrEqual ( 0 );
+                expect ( Number ( parte.juro ) ).toBeGreaterThanOrEqual ( 0 );
+            }
+
+            expect ( CentavosDe ( partes.map ( ( parte ) => parte.amortizacao ) ) ).toBe ( 100000 );
+            expect ( CentavosDe ( partes.map ( ( parte ) => parte.juro ) ) ).toBe ( 5000 );
+        }
     });
 });

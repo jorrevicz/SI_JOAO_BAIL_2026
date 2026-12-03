@@ -13,6 +13,7 @@ import type ContasAPagar from '../../db/types/public/ContasAPagar';
 import { ValidarDocumentoFiscalInexistente } from '../../shared/documento-fiscal/documentoFiscal.service';
 import type { ChaveContaAPagar, CreateContasAPAgarInput } from './contasPagamento.schema';
 import { ParaContaInput } from './contasPagamento.parcelas';
+import { DecomporParcelasPrice } from '../compras/compras.calculo';
 
 export class ContasPagamentoService {
   constructor
@@ -156,17 +157,26 @@ export class ContasPagamentoService {
     };
   }
 
-  async CreatePagamentosPorCompra(compraId: CompraId, codUser: number, transaction?: postgres.TransactionSql) {
+  /**
+   * Uma conta em aberto por parcela da compra. A parcela já traz o juro da condição (Tabela
+   * Price); a conta o separa: `valor` = amortização e `juro` = juro daquela parcela, de modo
+   * que o total da conta é a própria prestação. `vlrTotal` é o total à vista da compra.
+   */
+  async CreatePagamentosPorCompra(compraId: CompraId, vlrTotal: string, codUser: number, transaction?: postgres.TransactionSql) {
     const compra = await this.comprasRepo.FindById(compraId, transaction);
 
     if (!compra) {
       throw new AppError("Compra não encontrada", 404)
     }
 
-    const parcelas = await this.comprasRepo.ListParcelas(compraId, transaction);
+    const condicao = await this.condicoesRepo.FindById(compra.codCondDePag, transaction);
+    const parcelas = [...await this.comprasRepo.ListParcelas(compraId, transaction)]
+      .sort((primeira, segunda) => primeira.numParcela - segunda.numParcela);
 
-    for (const p of parcelas) {
-      await this.repo.Create({ ...ParaContaInput(compraId, p) }, codUser, transaction)
+    const partes = DecomporParcelasPrice(vlrTotal, condicao?.juroCondPag ?? '0.00', parcelas.map((parcela) => parcela.valor));
+
+    for (const [indice, parcela] of parcelas.entries()) {
+      await this.repo.Create(ParaContaInput(compraId, parcela, partes[indice]), codUser, transaction)
     }
   }
 

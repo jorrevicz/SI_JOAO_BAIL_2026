@@ -396,6 +396,59 @@ describe ( 'Compras routes', () =>
         expect ( recancelada.status ).toBe ( 409 );
     });
 
+    it ( 'condição com juro: a soma fecha no total a prazo e as contas separam amortização e juro', async () =>
+    {
+        await sql`UPDATE "CondicaoDePagamento" SET "juroCondPag" = 2 WHERE "codCondDePag" = ${ compra.codCondDePag }`;
+        await sql`
+            INSERT INTO "Parcelas" ( "codCondDePag", "numParcela", "codFormaDePag", "percentual", "numDias", "codUser" )
+            VALUES ( ${ compra.codCondDePag }, 1, ${ compra.codFormaDePag }, 50, 30, 1 ),
+                   ( ${ compra.codCondDePag }, 2, ${ compra.codFormaDePag }, 50, 60, 1 )
+        `;
+
+        try
+        {
+            const parcelas = ( valores: string[] ) => valores.map ( ( valor, indice ) =>
+            (
+                { numParcela: indice + 1, codFormaDePag: compra.codFormaDePag, valor, dtVencimento: Dia ( 30 * ( indice + 1 ) ) }
+            ) );
+
+            // 150,00 sem juros não fecha mais.
+            const semJuros = await request ( app ).post ( BASE ).send ( NovaCompra ( '080000004', { parcelas: parcelas ( [ '75.00', '75.00' ] ) } ) );
+
+            expect ( semJuros.status ).toBe ( 400 );
+            expect ( semJuros.body.mensagem ).toContain ( 'total a prazo' );
+
+            const gerado = await request ( app ).post ( `${ BASE }/parcelas` ).send
+            ( {
+                codCondDePag: compra.codCondDePag, dtEmissao: Dia ( -2 ), frete: '0.00', seguro: '0.00', despesas: '0.00',
+                itens: [ { codProduto: compra.codProduto, quantidade: 3, valorUnitario: '50.00', desconto: '0.00' } ],
+            } );
+
+            expect ( gerado.body ).toMatchObject ( { vlrTotal: '150.00', juros: '4.51', totalAPrazo: '154.51' } );
+
+            const criada = await request ( app ).post ( BASE ).send
+            (
+                NovaCompra ( '080000004', { parcelas: parcelas ( gerado.body.parcelas.map ( ( parcela: { valor: string } ) => parcela.valor ) ) } )
+            );
+
+            expect ( criada.status ).toBe ( 201 );
+            expect ( criada.body.vlrTotal ).toBe ( '150.00' );
+
+            const conta = ( numParcela: number ) => request ( app ).get ( `/api/contas-pagamento/080000004/55/01/${ compra.codForn }/${ numParcela }` );
+
+            const primeira = ( await conta ( 1 ) ).body;
+            const segunda  = ( await conta ( 2 ) ).body;
+
+            expect ( primeira ).toMatchObject ( { juro: '3.00', vlrTotal: gerado.body.parcelas[ 0 ].valor } );
+            expect ( ( Number ( primeira.valor ) + Number ( segunda.valor ) ).toFixed ( 2 ) ).toBe ( '150.00' );
+        }
+        finally
+        {
+            await sql`DELETE FROM "Parcelas" WHERE "codCondDePag" = ${ compra.codCondDePag }`;
+            await sql`UPDATE "CondicaoDePagamento" SET "juroCondPag" = 0 WHERE "codCondDePag" = ${ compra.codCondDePag }`;
+        }
+    });
+
     it ( 'PATCH /api/compras/:id/cancelar retorna 409 quando há conta a pagar já baixada (RN007)', async () =>
     {
         const idStr = '080000003';

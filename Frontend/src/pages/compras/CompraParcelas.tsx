@@ -14,14 +14,17 @@ interface Props
   parcelas:      ParcelaLocal[];
   onAlterar:     ( parcelas: ParcelaLocal[] ) => void;
   somenteLeitura: boolean;
-  // Total da compra calculado pelo Backend — a soma das parcelas precisa fechar nele.
+  // Totais calculados pelo Backend: a soma das parcelas precisa fechar no total a prazo
+  // (total da compra + juros da condição).
   totalCompra:   string | null;
+  juros:         string | null;
+  totalAPrazo:   string | null;
   erro?:         string;
 }
 
 const paraReais = ( centavos: number ) => ( centavos / 100 ).toFixed ( 2 );
 
-export function CompraParcelas ( { parcelas, onAlterar, somenteLeitura, totalCompra, erro }: Props )
+export function CompraParcelas ( { parcelas, onAlterar, somenteLeitura, totalCompra, juros, totalAPrazo, erro }: Props )
 {
   const [ formas, setFormas ] = useState < FormaPagamento[] > ( [] );
 
@@ -108,7 +111,7 @@ export function CompraParcelas ( { parcelas, onAlterar, somenteLeitura, totalCom
     formas.find ( ( forma ) => String ( forma.codFormaDePag ) === codigo )?.formaDePag ?? '—';
 
   const soma      = somaParcelasEmCentavos ( parcelas );
-  const total     = totalCompra === null ? null : emCentavos ( totalCompra );
+  const total     = totalAPrazo === null ? null : emCentavos ( totalAPrazo );
   const divergente = total !== null && soma !== total;
 
   return (
@@ -226,6 +229,13 @@ export function CompraParcelas ( { parcelas, onAlterar, somenteLeitura, totalCom
       {
         parcelas.length > 0 && (
           <div style={ { marginTop: '0.5rem', fontWeight: 600 } }>
+            {
+              totalCompra !== null && juros !== null && total !== null && (
+                <div>
+                  Total da compra: R$ { totalCompra } · Juros do parcelamento: R$ { juros } · Total a prazo: R$ { totalAPrazo }
+                </div>
+              )
+            }
             Total das parcelas: R$ { paraReais ( soma ) }
             { total !== null && ` de R$ ${ paraReais ( total ) }` }
           </div>
@@ -235,7 +245,7 @@ export function CompraParcelas ( { parcelas, onAlterar, somenteLeitura, totalCom
       {
         divergente && !somenteLeitura && (
           <ErroCampo>
-            { `A soma das parcelas deve ser igual ao total da compra (diferença de R$ ${ paraReais ( Math.abs ( total! - soma ) ) }).` }
+            { `A soma das parcelas deve ser igual ao total a prazo (diferença de R$ ${ paraReais ( Math.abs ( total! - soma ) ) }).` }
           </ErroCampo>
         )
       }

@@ -121,7 +121,10 @@ export interface GerarParcelasInput extends CalculoCompraInput
 
 export interface ParcelasGeradas
 {
-  vlrTotal: string;
+  vlrTotal:    string;
+  // Juros da condição (Tabela Price) e total a prazo = vlrTotal + juros.
+  juros:       string;
+  totalAPrazo: string;
   parcelas: Array < Omit < ParcelaCompraInput, 'dtVencimento' > & { dtVencimento: string } >;
 }
 

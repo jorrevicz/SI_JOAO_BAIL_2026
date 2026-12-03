@@ -14,7 +14,7 @@ import type Produtos from '../../db/types/public/Produtos';
 import { ComprasRepository } from './compras.repository';
 import type { CompraId, CompraDetalhe, CompraItem } from './compras.repository';
 import type { CreateCompraInput, CabecalhoCompraInput, SimularCompraInput, GerarParcelasInput } from './compras.schema';
-import { CalcularCompra, CalcularEntradaEstoque, CalcularEstornoEstoque, CalcularParcelasCompra } from './compras.calculo';
+import { CalcularCompra, CalcularEntradaEstoque, CalcularEstornoEstoque, CalcularParcelasCompra, ParaCentavos, DeCentavos } from './compras.calculo';
 
 export interface FiltrosListagemCompra
 {
@@ -142,28 +142,43 @@ export class ComprasService
     /**
      * RN022 — parcelas sugeridas para a compra a partir da condição de pagamento escolhida:
      * o total vem do cálculo da compra (nunca do cliente) e as `Parcelas` da condição viram
-     * linhas com valor e vencimento. Nada é gravado: o usuário ajusta as linhas no
-     * formulário (RN023) e só então a compra é salva.
+     * linhas com valor (já com o juro da condição, Tabela Price) e vencimento. Nada é
+     * gravado: o usuário ajusta as linhas no formulário (RN023) e só então a compra é salva.
      */
     async GerarParcelas ( data: GerarParcelasInput )
     {
-        if ( !( await this.condicoesRepo.FindById ( data.codCondDePag ) ) )
+        const condicao = await this.condicoesRepo.FindById ( data.codCondDePag );
+
+        if ( !condicao )
         {
             throw new AppError ( 'Condição de pagamento informada não existe.', 400 );
-        }
-
-        const parcelasCondicao = await this.parcelasCondicaoRepo.List ( 100, 0, data.codCondDePag );
-
-        if ( parcelasCondicao.length === 0 )
-        {
-            throw new AppError ( 'A condição de pagamento não possui parcelas cadastradas.', 400 );
         }
 
         const { vlrTotal } = CalcularCompra ( data );
 
         return {
             vlrTotal,
-            parcelas: CalcularParcelasCompra ( vlrTotal, parcelasCondicao, data.dtEmissao ),
+            ...await this.ParcelamentoDaCondicao ( data.codCondDePag, condicao.juroCondPag, vlrTotal, data.dtEmissao ),
+        };
+    }
+
+    // Parcelas da condição aplicadas ao total à vista, com os juros e o total a prazo.
+    private async ParcelamentoDaCondicao ( codCondDePag: number, juroCondPag: string | null | undefined, vlrTotal: string, dtEmissao: string )
+    {
+        const parcelasCondicao = await this.parcelasCondicaoRepo.List ( 100, 0, codCondDePag );
+
+        if ( parcelasCondicao.length === 0 )
+        {
+            throw new AppError ( 'A condição de pagamento não possui parcelas cadastradas.', 400 );
+        }
+
+        const parcelas    = CalcularParcelasCompra ( vlrTotal, parcelasCondicao, dtEmissao, juroCondPag ?? '0' );
+        const aPrazo      = parcelas.reduce ( ( soma, parcela ) => soma + ParaCentavos ( parcela.valor ), 0 );
+
+        return {
+            juros:       DeCentavos ( aPrazo - ParaCentavos ( vlrTotal ) ),
+            totalAPrazo: DeCentavos ( aPrazo ),
+            parcelas,
         };
     }
 
@@ -191,7 +206,7 @@ export class ComprasService
 
         const calculo = CalcularCompra ( data );
 
-        this.AssertSomaParcelas ( data, calculo.vlrTotal );
+        await this.AssertSomaParcelas ( data, calculo.vlrTotal );
 
         await WithTransaction ( async ( transaction ) =>
         {
@@ -225,7 +240,7 @@ export class ComprasService
                 );
             }
 
-            await this.contasPagamentoService.CreatePagamentosPorCompra ( id, codUser, transaction );
+            await this.contasPagamentoService.CreatePagamentosPorCompra ( id, calculo.vlrTotal, codUser, transaction );
 
             await this.notasFiscaisService.GerarNotaDaCompra ( id, { fretePorConta, infoCompl }, codUser, transaction );
         } );
@@ -335,16 +350,24 @@ export class ComprasService
         } );
     }
 
-    // RN023 — a soma das parcelas fecha exatamente no vlrTotal calculado aqui.
-    private AssertSomaParcelas ( data: CabecalhoCompraInput, vlrTotal: string )
+    // RN023 — a soma das parcelas fecha exatamente no total a prazo calculado aqui: o
+    // vlrTotal mais os juros da condição. Sem juro, é o próprio vlrTotal.
+    private async AssertSomaParcelas ( data: CabecalhoCompraInput, vlrTotal: string )
     {
-        const somaCentavos = data.parcelas.reduce ( ( soma, parcela ) => soma + Math.round ( Number ( parcela.valor ) * 100 ), 0 );
+        const condicao = await this.condicoesRepo.FindById ( data.codCondDePag );
 
-        if ( somaCentavos !== Math.round ( Number ( vlrTotal ) * 100 ) )
+        const { juros, totalAPrazo } = Number ( condicao?.juroCondPag ?? 0 ) > 0
+            ? await this.ParcelamentoDaCondicao ( data.codCondDePag, condicao!.juroCondPag, vlrTotal, data.dtEmissao )
+            : { juros: '0.00', totalAPrazo: vlrTotal };
+
+        const somaCentavos = data.parcelas.reduce ( ( soma, parcela ) => soma + ParaCentavos ( parcela.valor ), 0 );
+
+        if ( somaCentavos !== ParaCentavos ( totalAPrazo ) )
         {
             throw new AppError
             (
-                `A soma das parcelas (R$ ${ ( somaCentavos / 100 ).toFixed ( 2 ) }) deve ser igual ao total da compra (R$ ${ vlrTotal }).`,
+                `A soma das parcelas (R$ ${ DeCentavos ( somaCentavos ) }) deve ser igual ao total a prazo da compra `
+                + `(R$ ${ totalAPrazo } = total R$ ${ vlrTotal } + juros R$ ${ juros }).`,
                 400
             );
         }
