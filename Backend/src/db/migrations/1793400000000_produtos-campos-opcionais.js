@@ -14,15 +14,15 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Produtos"
       ALTER COLUMN "custoProd"  DROP NOT NULL,
       ALTER COLUMN "estoque"    DROP NOT NULL,
       ALTER COLUMN "precoVenda" DROP NOT NULL,
       ALTER COLUMN "pesoBruto"  DROP NOT NULL,
       ALTER COLUMN "pesoLiq"    DROP NOT NULL;
-  ` );
+  `);
 };
 
 /**
@@ -33,8 +33,8 @@ export const up = ( pgm ) => {
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     UPDATE "Produtos" SET "custoProd"  = 0 WHERE "custoProd"  IS NULL;
     UPDATE "Produtos" SET "estoque"    = 0 WHERE "estoque"    IS NULL;
     UPDATE "Produtos" SET "precoVenda" = 0 WHERE "precoVenda" IS NULL;
@@ -47,5 +47,5 @@ export const down = ( pgm ) => {
       ALTER COLUMN "precoVenda" SET NOT NULL,
       ALTER COLUMN "pesoBruto"  SET NOT NULL,
       ALTER COLUMN "pesoLiq"    SET NOT NULL;
-  ` );
+  `);
 };

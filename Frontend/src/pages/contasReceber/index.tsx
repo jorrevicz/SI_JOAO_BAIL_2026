@@ -10,10 +10,22 @@ import {
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
-import { contasReceberService, type ContaAReceber, type ContaAReceberListagem } from '../../services/contasReceber';
 import {
-  Toolbar, GrupoBotoes, Botao, InputBusca,
-  TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
+  contasReceberService,
+  type ContaAReceber,
+  type ContaAReceberListagem,
+} from '../../services/contasReceber';
+import {
+  Toolbar,
+  GrupoBotoes,
+  Botao,
+  InputBusca,
+  TabelaWrapper,
+  Tabela,
+  RodapeTabela,
+  Paginacao,
+  PaginacaoInfo,
+  Alerta,
 } from './style';
 import ContaReceberForm, { type ModoConta } from './ContaReceberForm';
 import { InfoBlock } from '../../components/tabela/style';
@@ -36,7 +48,8 @@ export default function ContasReceberPage() {
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
 
   const carregar = () =>
-    contasReceberService.listar()
+    contasReceberService
+      .listar()
       .then(setDados)
       .catch((err: Error) => setErro(err.message));
 
@@ -54,44 +67,86 @@ export default function ContasReceberPage() {
     columnHelper.accessor('serie', { meta: { numerico: true }, header: 'Série' }),
     columnHelper.accessor('numero', { meta: { numerico: true }, header: 'Número' }),
     columnHelper.accessor('parcela', { meta: { numerico: true }, header: 'Parcela' }),
-    columnHelper.accessor('codCliente', { meta: { numerico: true }, header: () => <>Código<br />Cliente</> }),
-    columnHelper.accessor('cliente', { header: 'Cliente', cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock> }),
-    columnHelper.accessor('codFormaDePag', { meta: { numerico: true }, header: () => <>Código<br />Forma de Pagamento</> }),
-    columnHelper.accessor('formaDePag', { header: () => <>Forma de<br />Pagamento</>, cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock> }),
-    columnHelper.accessor(
-      'dtBaixa',
-      { header: 'Data da Baixa', cell: (info) => <InfoBlock>{info.getValue() ? formatarData(info.getValue()!) : '—'}</InfoBlock> }
-    ),
-    columnHelper.accessor(
-      'dtVencimento',
-      { header: 'Vencimento', cell: (info) => <InfoBlock>{info.getValue() ? formatarData(info.getValue()!) : '—'}</InfoBlock> }
-    ),
+    columnHelper.accessor('codCliente', {
+      meta: { numerico: true },
+      header: () => (
+        <>
+          Código
+          <br />
+          Cliente
+        </>
+      ),
+    }),
+    columnHelper.accessor('cliente', {
+      header: 'Cliente',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('codFormaDePag', {
+      meta: { numerico: true },
+      header: () => (
+        <>
+          Código
+          <br />
+          Forma de Pagamento
+        </>
+      ),
+    }),
+    columnHelper.accessor('formaDePag', {
+      header: () => (
+        <>
+          Forma de
+          <br />
+          Pagamento
+        </>
+      ),
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('dtBaixa', {
+      header: 'Data da Baixa',
+      cell: (info) => (
+        <InfoBlock>{info.getValue() ? formatarData(info.getValue()!) : '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('dtVencimento', {
+      header: 'Vencimento',
+      cell: (info) => (
+        <InfoBlock>{info.getValue() ? formatarData(info.getValue()!) : '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('valor', { meta: { numerico: true }, header: 'Valor' }),
     columnHelper.accessor('juro', { meta: { numerico: true }, header: 'Juro' }),
     columnHelper.accessor('desconto', { meta: { numerico: true }, header: 'Desconto' }),
     columnHelper.accessor('multa', { meta: { numerico: true }, header: 'Multa' }),
-    columnHelper.accessor('valorBaixa', { meta: { numerico: true }, header: 'Valor Recebido', cell: (info) => info.getValue() ?? '—' }),
-    columnHelper.accessor(
-      'justificativaCancelamento',
-      {
-        header: 'Cancelamento',
-        cell: (info) => (
-          <InfoBlock>
-            {info.getValue() ?? '—'}
-          </InfoBlock>
-        ),
-      }
-    ),
-    columnHelper.accessor(
-      'dtCriacao',
-      { header: 'Criação', cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock> }
-    ),
-    columnHelper.accessor(
-      'dtEdicao',
-      { header: 'Edição', cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock> }
-    ),
-    columnHelper.accessor('codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: (info) => info.getValue() ?? '-' }),
-    columnHelper.accessor('isActive', { header: 'Status', cell: (info) => (info.getValue() ? 'Ativo' : 'Inativo') }),
+    columnHelper.accessor('valorBaixa', {
+      meta: { numerico: true },
+      header: 'Valor Recebido',
+      cell: (info) => info.getValue() ?? '—',
+    }),
+    columnHelper.accessor('justificativaCancelamento', {
+      header: 'Cancelamento',
+      cell: (info) => <InfoBlock>{info.getValue() ?? '—'}</InfoBlock>,
+    }),
+    columnHelper.accessor('dtCriacao', {
+      header: 'Criação',
+      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('dtEdicao', {
+      header: 'Edição',
+      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('codUser', {
+      meta: { numerico: true },
+      header: 'Código Usuário',
+      cell: (info) => info.getValue() ?? '-',
+    }),
+    columnHelper.accessor('isActive', {
+      header: 'Status',
+      cell: (info) => (info.getValue() ? 'Ativo' : 'Inativo'),
+    }),
     columnHelper.display({
       id: 'acoes',
       header: 'Ações',
@@ -103,20 +158,24 @@ export default function ContasReceberPage() {
           <GrupoBotoes>
             <Botao
               $variante="secundario"
-              onClick={(evento) => { evento.stopPropagation(); abrirForm(conta, 'consulta'); }}
+              onClick={(evento) => {
+                evento.stopPropagation();
+                abrirForm(conta, 'consulta');
+              }}
             >
               Consultar
             </Botao>
-            {
-              !cancelada && (
-                <Botao
-                  $variante="perigo"
-                  onClick={(evento) => { evento.stopPropagation(); abrirForm(conta, 'cancelar'); }}
-                >
-                  Cancelar
-                </Botao>
-              )
-            }
+            {!cancelada && (
+              <Botao
+                $variante="perigo"
+                onClick={(evento) => {
+                  evento.stopPropagation();
+                  abrirForm(conta, 'cancelar');
+                }}
+              >
+                Cancelar
+              </Botao>
+            )}
           </GrupoBotoes>
         );
       },
@@ -124,20 +183,18 @@ export default function ContasReceberPage() {
   ];
 
   // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable(
-    {
-      data: dados,
-      columns,
-      state: { sorting, globalFilter, pagination },
-      onSortingChange: setSorting,
-      onGlobalFilterChange: setGlobalFilter,
-      onPaginationChange: setPagination,
-      getCoreRowModel: getCoreRowModel(),
-      getSortedRowModel: getSortedRowModelInativosAoFinal(),
-      getFilteredRowModel: getFilteredRowModel(),
-      getPaginationRowModel: getPaginationRowModel(),
-    }
-  );
+  const table = useReactTable({
+    data: dados,
+    columns,
+    state: { sorting, globalFilter, pagination },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModelInativosAoFinal(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
 
   return (
     <section>
@@ -162,9 +219,17 @@ export default function ContasReceberPage() {
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <th key={header.id} className={ classeAlinhamento ( header.column ) } onClick={header.column.getToggleSortingHandler()}>
+                  <th
+                    key={header.id}
+                    className={classeAlinhamento(header.column)}
+                    onClick={header.column.getToggleSortingHandler()}
+                  >
                     {flexRender(header.column.columnDef.header, header.getContext())}
-                    {header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : ''}
+                    {header.column.getIsSorted() === 'asc'
+                      ? ' ↑'
+                      : header.column.getIsSorted() === 'desc'
+                        ? ' ↓'
+                        : ''}
                   </th>
                 ))}
               </tr>
@@ -174,7 +239,9 @@ export default function ContasReceberPage() {
             {table.getRowModel().rows.map((row) => (
               <tr key={ChaveConta(row.original)}>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className={ classeAlinhamento ( cell.column ) }>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                  <td key={cell.id} className={classeAlinhamento(cell.column)}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
                 ))}
               </tr>
             ))}
@@ -192,7 +259,8 @@ export default function ContasReceberPage() {
             ← Anterior
           </Botao>
           <PaginacaoInfo>
-            Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()} · {table.getFilteredRowModel().rows.length} itens
+            Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()} ·{' '}
+            {table.getFilteredRowModel().rows.length} itens
           </PaginacaoInfo>
           <Botao
             $variante="secundario"
@@ -215,7 +283,6 @@ export default function ContasReceberPage() {
           onCancelar={() => setEditando(null)}
         />
       )}
-
     </section>
   );
 }

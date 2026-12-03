@@ -6,32 +6,18 @@ import { ProcedimentosController } from './procedimentos.controller';
 const ProcedimentosRouter = Router();
 const controller = new ProcedimentosController();
 
-ProcedimentosRouter.get
-(
-    '/',
-    controller.ListProcedimentosController
+ProcedimentosRouter.get('/', controller.ListProcedimentosController);
+ProcedimentosRouter.get('/:id', controller.GetByIdProcedimentosController);
+ProcedimentosRouter.post(
+  '/',
+  Validate(createProcedimentoSchema),
+  controller.CreateProcedimentosController
 );
-ProcedimentosRouter.get
-(
-    '/:id',
-    controller.GetByIdProcedimentosController
+ProcedimentosRouter.put(
+  '/:id',
+  Validate(updateProcedimentoSchema),
+  controller.UpdateProcedimentosController
 );
-ProcedimentosRouter.post
-(
-    '/',
-    Validate ( createProcedimentoSchema ),
-    controller.CreateProcedimentosController
-);
-ProcedimentosRouter.put
-(
-    '/:id',
-    Validate ( updateProcedimentoSchema ),
-    controller.UpdateProcedimentosController
-);
-ProcedimentosRouter.delete
-(
-    '/:id',
-    controller.RemoveProcedimentosController
-);
+ProcedimentosRouter.delete('/:id', controller.RemoveProcedimentosController);
 
 export default ProcedimentosRouter;

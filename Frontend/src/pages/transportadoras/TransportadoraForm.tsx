@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { veiculosService } from '../../services/veiculos';
 import { ApiError } from '../../services/api';
-import { transportadorasService, type Transportadora, type CreateTransportadoraInput } from '../../services/transportadoras';
+import {
+  transportadorasService,
+  type Transportadora,
+  type CreateTransportadoraInput,
+} from '../../services/transportadoras';
 import { paraDataInput, hojeParaDataInput } from '../../utils/formatters';
 import { type Genero } from '../../services/clientes';
 import { FormModal, FormSecao, FormCampo, FormAcoes, Botao } from './style';
@@ -11,8 +15,14 @@ import { cidadesService } from '../../services/cidades';
 import { VeiculoConsulta } from '../veiculos/VeiculoConsulta';
 import { CampoConsulta } from '../../components/campoConsulta';
 import { useCampoConsulta } from '../../hooks/campoConsulta';
-import { comErroDoCampo, validarCep, validarCnpj, validarCpf, validarEmail, validarTelefone } from '../../utils/validators';
-
+import {
+  comErroDoCampo,
+  validarCep,
+  validarCnpj,
+  validarCpf,
+  validarEmail,
+  validarTelefone,
+} from '../../utils/validators';
 
 interface Props {
   inicial: Partial<Transportadora>;
@@ -43,23 +53,19 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
     genero: inicial.genero ?? undefined,
     isActive: inicial.isActive ?? true,
   });
-  const campoCidade = useCampoConsulta(
-    {
-      codigoInicial: inicial.codCidade,
-      buscar: cidadesService.obter,
-      codigoDe: (entidade) => entidade.codCidade,
-      descricaoDe: (entidade) => entidade.cidade,
-    }
-  );
+  const campoCidade = useCampoConsulta({
+    codigoInicial: inicial.codCidade,
+    buscar: cidadesService.obter,
+    codigoDe: (entidade) => entidade.codCidade,
+    descricaoDe: (entidade) => entidade.cidade,
+  });
 
-  const campoVeiculo = useCampoConsulta(
-    {
-      codigoInicial: inicial.codVeiculo,
-      buscar: veiculosService.obter,
-      codigoDe: (entidade) => entidade.codVeiculo,
-      descricaoDe: (entidade) => entidade.placaVeiculo,
-    }
-  );
+  const campoVeiculo = useCampoConsulta({
+    codigoInicial: inicial.codVeiculo,
+    buscar: veiculosService.obter,
+    codigoDe: (entidade) => entidade.codVeiculo,
+    descricaoDe: (entidade) => entidade.placaVeiculo,
+  });
 
   const [erro, setErro] = useState('');
   const [errosCampo, setErrosCampo] = useState<Record<string, string>>({});
@@ -83,8 +89,7 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
       return;
     }
 
-    const dados: CreateTransportadoraInput =
-    {
+    const dados: CreateTransportadoraInput = {
       codCidade: campoCidade.codigo,
       transportadora: form.transportadora,
       codVeiculo: campoVeiculo.codigo || undefined,
@@ -111,20 +116,16 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
     try {
       if (editando) {
         onSalvo(await transportadorasService.atualizar(inicial.codTransp!, dados));
-      }
-      else {
+      } else {
         onSalvo(await transportadorasService.criar(dados));
       }
-    }
-    catch (err) {
+    } catch (err) {
       if (err instanceof ApiError && err.erros) {
         setErrosCampo(err.erros);
-      }
-      else {
+      } else {
         setErro((err as Error).message);
       }
-    }
-    finally {
+    } finally {
       setSalvando(false);
     }
   };
@@ -138,12 +139,21 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
         onSubmit={submit}
       >
         <FormSecao>
-          <FormCampo label="Tipo de pessoa" obrigatorio colunas={1.8} htmlFor="tipoPessoa" erro={errosCampo.tipoPessoa}>
+          <FormCampo
+            label="Tipo de pessoa"
+            obrigatorio
+            colunas={1.8}
+            htmlFor="tipoPessoa"
+            erro={errosCampo.tipoPessoa}
+          >
             <select
               id="tipoPessoa"
               value={form.tipoPessoa}
               onChange={(evento) =>
-                setForm({ ...form, tipoPessoa: evento.target.value.toUpperCase() as 'FISICA' | 'JURIDICA' })
+                setForm({
+                  ...form,
+                  tipoPessoa: evento.target.value.toUpperCase() as 'FISICA' | 'JURIDICA',
+                })
               }
               required
               autoFocus
@@ -154,17 +164,25 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
             </select>
           </FormCampo>
 
-          <FormCampo label="Transportadora" obrigatorio colunas={8} htmlFor="transportadora" erro={errosCampo.transportadora}>
+          <FormCampo
+            label="Transportadora"
+            obrigatorio
+            colunas={8}
+            htmlFor="transportadora"
+            erro={errosCampo.transportadora}
+          >
             <input
               id="transportadora"
               value={form.transportadora}
-              onChange={(evento) => setForm({ ...form, transportadora: evento.target.value.toUpperCase() })}
+              onChange={(evento) =>
+                setForm({ ...form, transportadora: evento.target.value.toUpperCase() })
+              }
               maxLength={128}
               required
             />
           </FormCampo>
 
-          <FormCampo label='Status' colunas={2}>
+          <FormCampo label="Status" colunas={2}>
             <CaixaSelecao
               value={form.isActive}
               onChange={(evento) => setForm({ ...form, isActive: evento })}
@@ -172,137 +190,194 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
           </FormCampo>
         </FormSecao>
 
-        {
-          pessoaFisica && (
-            <>
-              <FormSecao>
-                <FormCampo label="Apelido" colunas={3} htmlFor="apelido" erro={errosCampo.apelido}>
-                  <input
-                    id="apelido"
-                    value={form.apelido ?? ''}
-                    onChange={(evento) => setForm({ ...form, apelido: evento.target.value.toUpperCase() || undefined })}
-                    maxLength={60}
-                  />
-                </FormCampo>
+        {pessoaFisica && (
+          <>
+            <FormSecao>
+              <FormCampo label="Apelido" colunas={3} htmlFor="apelido" erro={errosCampo.apelido}>
+                <input
+                  id="apelido"
+                  value={form.apelido ?? ''}
+                  onChange={(evento) =>
+                    setForm({ ...form, apelido: evento.target.value.toUpperCase() || undefined })
+                  }
+                  maxLength={60}
+                />
+              </FormCampo>
 
-                <FormCampo label="Data de nascimento" colunas={1.8} htmlFor="dtNascimento" erro={errosCampo.dtNascimento}>
-                  <input
-                    id="dtNascimento"
-                    type="date"
-                    value={form.dtNascimento ?? ''}
-                    max={hojeParaDataInput()}
-                    onChange={(evento) => setForm({ ...form, dtNascimento: evento.target.value || undefined })}
-                  />
-                </FormCampo>
+              <FormCampo
+                label="Data de nascimento"
+                colunas={1.8}
+                htmlFor="dtNascimento"
+                erro={errosCampo.dtNascimento}
+              >
+                <input
+                  id="dtNascimento"
+                  type="date"
+                  value={form.dtNascimento ?? ''}
+                  max={hojeParaDataInput()}
+                  onChange={(evento) =>
+                    setForm({ ...form, dtNascimento: evento.target.value || undefined })
+                  }
+                />
+              </FormCampo>
 
-                <FormCampo label="Gênero" colunas={1.8} htmlFor="genero" erro={errosCampo.genero}>
-                  <select
-                    id="genero"
-                    value={form.genero ?? ''}
-                    onChange={(evento) => setForm({ ...form, genero: (evento.target.value as Genero) || undefined })}
-                  >
-                    <option value="">— Selecione —</option>
-                    <option value="MASCULINO">Masculino</option>
-                    <option value="FEMININO">Feminino</option>
-                    <option value="OUTRO">Outro</option>
-                  </select>
-                </FormCampo>
-              </FormSecao>
+              <FormCampo label="Gênero" colunas={1.8} htmlFor="genero" erro={errosCampo.genero}>
+                <select
+                  id="genero"
+                  value={form.genero ?? ''}
+                  onChange={(evento) =>
+                    setForm({ ...form, genero: (evento.target.value as Genero) || undefined })
+                  }
+                >
+                  <option value="">— Selecione —</option>
+                  <option value="MASCULINO">Masculino</option>
+                  <option value="FEMININO">Feminino</option>
+                  <option value="OUTRO">Outro</option>
+                </select>
+              </FormCampo>
+            </FormSecao>
 
-              <FormSecao>
-                <FormCampo label="RG" colunas={2.7} htmlFor="rg" erro={errosCampo.rg}>
-                  <input className="numerico"
-                    id="rg"
-                    value={form.rg ?? ''}
-                    onChange={(evento) => setForm({ ...form, rg: evento.target.value.toUpperCase() || undefined })}
-                    maxLength={20}
-                  />
-                </FormCampo>
+            <FormSecao>
+              <FormCampo label="RG" colunas={2.7} htmlFor="rg" erro={errosCampo.rg}>
+                <input
+                  className="numerico"
+                  id="rg"
+                  value={form.rg ?? ''}
+                  onChange={(evento) =>
+                    setForm({ ...form, rg: evento.target.value.toUpperCase() || undefined })
+                  }
+                  maxLength={20}
+                />
+              </FormCampo>
 
-                <FormCampo label="CPF" colunas={1.8} htmlFor="cpfCnpjTransp" erro={errosCampo.cpfCnpjTransp}>
-                  <input
-                    id="cpfCnpjTransp"
-                    type='text'
-                    inputMode='numeric'
-                    value={form.cpfCnpjTransp}
-                    onChange={(evento) => {
-                      setForm({ ...form, cpfCnpjTransp: evento.target.value.replace(/\D/g, '') });
-                      setErrosCampo((anterior) => comErroDoCampo(anterior, 'cpfCnpjTransp', validarCpf(evento.target.value)));
-                    }}
-                    maxLength={14}
-                    placeholder="Somente dígitos"
-                    required
-                  />
-                </FormCampo>
-              </FormSecao>
-            </>
-          )
-        }
+              <FormCampo
+                label="CPF"
+                colunas={1.8}
+                htmlFor="cpfCnpjTransp"
+                erro={errosCampo.cpfCnpjTransp}
+              >
+                <input
+                  id="cpfCnpjTransp"
+                  type="text"
+                  inputMode="numeric"
+                  value={form.cpfCnpjTransp}
+                  onChange={(evento) => {
+                    setForm({ ...form, cpfCnpjTransp: evento.target.value.replace(/\D/g, '') });
+                    setErrosCampo((anterior) =>
+                      comErroDoCampo(anterior, 'cpfCnpjTransp', validarCpf(evento.target.value))
+                    );
+                  }}
+                  maxLength={14}
+                  placeholder="Somente dígitos"
+                  required
+                />
+              </FormCampo>
+            </FormSecao>
+          </>
+        )}
 
-        {
-          pessoaJuridica && (
-            <>
-              <FormSecao>
-                <FormCampo label="Nome fantasia" colunas={6} htmlFor="nomeFantasia" erro={errosCampo.nomeFantasia}>
-                  <input
-                    id="nomeFantasia"
-                    value={form.nomeFantasia ?? ''}
-                    onChange={(evento) => setForm({ ...form, nomeFantasia: evento.target.value.toUpperCase() || undefined })}
-                    maxLength={60}
-                  />
-                </FormCampo>
+        {pessoaJuridica && (
+          <>
+            <FormSecao>
+              <FormCampo
+                label="Nome fantasia"
+                colunas={6}
+                htmlFor="nomeFantasia"
+                erro={errosCampo.nomeFantasia}
+              >
+                <input
+                  id="nomeFantasia"
+                  value={form.nomeFantasia ?? ''}
+                  onChange={(evento) =>
+                    setForm({
+                      ...form,
+                      nomeFantasia: evento.target.value.toUpperCase() || undefined,
+                    })
+                  }
+                  maxLength={60}
+                />
+              </FormCampo>
 
-                <FormCampo label="Data de fundação" colunas={2} htmlFor="dtFundacao" erro={errosCampo.dtFundacao}>
-                  <input
-                    id="dtFundacao"
-                    type="date"
-                    value={form.dtFundacao ?? ''}
-                    max={hojeParaDataInput()}
-                    onChange={(evento) => setForm({ ...form, dtFundacao: evento.target.value || undefined })}
-                  />
-                </FormCampo>
-              </FormSecao>
+              <FormCampo
+                label="Data de fundação"
+                colunas={2}
+                htmlFor="dtFundacao"
+                erro={errosCampo.dtFundacao}
+              >
+                <input
+                  id="dtFundacao"
+                  type="date"
+                  value={form.dtFundacao ?? ''}
+                  max={hojeParaDataInput()}
+                  onChange={(evento) =>
+                    setForm({ ...form, dtFundacao: evento.target.value || undefined })
+                  }
+                />
+              </FormCampo>
+            </FormSecao>
 
-              <FormSecao>
-                <FormCampo label="CNPJ" colunas={1.8} htmlFor="cpfCnpjTransp" erro={errosCampo.cpfCnpjTransp}>
-                  <input
-                    id="cpfCnpjTransp"
-                    type='text'
-                    inputMode='numeric'
-                    value={form.cpfCnpjTransp}
-                    onChange={(evento) => {
-                      setForm({ ...form, cpfCnpjTransp: evento.target.value.replace(/\D/g, '') });
-                      setErrosCampo((anterior) => comErroDoCampo(anterior, 'cpfCnpjTransp', validarCnpj(evento.target.value)));
-                    }}
-                    maxLength={14}
-                    placeholder="Somente dígitos"
-                  />
-                </FormCampo>
+            <FormSecao>
+              <FormCampo
+                label="CNPJ"
+                colunas={1.8}
+                htmlFor="cpfCnpjTransp"
+                erro={errosCampo.cpfCnpjTransp}
+              >
+                <input
+                  id="cpfCnpjTransp"
+                  type="text"
+                  inputMode="numeric"
+                  value={form.cpfCnpjTransp}
+                  onChange={(evento) => {
+                    setForm({ ...form, cpfCnpjTransp: evento.target.value.replace(/\D/g, '') });
+                    setErrosCampo((anterior) =>
+                      comErroDoCampo(anterior, 'cpfCnpjTransp', validarCnpj(evento.target.value))
+                    );
+                  }}
+                  maxLength={14}
+                  placeholder="Somente dígitos"
+                />
+              </FormCampo>
 
-                <FormCampo label="Inscrição Estadual de Substituição Tributária" colunas={5} htmlFor="inscEstTranspSubTrib" erro={errosCampo.inscEstTranspSubTrib}>
-                  <input className="numerico"
-                    id="inscEstTranspSubTrib"
-                    type='text'
-                    value={form.inscEstTranspSubTrib}
-                    onChange={(evento) => setForm({ ...form, inscEstTranspSubTrib: evento.target.value })}
-                    maxLength={15}
-                  />
-                </FormCampo>
-              </FormSecao>
-            </>
-          )
-        }
+              <FormCampo
+                label="Inscrição Estadual de Substituição Tributária"
+                colunas={5}
+                htmlFor="inscEstTranspSubTrib"
+                erro={errosCampo.inscEstTranspSubTrib}
+              >
+                <input
+                  className="numerico"
+                  id="inscEstTranspSubTrib"
+                  type="text"
+                  value={form.inscEstTranspSubTrib}
+                  onChange={(evento) =>
+                    setForm({ ...form, inscEstTranspSubTrib: evento.target.value })
+                  }
+                  maxLength={15}
+                />
+              </FormCampo>
+            </FormSecao>
+          </>
+        )}
 
         <FormSecao>
-          <FormCampo label="Telefone (celular)" obrigatorio colunas={1.8} htmlFor="foneTransp" erro={errosCampo.foneTransp}>
+          <FormCampo
+            label="Telefone (celular)"
+            obrigatorio
+            colunas={1.8}
+            htmlFor="foneTransp"
+            erro={errosCampo.foneTransp}
+          >
             <input
               id="foneTransp"
-              type='text'
-              inputMode='numeric'
+              type="text"
+              inputMode="numeric"
               value={form.foneTransp}
               onChange={(evento) => {
                 setForm({ ...form, foneTransp: evento.target.value.replace(/\D/g, '') });
-                setErrosCampo((anterior) => comErroDoCampo(anterior, 'foneTransp', validarTelefone(evento.target.value)));
+                setErrosCampo((anterior) =>
+                  comErroDoCampo(anterior, 'foneTransp', validarTelefone(evento.target.value))
+                );
               }}
               maxLength={15}
               placeholder="5511988887777"
@@ -310,15 +385,22 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
             />
           </FormCampo>
 
-          <FormCampo label="Telefone fixo" colunas={1.7} htmlFor="foneFixo" erro={errosCampo.foneFixo}>
+          <FormCampo
+            label="Telefone fixo"
+            colunas={1.7}
+            htmlFor="foneFixo"
+            erro={errosCampo.foneFixo}
+          >
             <input
               id="foneFixo"
-              type='text'
-              inputMode='numeric'
+              type="text"
+              inputMode="numeric"
               value={form.foneFixo ?? ''}
               onChange={(evento) => {
                 setForm({ ...form, foneFixo: evento.target.value.replace(/\D/g, '') || undefined });
-                setErrosCampo((anterior) => comErroDoCampo(anterior, 'foneFixo', validarTelefone(evento.target.value)));
+                setErrosCampo((anterior) =>
+                  comErroDoCampo(anterior, 'foneFixo', validarTelefone(evento.target.value))
+                );
               }}
               maxLength={15}
               placeholder="551133334444"
@@ -328,11 +410,13 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
           <FormCampo label="E-mail" obrigatorio colunas={4} htmlFor="email" erro={errosCampo.email}>
             <input
               id="email"
-              type='email'
+              type="email"
               value={form.email}
               onChange={(evento) => {
                 setForm({ ...form, email: evento.target.value.trim() });
-                setErrosCampo((anterior) => comErroDoCampo(anterior, 'email', validarEmail(evento.target.value.trim())));
+                setErrosCampo((anterior) =>
+                  comErroDoCampo(anterior, 'email', validarEmail(evento.target.value.trim()))
+                );
               }}
               maxLength={254}
               required
@@ -341,15 +425,23 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
         </FormSecao>
 
         <FormSecao>
-          <FormCampo label="CEP" obrigatorio colunas={1.7} htmlFor="cepTransp" erro={errosCampo.cepTransp}>
+          <FormCampo
+            label="CEP"
+            obrigatorio
+            colunas={1.7}
+            htmlFor="cepTransp"
+            erro={errosCampo.cepTransp}
+          >
             <input
               id="cepTransp"
-              type='text'
-              inputMode='numeric'
+              type="text"
+              inputMode="numeric"
               value={form.cepTransp}
               onChange={(evento) => {
                 setForm({ ...form, cepTransp: evento.target.value.replace(/\D/g, '') });
-                setErrosCampo((anterior) => comErroDoCampo(anterior, 'cepTransp', validarCep(evento.target.value)));
+                setErrosCampo((anterior) =>
+                  comErroDoCampo(anterior, 'cepTransp', validarCep(evento.target.value))
+                );
               }}
               maxLength={8}
               placeholder="Somente dígitos"
@@ -357,32 +449,54 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
             />
           </FormCampo>
 
-          <FormCampo label="Endereço" colunas={5} htmlFor="enderecoTransp" erro={errosCampo.enderecoTransp}>
+          <FormCampo
+            label="Endereço"
+            colunas={5}
+            htmlFor="enderecoTransp"
+            erro={errosCampo.enderecoTransp}
+          >
             <input
               id="enderecoTransp"
               value={form.enderecoTransp ?? ''}
-              onChange={(evento) => setForm({ ...form, enderecoTransp: evento.target.value.toUpperCase() || undefined })}
+              onChange={(evento) =>
+                setForm({ ...form, enderecoTransp: evento.target.value.toUpperCase() || undefined })
+              }
               maxLength={35}
             />
           </FormCampo>
 
-          <FormCampo label="Número" colunas={1} htmlFor="numeroTransp" erro={errosCampo.numeroTransp}>
+          <FormCampo
+            label="Número"
+            colunas={1}
+            htmlFor="numeroTransp"
+            erro={errosCampo.numeroTransp}
+          >
             <input
               id="numeroTransp"
               inputMode="numeric"
               value={form.numeroTransp ?? ''}
               onChange={(evento) =>
-                setForm({ ...form, numeroTransp: Number(evento.target.value.replace(/\D/g, '')) || undefined })
+                setForm({
+                  ...form,
+                  numeroTransp: Number(evento.target.value.replace(/\D/g, '')) || undefined,
+                })
               }
               maxLength={6}
             />
           </FormCampo>
 
-          <FormCampo label="Bairro" colunas={4} htmlFor="bairroTransp" erro={errosCampo.bairroTransp}>
+          <FormCampo
+            label="Bairro"
+            colunas={4}
+            htmlFor="bairroTransp"
+            erro={errosCampo.bairroTransp}
+          >
             <input
               id="bairroTransp"
               value={form.bairroTransp ?? ''}
-              onChange={(evento) => setForm({ ...form, bairroTransp: evento.target.value.toUpperCase() || undefined })}
+              onChange={(evento) =>
+                setForm({ ...form, bairroTransp: evento.target.value.toUpperCase() || undefined })
+              }
               maxLength={100}
             />
           </FormCampo>

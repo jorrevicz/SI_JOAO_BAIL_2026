@@ -13,170 +13,170 @@ import { formatarData } from '../../utils/formatters';
 import { InfoBlock } from '../../components/tabela/style';
 import { paisesService, type Pais } from '../../services/paises';
 import {
-  Toolbar, GrupoBotoes, Botao, InputBusca,
-  TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
+  Toolbar,
+  GrupoBotoes,
+  Botao,
+  InputBusca,
+  TabelaWrapper,
+  Tabela,
+  RodapeTabela,
+  Paginacao,
+  PaginacaoInfo,
+  Alerta,
 } from './style';
 import PaisForm from './PaisForm';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper < Pais >();
+const columnHelper = createColumnHelper<Pais>();
 
-export function PaisesPage ()
-{
+export function PaisesPage() {
   'use no memo';
-  const [ dados, setDados ] = useState < Pais[] > ( [] );
-  const [ editando, setEditando ] = useState < Partial < Pais > | null >( null );
-  const [ erro, setErro ] = useState ( '' );
-  const { sorting, setSorting } = useTabelaOrdenada ( 'pais' );
-  const [ globalFilter, setGlobalFilter ] = useState ( '' );
-  const [ pagination, setPagination ] = useState < PaginationState > ( { pageIndex: 0, pageSize: 25 } );
+  const [dados, setDados] = useState<Pais[]>([]);
+  const [editando, setEditando] = useState<Partial<Pais> | null>(null);
+  const [erro, setErro] = useState('');
+  const { sorting, setSorting } = useTabelaOrdenada('pais');
+  const [globalFilter, setGlobalFilter] = useState('');
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
 
   const carregar = () =>
-    paisesService.listar ( ).then ( setDados ).catch ( ( err: Error ) => setErro ( err.message ) );
+    paisesService
+      .listar()
+      .then(setDados)
+      .catch((err: Error) => setErro(err.message));
 
-  useEffect ( () =>
-  {
+  useEffect(() => {
     carregar();
-  }, [ ] );
+  }, []);
 
-  const excluir = async ( id: number ) =>
-  {
-    if ( !confirm ( 'Confirma a exclusão deste país?' ) )
-    {
+  const excluir = async (id: number) => {
+    if (!confirm('Confirma a exclusão deste país?')) {
       return;
     }
-    setErro ( '' );
+    setErro('');
 
-    try
-    {
-      await paisesService.remover ( id );
-      
+    try {
+      await paisesService.remover(id);
+
       carregar();
-    }
-    catch ( err )
-    {
-      setErro ( ( err as Error ).message );
+    } catch (err) {
+      setErro((err as Error).message);
     }
   };
 
   const columns = [
-    columnHelper.accessor ( 'codPais', { meta: { numerico: true }, header: 'Código' } ),
-    columnHelper.accessor ( 'pais', { header: 'País' } ),
-    columnHelper.accessor ( 'sigla', { header: 'Sigla' } ),
-    columnHelper.accessor (
-      'ddi',
-      { meta: { numerico: true }, header: 'DDI', cell: ( info ) => info.getValue() ?? '—' }
-    ),
-    columnHelper.accessor (
-      'moeda',
-      { header: 'Moeda', cell: ( info ) => info.getValue() ?? '—' }
-    ),
-    columnHelper.accessor (
-      'dtCriacao',
-      { header: 'Criação', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
-    ),
-    columnHelper.accessor (
-      'dtEdicao',
-      { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
-    ),
-    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
-    columnHelper.accessor ( 'isActive', { header: 'Status' } ),
-    columnHelper.display ( {
+    columnHelper.accessor('codPais', { meta: { numerico: true }, header: 'Código' }),
+    columnHelper.accessor('pais', { header: 'País' }),
+    columnHelper.accessor('sigla', { header: 'Sigla' }),
+    columnHelper.accessor('ddi', {
+      meta: { numerico: true },
+      header: 'DDI',
+      cell: (info) => info.getValue() ?? '—',
+    }),
+    columnHelper.accessor('moeda', { header: 'Moeda', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('dtCriacao', {
+      header: 'Criação',
+      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('dtEdicao', {
+      header: 'Edição',
+      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('codUser', {
+      meta: { numerico: true },
+      header: 'Código Usuário',
+      cell: (info) => info.getValue() ?? '-',
+    }),
+    columnHelper.accessor('isActive', { header: 'Status' }),
+    columnHelper.display({
       id: 'acoes',
       header: 'Ações',
-      cell: ( { row } ) => (
+      cell: ({ row }) => (
         <GrupoBotoes>
           <Botao
             $variante="secundario"
-            onClick={ ( evento ) => { evento.stopPropagation(); setEditando ( row.original ); } }
+            onClick={(evento) => {
+              evento.stopPropagation();
+              setEditando(row.original);
+            }}
           >
             Editar
           </Botao>
           <Botao
             $variante="perigo"
-            onClick={ ( evento ) => { evento.stopPropagation(); excluir ( row.original.codPais ); } }
+            onClick={(evento) => {
+              evento.stopPropagation();
+              excluir(row.original.codPais);
+            }}
           >
             Excluir
           </Botao>
         </GrupoBotoes>
       ),
-    } ),
+    }),
   ];
 
   // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable (
-    {
-      data: dados,
-      columns,
-      state: { sorting, globalFilter, pagination },
-      onSortingChange: setSorting,
-      onGlobalFilterChange: setGlobalFilter,
-      onPaginationChange: setPagination,
-      getCoreRowModel: getCoreRowModel ( ),
-      getSortedRowModel: getSortedRowModelInativosAoFinal ( ),
-      getFilteredRowModel: getFilteredRowModel ( ),
-      getPaginationRowModel: getPaginationRowModel ( ),
-    }
-  );
+  const table = useReactTable({
+    data: dados,
+    columns,
+    state: { sorting, globalFilter, pagination },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModelInativosAoFinal(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
 
   return (
     <section>
       <Toolbar>
-        <h2>Países</h2>  
+        <h2>Países</h2>
 
-        <Botao onClick={ () => setEditando ( {} ) }>Novo País</Botao>
+        <Botao onClick={() => setEditando({})}>Novo País</Botao>
       </Toolbar>
 
       <InputBusca
         placeholder="Buscar países…"
-        value={ globalFilter }
-        onChange={ ( evento ) => setGlobalFilter ( evento.target.value ) }
+        value={globalFilter}
+        onChange={(evento) => setGlobalFilter(evento.target.value)}
       />
 
-      { erro && <Alerta role="alert">{ erro }</Alerta> }
+      {erro && <Alerta role="alert">{erro}</Alerta>}
 
       <TabelaWrapper>
         <Tabela>
           <thead>
-            {  
-              table.getHeaderGroups().map ( ( headerGroup ) => (
-                <tr 
-                  key={ headerGroup.id }
-                >
-                  { 
-                    headerGroup.headers.map ( ( header ) => (
-                      <th 
-                        key={ header.id } className={ classeAlinhamento ( header.column ) } onClick={ header.column.getToggleSortingHandler() }
-                      >
-                        { flexRender ( header.column.columnDef.header, header.getContext() ) }
-                        { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
-                      </th>
-                    ))
-                  }
-                </tr>
-              ))
-            }
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <th
+                    key={header.id}
+                    className={classeAlinhamento(header.column)}
+                    onClick={header.column.getToggleSortingHandler()}
+                  >
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                    {header.column.getIsSorted() === 'asc'
+                      ? ' ↑'
+                      : header.column.getIsSorted() === 'desc'
+                        ? ' ↓'
+                        : ''}
+                  </th>
+                ))}
+              </tr>
+            ))}
           </thead>
           <tbody>
-            { 
-              table.getRowModel().rows.map ( ( row ) => (
-                <tr
-                  key={ row.id }
-                >
-                  { 
-                    row.getVisibleCells().map ( ( cell ) => (
-                      <td 
-                        key={ cell.id } className={ classeAlinhamento ( cell.column ) }
-                      >
-                        {
-                          flexRender ( cell.column.columnDef.cell, cell.getContext() ) 
-                        }
-                      </td>
-                    ))
-                  }
-                </tr>
-              ))
-            }
+            {table.getRowModel().rows.map((row) => (
+              <tr key={row.id}>
+                {row.getVisibleCells().map((cell) => (
+                  <td key={cell.id} className={classeAlinhamento(cell.column)}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </Tabela>
       </TabelaWrapper>
@@ -186,18 +186,19 @@ export function PaisesPage ()
           <GrupoBotoes>
             <Botao
               $variante="secundario"
-              onClick={ () => table.previousPage() }
-              disabled={ !table.getCanPreviousPage() }
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
             >
               ← Anterior
             </Botao>
             <PaginacaoInfo>
-              Página { table.getState().pagination.pageIndex + 1 } de { table.getPageCount() } · { table.getFilteredRowModel().rows.length } itens
+              Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()} ·{' '}
+              {table.getFilteredRowModel().rows.length} itens
             </PaginacaoInfo>
             <Botao
               $variante="secundario"
-              onClick={ () => table.nextPage() }
-              disabled={ !table.getCanNextPage() }
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
             >
               Próxima →
             </Botao>
@@ -205,15 +206,14 @@ export function PaisesPage ()
         </Paginacao>
       </RodapeTabela>
 
-      { editando !== null && (
+      {editando !== null && (
         <PaisForm
-          inicial={ editando }
-          onSalvo={ () =>
-          {
-            setEditando ( null );
+          inicial={editando}
+          onSalvo={() => {
+            setEditando(null);
             carregar();
           }}
-          onCancelar={ () => setEditando ( null ) }
+          onCancelar={() => setEditando(null)}
         />
       )}
     </section>

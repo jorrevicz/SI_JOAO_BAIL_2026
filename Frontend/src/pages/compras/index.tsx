@@ -10,13 +10,19 @@ import {
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData, formatarDataHora } from '../../utils/formatters';
+import { comprasService, type Compra } from '../../services/compras';
 import {
-  comprasService,
-  type Compra,
-} from '../../services/compras';
-import {
-  Toolbar, GrupoBotoes, Botao, InputBusca, InfoBlock,
-  TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
+  Toolbar,
+  GrupoBotoes,
+  Botao,
+  InputBusca,
+  InfoBlock,
+  TabelaWrapper,
+  Tabela,
+  RodapeTabela,
+  Paginacao,
+  PaginacaoInfo,
+  Alerta,
 } from './style';
 import CompraForm from './CompraForm';
 import { notasFiscaisService } from '../../services/notasFiscais';
@@ -49,7 +55,8 @@ export default function ComprasPage() {
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
 
   const carregar = () =>
-    comprasService.listar()
+    comprasService
+      .listar()
       .then(setDados)
       .catch((err: Error) => setErro(err.message));
 
@@ -65,12 +72,14 @@ export default function ComprasPage() {
     try {
       setFormularioNota({
         modo,
-        nota: await notasFiscaisService.obter(
-          { numero: compra.numero, modelo: compra.modelo, serie: compra.serie, codFornecedor: compra.codForn }
-        ),
+        nota: await notasFiscaisService.obter({
+          numero: compra.numero,
+          modelo: compra.modelo,
+          serie: compra.serie,
+          codFornecedor: compra.codForn,
+        }),
       });
-    }
-    catch (err) {
+    } catch (err) {
       setErro((err as Error).message);
     }
   };
@@ -80,43 +89,83 @@ export default function ComprasPage() {
     columnHelper.accessor('serie', { meta: { numerico: true }, header: 'Série' }),
     columnHelper.accessor('numero', { meta: { numerico: true }, header: 'Número' }),
     columnHelper.accessor('codForn', { meta: { numerico: true }, header: 'Cód. Fornecedor' }),
-    columnHelper.accessor('fornecedor', { header: 'Fornecedor', cell: (info) => <InfoBlock title={info.getValue()}>{info.getValue()}</InfoBlock> }),
-    columnHelper.accessor(
-      'dtEmissao',
-      { header: 'Emissão', cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock> }
-    ),
-    columnHelper.accessor(
-      'dtChegada',
-      { header: 'Chegada', cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock> }
-    ),
-    columnHelper.accessor(
-      'dtEntrada',
-      { header: 'Entrada', cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock> }
-    ),
-    columnHelper.accessor('codTransp', { meta: { numerico: true }, header: 'Cód. Transportadora', cell: (info) => info.getValue() ?? '—' }),
-    columnHelper.accessor('transportadora', { header: 'Transportadora', cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock> }),
-    columnHelper.accessor('codCondDePag', { meta: { numerico: true }, header: 'Cód. Cond. Pagamento' }),
-    columnHelper.accessor('condicaoPagamento', { header: () => <>Condição de<br />Pagamento</>, cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock> }),
+    columnHelper.accessor('fornecedor', {
+      header: 'Fornecedor',
+      cell: (info) => <InfoBlock title={info.getValue()}>{info.getValue()}</InfoBlock>,
+    }),
+    columnHelper.accessor('dtEmissao', {
+      header: 'Emissão',
+      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('dtChegada', {
+      header: 'Chegada',
+      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('dtEntrada', {
+      header: 'Entrada',
+      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('codTransp', {
+      meta: { numerico: true },
+      header: 'Cód. Transportadora',
+      cell: (info) => info.getValue() ?? '—',
+    }),
+    columnHelper.accessor('transportadora', {
+      header: 'Transportadora',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('codCondDePag', {
+      meta: { numerico: true },
+      header: 'Cód. Cond. Pagamento',
+    }),
+    columnHelper.accessor('condicaoPagamento', {
+      header: () => (
+        <>
+          Condição de
+          <br />
+          Pagamento
+        </>
+      ),
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('frete', { meta: { numerico: true }, header: 'Frete (R$)' }),
     columnHelper.accessor('seguro', { meta: { numerico: true }, header: 'Seguro (R$)' }),
     columnHelper.accessor('despesas', { meta: { numerico: true }, header: 'Despesas (R$)' }),
     columnHelper.accessor('vlrTotal', { meta: { numerico: true }, header: 'Total (R$)' }),
-    columnHelper.accessor('situacaoNotaFiscal', { header: 'NF-e', cell: (info) => info.getValue() ?? '—' }),
-    columnHelper.accessor((compra) => DescricaoSituacao(compra), { header: 'Situação', id: 'situacao', cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock> }),
-    columnHelper.accessor(
-      'justificativaCancelamento',
-      { header: 'Justificativa do cancelamento', cell: (info) => <InfoBlock title={info.getValue() ?? ''}>{info.getValue() ?? '—'}</InfoBlock> }
-    ),
-    columnHelper.accessor(
-      'dtCriacao',
-      { header: 'Criação', cell: (info) => <InfoBlock>{formatarDataHora(info.getValue())}</InfoBlock> }
-    ),
-    columnHelper.accessor(
-      'dtEdicao',
-      { header: 'Edição', cell: (info) => <InfoBlock>{formatarDataHora(info.getValue())}</InfoBlock> }
-    ),
-    columnHelper.accessor('codUser', { meta: { numerico: true }, header: 'Cód. Usuário', cell: (info) => info.getValue() ?? '—' }),
-    columnHelper.accessor('isActive', { header: 'Ativo', cell: (info) => (info.getValue() ? 'Sim' : 'Não') }),
+    columnHelper.accessor('situacaoNotaFiscal', {
+      header: 'NF-e',
+      cell: (info) => info.getValue() ?? '—',
+    }),
+    columnHelper.accessor((compra) => DescricaoSituacao(compra), {
+      header: 'Situação',
+      id: 'situacao',
+      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+    }),
+    columnHelper.accessor('justificativaCancelamento', {
+      header: 'Justificativa do cancelamento',
+      cell: (info) => <InfoBlock title={info.getValue() ?? ''}>{info.getValue() ?? '—'}</InfoBlock>,
+    }),
+    columnHelper.accessor('dtCriacao', {
+      header: 'Criação',
+      cell: (info) => <InfoBlock>{formatarDataHora(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('dtEdicao', {
+      header: 'Edição',
+      cell: (info) => <InfoBlock>{formatarDataHora(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('codUser', {
+      meta: { numerico: true },
+      header: 'Cód. Usuário',
+      cell: (info) => info.getValue() ?? '—',
+    }),
+    columnHelper.accessor('isActive', {
+      header: 'Ativo',
+      cell: (info) => (info.getValue() ? 'Sim' : 'Não'),
+    }),
     columnHelper.display({
       id: 'acoes',
       header: 'Ações',
@@ -126,17 +175,25 @@ export default function ComprasPage() {
         return (
           <GrupoBotoes>
             {/* A NF-e nasce com o lançamento: consultar a compra é consultar a nota. */}
-            <Botao $variante="secundario" onClick={() => { void abrirNota(compra, 'consulta'); }}>
+            <Botao
+              $variante="secundario"
+              onClick={() => {
+                void abrirNota(compra, 'consulta');
+              }}
+            >
               Consultar
             </Botao>
             {/* Soft delete da compra; nota e contas a pagar caem junto (409 se houver parcela paga). */}
-            {
-              !cancelada && (
-                <Botao $variante="perigo" onClick={() => { void abrirNota(compra, 'cancelar'); }}>
-                  Cancelar
-                </Botao>
-              )
-            }
+            {!cancelada && (
+              <Botao
+                $variante="perigo"
+                onClick={() => {
+                  void abrirNota(compra, 'cancelar');
+                }}
+              >
+                Cancelar
+              </Botao>
+            )}
           </GrupoBotoes>
         );
       },
@@ -144,20 +201,18 @@ export default function ComprasPage() {
   ];
 
   // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable(
-    {
-      data: dados,
-      columns,
-      state: { sorting, globalFilter, pagination },
-      onSortingChange: setSorting,
-      onGlobalFilterChange: setGlobalFilter,
-      onPaginationChange: setPagination,
-      getCoreRowModel: getCoreRowModel(),
-      getSortedRowModel: getSortedRowModelInativosAoFinal(),
-      getFilteredRowModel: getFilteredRowModel(),
-      getPaginationRowModel: getPaginationRowModel(),
-    }
-  );
+  const table = useReactTable({
+    data: dados,
+    columns,
+    state: { sorting, globalFilter, pagination },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModelInativosAoFinal(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
 
   return (
     <section>
@@ -184,9 +239,17 @@ export default function ComprasPage() {
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <th key={header.id} className={ classeAlinhamento ( header.column ) } onClick={header.column.getToggleSortingHandler()}>
+                  <th
+                    key={header.id}
+                    className={classeAlinhamento(header.column)}
+                    onClick={header.column.getToggleSortingHandler()}
+                  >
                     {flexRender(header.column.columnDef.header, header.getContext())}
-                    {header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : ''}
+                    {header.column.getIsSorted() === 'asc'
+                      ? ' ↑'
+                      : header.column.getIsSorted() === 'desc'
+                        ? ' ↓'
+                        : ''}
                   </th>
                 ))}
               </tr>
@@ -194,9 +257,13 @@ export default function ComprasPage() {
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr key={`${row.original.numero}-${row.original.modelo}-${row.original.serie}-${row.original.codForn}`}>
+              <tr
+                key={`${row.original.numero}-${row.original.modelo}-${row.original.serie}-${row.original.codForn}`}
+              >
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className={ classeAlinhamento ( cell.column ) }>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                  <td key={cell.id} className={classeAlinhamento(cell.column)}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
                 ))}
               </tr>
             ))}
@@ -214,7 +281,8 @@ export default function ComprasPage() {
             ← Anterior
           </Botao>
           <PaginacaoInfo>
-            Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()} · {table.getFilteredRowModel().rows.length} itens
+            Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()} ·{' '}
+            {table.getFilteredRowModel().rows.length} itens
           </PaginacaoInfo>
           <Botao
             $variante="secundario"
@@ -226,33 +294,29 @@ export default function ComprasPage() {
         </Paginacao>
       </RodapeTabela>
 
-      {
-        novaCompra && (
-          <CompraForm
-            compra={null}
-            modo="novo"
-            onConcluido={() => {
-              setNovaCompra(false);
-              carregar();
-            }}
-            onFechar={() => setNovaCompra(false)}
-          />
-        )
-      }
+      {novaCompra && (
+        <CompraForm
+          compra={null}
+          modo="novo"
+          onConcluido={() => {
+            setNovaCompra(false);
+            carregar();
+          }}
+          onFechar={() => setNovaCompra(false)}
+        />
+      )}
 
-      {
-        formularioNota !== null && (
-          <NotaFiscalForm
-            modo={formularioNota.modo}
-            nota={formularioNota.nota}
-            onConcluido={() => {
-              setFormularioNota(null);
-              carregar();
-            }}
-            onFechar={() => setFormularioNota(null)}
-          />
-        )
-      }
+      {formularioNota !== null && (
+        <NotaFiscalForm
+          modo={formularioNota.modo}
+          nota={formularioNota.nota}
+          onConcluido={() => {
+            setFormularioNota(null);
+            carregar();
+          }}
+          onFechar={() => setFormularioNota(null)}
+        />
+      )}
     </section>
   );
 }

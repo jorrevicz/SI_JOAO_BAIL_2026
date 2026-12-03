@@ -21,8 +21,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "CompraProduto" DROP CONSTRAINT "CompraProduto_compra_fkey";
         ALTER TABLE "CompraProduto" DROP CONSTRAINT "CompraProduto_pkey";
         ALTER TABLE "Compras"       DROP CONSTRAINT "Compras_pkey";
@@ -60,7 +60,7 @@ export const up = ( pgm ) => {
         ALTER TABLE "ContasAReceber"
             ADD CONSTRAINT "ContasAReceber_pkey"
             PRIMARY KEY ( "numero", "modelo", "serie", "codCliente", "parcela" );
-    ` );
+    `);
 };
 
 /**
@@ -69,8 +69,8 @@ export const up = ( pgm ) => {
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "ContasAReceber" DROP CONSTRAINT "ContasAReceber_pkey";
         ALTER TABLE "ContasAReceber"
             ADD CONSTRAINT "ContasAReceber_pkey" PRIMARY KEY ( "numero", "modelo", "serie", "parcela" );
@@ -97,5 +97,5 @@ export const down = ( pgm ) => {
             FOREIGN KEY ( "numero", "modelo", "serie" )
             REFERENCES "Compras" ( "numero", "modelo", "serie" )
             ON DELETE RESTRICT ON UPDATE CASCADE;
-    ` );
+    `);
 };

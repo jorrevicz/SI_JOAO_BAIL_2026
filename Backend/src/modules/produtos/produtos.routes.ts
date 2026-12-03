@@ -6,32 +6,10 @@ import { ProdutosController } from './produtos.controller';
 const ProdutosRouter = Router();
 const controller = new ProdutosController();
 
-ProdutosRouter.get
-(
-    '/',
-    controller.ListProdutosController
-);
-ProdutosRouter.get
-(
-    '/:id',
-    controller.GetByIdProdutosController
-);
-ProdutosRouter.post
-(
-    '/',
-    Validate ( createProdutoSchema ),
-    controller.CreateProdutosController
-);
-ProdutosRouter.put
-(
-    '/:id',
-    Validate ( updateProdutoSchema ),
-    controller.UpdateProdutosController
-);
-ProdutosRouter.delete
-(
-    '/:id',
-    controller.RemoveProdutosController
-);
+ProdutosRouter.get('/', controller.ListProdutosController);
+ProdutosRouter.get('/:id', controller.GetByIdProdutosController);
+ProdutosRouter.post('/', Validate(createProdutoSchema), controller.CreateProdutosController);
+ProdutosRouter.put('/:id', Validate(updateProdutoSchema), controller.UpdateProdutosController);
+ProdutosRouter.delete('/:id', controller.RemoveProdutosController);
 
 export default ProdutosRouter;

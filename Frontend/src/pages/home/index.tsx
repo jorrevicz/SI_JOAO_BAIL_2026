@@ -1,8 +1,7 @@
-import { Container, Form } from './style'
+import { Container, Form } from './style';
 //import api from '../../services/api.tsx' para puchar dados do backend
 
-function Home() 
-{
+function Home() {
   return (
     <Container>
       <Form>
@@ -10,7 +9,7 @@ function Home()
         <h1>PAGE PLACEHOLDER</h1>
       </Form>
     </Container>
-  )
+  );
 }
 
-export default Home
+export default Home;

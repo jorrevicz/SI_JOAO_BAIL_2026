@@ -16,7 +16,7 @@ export default defineConfig({
     ],
 
     // Cria, migra e descarta o banco `<banco>_test` (ver o arquivo).
-    globalSetup: [ './src/__tests__/setup/globalSetup.ts' ],
+    globalSetup: ['./src/__tests__/setup/globalSetup.ts'],
 
     // Todos os arquivos compartilham o mesmo banco e os testes de rota comitam dados:
     // rodar em série evita colisões em colunas únicas (ex.: sigla/DDI de Países).

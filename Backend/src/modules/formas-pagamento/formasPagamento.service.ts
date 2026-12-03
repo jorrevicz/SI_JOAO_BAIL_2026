@@ -1,73 +1,60 @@
 import { AppError } from '../../shared/errors/AppError';
 import { FormasPagamentoRepository } from './formasPagamento.repository';
-import type { CreateFormaPagamentoInput, UpdateFormaPagamentoInput } from './formasPagamento.schema';
+import type {
+  CreateFormaPagamentoInput,
+  UpdateFormaPagamentoInput,
+} from './formasPagamento.schema';
 
-export class FormasPagamentoService
-{
-    constructor
-    (
-        private readonly repo: FormasPagamentoRepository = new FormasPagamentoRepository(),
-    ) {}
+export class FormasPagamentoService {
+  constructor(private readonly repo: FormasPagamentoRepository = new FormasPagamentoRepository()) {}
 
-    async ListFormas ( limit = 50, afterId = 0 )
-    {
-        return this.repo.List ( limit, afterId );
+  async ListFormas(limit = 50, afterId = 0) {
+    return this.repo.List(limit, afterId);
+  }
+
+  async FindForma(id: number) {
+    const forma = await this.repo.FindById(id);
+
+    if (!forma) {
+      throw new AppError('Forma de pagamento não encontrada.', 404);
     }
 
-    async FindForma ( id: number )
-    {
-        const forma = await this.repo.FindById ( id );
+    return forma;
+  }
 
-        if ( !forma )
-        {
-            throw new AppError ( 'Forma de pagamento não encontrada.', 404 );
-        }
+  async CreateForma(data: CreateFormaPagamentoInput, codUser: number) {
+    return this.repo.Create(data, codUser);
+  }
 
-        return forma;
+  async UpdateForma(id: number, data: UpdateFormaPagamentoInput, codUser: number) {
+    if (await this.repo.HasDependents(id)) {
+      throw new AppError(
+        'Não é possível editar: há parcelas ou contas a receber vinculadas a esta forma de pagamento.',
+        409
+      );
     }
 
-    async CreateForma ( data: CreateFormaPagamentoInput, codUser: number )
-    {
-        return this.repo.Create ( data, codUser );
+    const atualizada = await this.repo.Update(id, data, codUser);
+
+    if (!atualizada) {
+      throw new AppError('Forma de pagamento não encontrada.', 404);
     }
 
-    async UpdateForma ( id: number, data: UpdateFormaPagamentoInput, codUser: number )
-    {
-        if ( await this.repo.HasDependents ( id ) )
-        {
-            throw new AppError
-            (
-                'Não é possível editar: há parcelas ou contas a receber vinculadas a esta forma de pagamento.',
-                409
-            );
-        }
+    return atualizada;
+  }
 
-        const atualizada = await this.repo.Update ( id, data, codUser );
-
-        if ( !atualizada )
-        {
-            throw new AppError ( 'Forma de pagamento não encontrada.', 404 );
-        }
-
-        return atualizada;
+  async DeleteForma(id: number, codUser: number) {
+    if (!(await this.repo.FindById(id))) {
+      throw new AppError('Forma de pagamento não encontrada.', 404);
     }
 
-    async DeleteForma ( id: number, codUser: number )
-    {
-        if ( !( await this.repo.FindById ( id ) ) )
-        {
-            throw new AppError ( 'Forma de pagamento não encontrada.', 404 );
-        }
-
-        if ( await this.repo.HasDependents ( id ) )
-        {
-            throw new AppError
-            (
-                'Não é possível excluir: há parcelas ou contas a receber vinculadas a esta forma de pagamento.',
-                409
-            );
-        }
-
-        await this.repo.Delete ( id, codUser );
+    if (await this.repo.HasDependents(id)) {
+      throw new AppError(
+        'Não é possível excluir: há parcelas ou contas a receber vinculadas a esta forma de pagamento.',
+        409
+      );
     }
+
+    await this.repo.Delete(id, codUser);
+  }
 }

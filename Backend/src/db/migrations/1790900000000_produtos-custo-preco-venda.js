@@ -21,8 +21,8 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Produtos"
             ADD COLUMN "custoProd"  DECIMAL(10,2) NOT NULL DEFAULT 0,
             ADD COLUMN "precoVenda" DECIMAL(10,2);
@@ -35,7 +35,7 @@ export const up = ( pgm ) => {
         ALTER TABLE "Produtos"
             ALTER COLUMN "precoVenda" SET NOT NULL,
             DROP COLUMN "saldoProd";
-    ` );
+    `);
 };
 
 /**
@@ -43,8 +43,8 @@ export const up = ( pgm ) => {
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Produtos"
             ADD COLUMN "saldoProd" DECIMAL(10,3) NOT NULL DEFAULT 0;
 
@@ -55,5 +55,5 @@ export const down = ( pgm ) => {
         ALTER TABLE "Produtos"
             DROP COLUMN "precoVenda",
             DROP COLUMN "custoProd";
-    ` );
+    `);
 };

@@ -11,7 +11,7 @@ const controller = new NotasFiscaisController();
 
 const ID_PATH = '/:numero/:modelo/:serie/:codFornecedor';
 
-NotasFiscaisRouter.get ( '/',     controller.ListNotasFiscaisController  );
-NotasFiscaisRouter.get ( ID_PATH, controller.GetByIdNotaFiscalController );
+NotasFiscaisRouter.get('/', controller.ListNotasFiscaisController);
+NotasFiscaisRouter.get(ID_PATH, controller.GetByIdNotaFiscalController);
 
 export default NotasFiscaisRouter;

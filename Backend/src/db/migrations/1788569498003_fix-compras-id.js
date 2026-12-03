@@ -11,8 +11,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     -- "Compras": adiciona as colunas da chave natural composta
     ALTER TABLE "Compras"
       ADD COLUMN "numero" VARCHAR(8) NOT NULL,
@@ -44,14 +44,14 @@ export const up = ( pgm ) => {
         FOREIGN KEY ( "numero", "modelo", "serie" )
         REFERENCES "Compras" ( "numero", "modelo", "serie" )
         ON DELETE RESTRICT ON UPDATE CASCADE;
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     -- "CompraProduto": solta a PK e a FK compostas
     ALTER TABLE "CompraProduto"
       DROP CONSTRAINT "CompraProduto_compra_fkey",
@@ -76,5 +76,5 @@ export const down = ( pgm ) => {
       ADD CONSTRAINT "CompraProduto_codCompra_fkey"
         FOREIGN KEY ( "codCompra" ) REFERENCES "Compras" ( "codCompra" )
         ON DELETE RESTRICT ON UPDATE CASCADE;
-  ` );
+  `);
 };

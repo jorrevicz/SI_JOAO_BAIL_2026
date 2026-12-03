@@ -25,7 +25,9 @@ export const NavSubLink = styled.a`
   color: ${({ theme }) => theme.cores.textoSecundario};
   text-decoration: none;
   font-size: ${({ theme }) => theme.tipografia.tamanho.sm};
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 
   &:hover {
     background: ${({ theme }) => theme.cores.borda};
@@ -84,7 +86,9 @@ export const Sidebar = styled.aside`
     color: ${({ theme }) => theme.cores.textoSecundario};
     text-decoration: none;
     font-size: ${({ theme }) => theme.tipografia.tamanho.sm};
-    transition: background 0.15s, color 0.15s;
+    transition:
+      background 0.15s,
+      color 0.15s;
 
     &:hover {
       background: ${({ theme }) => theme.cores.borda};

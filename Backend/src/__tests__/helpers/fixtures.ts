@@ -16,7 +16,7 @@ const TOTAL_SIGLAS_POSSIVEIS = 36 * 36;
 
 // Sequencial por arquivo de teste (cada arquivo tem seu próprio módulo), iniciado em um
 // ponto aleatório para não bater com países que um teste anterior tenha deixado comitados.
-let proximoSufixoPais = Math.floor ( Math.random() * TOTAL_SIGLAS_POSSIVEIS );
+let proximoSufixoPais = Math.floor(Math.random() * TOTAL_SIGLAS_POSSIVEIS);
 
 /**
  * "Paises" tem índices únicos em "sigla" (3 caracteres) e "ddi" (4) — um valor fixo
@@ -24,29 +24,24 @@ let proximoSufixoPais = Math.floor ( Math.random() * TOTAL_SIGLAS_POSSIVEIS );
  * vários países (cliente, fornecedor etc.) na mesma transação. Cada chamada devolve o
  * próximo valor de uma sequência, sem repetir até esgotar as 1296 combinações.
  */
-function gerarSiglaEDdiUnicos(): { sigla: string; ddi: string }
-{
-    const sufixo = proximoSufixoPais;
+function gerarSiglaEDdiUnicos(): { sigla: string; ddi: string } {
+  const sufixo = proximoSufixoPais;
 
-    proximoSufixoPais = ( proximoSufixoPais + 1 ) % TOTAL_SIGLAS_POSSIVEIS;
+  proximoSufixoPais = (proximoSufixoPais + 1) % TOTAL_SIGLAS_POSSIVEIS;
 
-    return {
-        sigla: `Z${ sufixo.toString ( 36 ).toUpperCase().padStart ( 2, '0' ) }`,
-        ddi:   String ( 1000 + sufixo ),
-    };
+  return {
+    sigla: `Z${sufixo.toString(36).toUpperCase().padStart(2, '0')}`,
+    ddi: String(1000 + sufixo),
+  };
 }
 
 /**
  * Insere um país descartável e devolve o "codPais" gerado.
  */
-export async function criarPaisDeTeste
-(
-    transaction: postgres.TransactionSql
-): Promise < number >
-{
-    const { sigla, ddi } = gerarSiglaEDdiUnicos();
+export async function criarPaisDeTeste(transaction: postgres.TransactionSql): Promise<number> {
+  const { sigla, ddi } = gerarSiglaEDdiUnicos();
 
-    const [ pais ] = await transaction < { codPais: number }[] >`
+  const [pais] = await transaction<{ codPais: number }[]>`
         INSERT INTO "Paises"
         (
             "pais",
@@ -58,28 +53,24 @@ export async function criarPaisDeTeste
         VALUES
         (
             'TESTE',
-            ${ sigla },
-            ${ ddi },
+            ${sigla},
+            ${ddi},
             'ZZZ',
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
         RETURNING "codPais"
     `;
 
-    return pais.codPais;
+  return pais.codPais;
 }
 
 /**
  * Insere país → estado e devolve o "codEstado" gerado.
  */
-export async function criarEstadoDeTeste
-(
-    transaction: postgres.TransactionSql
-): Promise < number >
-{
-    const codPais = await criarPaisDeTeste ( transaction );
+export async function criarEstadoDeTeste(transaction: postgres.TransactionSql): Promise<number> {
+  const codPais = await criarPaisDeTeste(transaction);
 
-    const [ estado ] = await transaction < { codEstado: number }[] >`
+  const [estado] = await transaction<{ codEstado: number }[]>`
         INSERT INTO "Estados"
         (
             "codPais",
@@ -89,28 +80,24 @@ export async function criarEstadoDeTeste
         )
         VALUES
         (
-            ${ codPais },
+            ${codPais},
             'ZZ',
             'Estado de Teste',
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
         RETURNING "codEstado"
     `;
 
-    return estado.codEstado;
+  return estado.codEstado;
 }
 
 /**
  * Insere país → estado → cidade e devolve o "codCidade" gerado.
  */
-export async function criarCidadeDeTeste
-(
-    transaction: postgres.TransactionSql
-): Promise < number >
-{
-    const codEstado = await criarEstadoDeTeste ( transaction );
+export async function criarCidadeDeTeste(transaction: postgres.TransactionSql): Promise<number> {
+  const codEstado = await criarEstadoDeTeste(transaction);
 
-    const [ cidade ] = await transaction < { codCidade: number }[] >`
+  const [cidade] = await transaction<{ codCidade: number }[]>`
         INSERT INTO "Cidades"
         (
             "codEstado",
@@ -120,26 +107,24 @@ export async function criarCidadeDeTeste
         )
         VALUES
         (
-            ${ codEstado },
+            ${codEstado},
             'Cidade de Teste',
             '11',
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
         RETURNING "codCidade"
     `;
 
-    return cidade.codCidade;
+  return cidade.codCidade;
 }
 
 /**
  * Insere uma condição de pagamento descartável e devolve o "codCondDePag" gerado.
  */
-export async function criarCondicaoDePagamentoDeTeste
-(
-    transaction: postgres.TransactionSql
-): Promise < number >
-{
-    const [ condicao ] = await transaction < { codCondDePag: number }[] >`
+export async function criarCondicaoDePagamentoDeTeste(
+  transaction: postgres.TransactionSql
+): Promise<number> {
+  const [condicao] = await transaction<{ codCondDePag: number }[]>`
         INSERT INTO "CondicaoDePagamento"
         (
             "descricao",
@@ -154,26 +139,24 @@ export async function criarCondicaoDePagamentoDeTeste
             0,
             0,
             0,
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
         RETURNING "codCondDePag"
     `;
 
-    return condicao.codCondDePag;
+  return condicao.codCondDePag;
 }
 
 /**
  * Insere cidade → condição de pagamento → fornecedor e devolve o "codForn" gerado.
  */
-export async function criarFornecedorDeTeste
-(
-    transaction: postgres.TransactionSql
-): Promise < number >
-{
-    const codCidade    = await criarCidadeDeTeste ( transaction );
-    const codCondDePag = await criarCondicaoDePagamentoDeTeste ( transaction );
+export async function criarFornecedorDeTeste(
+  transaction: postgres.TransactionSql
+): Promise<number> {
+  const codCidade = await criarCidadeDeTeste(transaction);
+  const codCondDePag = await criarCondicaoDePagamentoDeTeste(transaction);
 
-    const [ fornecedor ] = await transaction < { codForn: number }[] >`
+  const [fornecedor] = await transaction<{ codForn: number }[]>`
         INSERT INTO "Fornecedores"
         (
             "codCidade",
@@ -188,33 +171,29 @@ export async function criarFornecedorDeTeste
         )
         VALUES
         (
-            ${ codCidade },
-            ${ codCondDePag },
+            ${codCidade},
+            ${codCondDePag},
             'FORNECEDOR DE TESTE',
             'JURIDICA',
             '00000000',
             '00000000000',
             '00000000000000',
             '000000000000',
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
         RETURNING "codForn"
     `;
 
-    return fornecedor.codForn;
+  return fornecedor.codForn;
 }
 
 /**
  * Insere um cliente descartável e devolve o "codCliente" gerado.
  */
-export async function criarClienteDeTeste
-(
-    transaction: postgres.TransactionSql
-): Promise < number >
-{
-    const codCidade = await criarCidadeDeTeste ( transaction );
+export async function criarClienteDeTeste(transaction: postgres.TransactionSql): Promise<number> {
+  const codCidade = await criarCidadeDeTeste(transaction);
 
-    const [ cliente ] = await transaction < { codCliente: number }[] >`
+  const [cliente] = await transaction<{ codCliente: number }[]>`
         INSERT INTO "Clientes"
         (
             "codCidade",
@@ -226,28 +205,26 @@ export async function criarClienteDeTeste
         )
         VALUES
         (
-            ${ codCidade },
+            ${codCidade},
             'CLIENTE DE TESTE',
             'JURIDICA',
             '00000000',
             '00000000000',
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
         RETURNING "codCliente"
     `;
 
-    return cliente.codCliente;
+  return cliente.codCliente;
 }
 
 /**
  * Insere uma forma de pagamento descartável e devolve o "codFormaDePag" gerado.
  */
-export async function criarFormaDePagamentoDeTeste
-(
-    transaction: postgres.TransactionSql
-): Promise < number >
-{
-    const [ forma ] = await transaction < { codFormaDePag: number }[] >`
+export async function criarFormaDePagamentoDeTeste(
+  transaction: postgres.TransactionSql
+): Promise<number> {
+  const [forma] = await transaction<{ codFormaDePag: number }[]>`
         INSERT INTO "FormaDePagamento"
         (
             "formaDePag",
@@ -258,25 +235,23 @@ export async function criarFormaDePagamentoDeTeste
         (
             'FORMA DE TESTE',
             0,
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
         RETURNING "codFormaDePag"
     `;
 
-    return forma.codFormaDePag;
+  return forma.codFormaDePag;
 }
 
 /**
  * Insere uma categoria descartável e devolve o "codCategoria" gerado.
  * O nome não pode conter dígitos — o schema de Categorias os rejeita.
  */
-export async function criarCategoriaDeTeste
-(
-    transaction: postgres.TransactionSql,
-    categoria = 'CATEGORIA DE TESTE'
-): Promise < number >
-{
-    const [ novaCategoria ] = await transaction < { codCategoria: number }[] >`
+export async function criarCategoriaDeTeste(
+  transaction: postgres.TransactionSql,
+  categoria = 'CATEGORIA DE TESTE'
+): Promise<number> {
+  const [novaCategoria] = await transaction<{ codCategoria: number }[]>`
         INSERT INTO "Categorias"
         (
             "categoria",
@@ -284,26 +259,24 @@ export async function criarCategoriaDeTeste
         )
         VALUES
         (
-            ${ categoria },
-            ${ COD_USER_TESTE }
+            ${categoria},
+            ${COD_USER_TESTE}
         )
         RETURNING "codCategoria"
     `;
 
-    return novaCategoria.codCategoria;
+  return novaCategoria.codCategoria;
 }
 
 /**
  * Insere um produto descartável e devolve o "codProd" gerado. Não cria vínculo de
  * categoria — quem precisar do vínculo usa criarCategoriaDeTeste e a associativa.
  */
-export async function criarProdutoDeTeste
-(
-    transaction: postgres.TransactionSql,
-    produto = 'PRODUTO DE TESTE'
-): Promise < number >
-{
-    const [ novoProduto ] = await transaction < { codProd: number }[] >`
+export async function criarProdutoDeTeste(
+  transaction: postgres.TransactionSql,
+  produto = 'PRODUTO DE TESTE'
+): Promise<number> {
+  const [novoProduto] = await transaction<{ codProd: number }[]>`
         INSERT INTO "Produtos"
         (
             "produto",
@@ -315,28 +288,27 @@ export async function criarProdutoDeTeste
         )
         VALUES
         (
-            ${ produto },
+            ${produto},
             'UN',
             1,
             0.9,
             10,
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
         RETURNING "codProd"
     `;
 
-    return novoProduto.codProd;
+  return novoProduto.codProd;
 }
 
-export interface CompraDeTeste
-{
-    numero:       string;
-    modelo:       string;
-    serie:        string;
-    codForn:      number;
-    codCondDePag: number;
-    codProduto:   number;
-    codFormaDePag: number;
+export interface CompraDeTeste {
+  numero: string;
+  modelo: string;
+  serie: string;
+  codForn: number;
+  codCondDePag: number;
+  codProduto: number;
+  codFormaDePag: number;
 }
 
 /**
@@ -344,25 +316,23 @@ export interface CompraDeTeste
  * devolve a chave natural e os códigos gerados. Valores do item já seguem as regras de
  * cálculo da compra: 2 × 100,00 = 200,00 (o vlrTotal e o rateio são calculados na leitura, não gravados).
  */
-export async function criarCompraDeTeste
-(
-    transaction: postgres.TransactionSql,
-    chave: { numero: string; modelo?: string; serie?: string },
-    codForn?: number
-): Promise < CompraDeTeste >
-{
-    const modelo = chave.modelo ?? '55';
-    const serie  = chave.serie  ?? '01';
+export async function criarCompraDeTeste(
+  transaction: postgres.TransactionSql,
+  chave: { numero: string; modelo?: string; serie?: string },
+  codForn?: number
+): Promise<CompraDeTeste> {
+  const modelo = chave.modelo ?? '55';
+  const serie = chave.serie ?? '01';
 
-    const codFornecedor = codForn ?? await criarFornecedorDeTeste ( transaction );
+  const codFornecedor = codForn ?? (await criarFornecedorDeTeste(transaction));
 
-    const [ fornecedor ] = await transaction < { codCondDePag: number }[] >`
-        SELECT "codCondDePag" FROM "Fornecedores" WHERE "codForn" = ${ codFornecedor }
+  const [fornecedor] = await transaction<{ codCondDePag: number }[]>`
+        SELECT "codCondDePag" FROM "Fornecedores" WHERE "codForn" = ${codFornecedor}
     `;
 
-    const codProduto = await criarProdutoDeTeste ( transaction, `PRODUTO COMPRA ${ chave.numero }` );
+  const codProduto = await criarProdutoDeTeste(transaction, `PRODUTO COMPRA ${chave.numero}`);
 
-    await transaction`
+  await transaction`
         INSERT INTO "Compras"
         (
             "numero",
@@ -380,22 +350,22 @@ export async function criarCompraDeTeste
         )
         VALUES
         (
-            ${ chave.numero },
-            ${ modelo },
-            ${ serie },
-            ${ codFornecedor },
-            ${ fornecedor.codCondDePag },
+            ${chave.numero},
+            ${modelo},
+            ${serie},
+            ${codFornecedor},
+            ${fornecedor.codCondDePag},
             '2026-09-01',
             '2026-09-02',
             '2026-09-02T10:00:00Z',
             5.00,
             3.00,
             2.00,
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
     `;
 
-    await transaction`
+  await transaction`
         INSERT INTO "CompraProduto"
         (
             "numero",
@@ -411,37 +381,37 @@ export async function criarCompraDeTeste
         )
         VALUES
         (
-            ${ chave.numero },
-            ${ modelo },
-            ${ serie },
-            ${ codFornecedor },
-            ${ codProduto },
+            ${chave.numero},
+            ${modelo},
+            ${serie},
+            ${codFornecedor},
+            ${codProduto},
             2,
             100.00,
             0,
             'UN',
-            ${ COD_USER_TESTE }
+            ${COD_USER_TESTE}
         )
     `;
 
-    // RN023 — uma parcela única que fecha no total da compra de teste (200,00).
-    const codFormaDePag = await criarFormaDePagamentoDeTeste ( transaction );
+  // RN023 — uma parcela única que fecha no total da compra de teste (200,00).
+  const codFormaDePag = await criarFormaDePagamentoDeTeste(transaction);
 
-    await transaction`
+  await transaction`
         INSERT INTO "CompraParcelas"
             ( "numero", "modelo", "serie", "codForn", "numParcela", "codFormaDePag", "valor", "dtVencimento", "codUser" )
         VALUES
-            ( ${ chave.numero }, ${ modelo }, ${ serie }, ${ codFornecedor }, 1, ${ codFormaDePag }, 200.00,
-              '2026-10-01', ${ COD_USER_TESTE } )
+            ( ${chave.numero}, ${modelo}, ${serie}, ${codFornecedor}, 1, ${codFormaDePag}, 200.00,
+              '2026-10-01', ${COD_USER_TESTE} )
     `;
 
-    return {
-        numero:       chave.numero,
-        modelo,
-        serie,
-        codForn:      codFornecedor,
-        codCondDePag: fornecedor.codCondDePag,
-        codProduto,
-        codFormaDePag,
-    };
+  return {
+    numero: chave.numero,
+    modelo,
+    serie,
+    codForn: codFornecedor,
+    codCondDePag: fornecedor.codCondDePag,
+    codProduto,
+    codFormaDePag,
+  };
 }

@@ -15,11 +15,13 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = (pgm) => { pgm.sql(`
+export const up = (pgm) => {
+  pgm.sql(`
   ALTER TABLE "Produtos"
     ALTER COLUMN "custoProd"      TYPE DECIMAL(16,6),
     ALTER COLUMN "custoMedioProd" TYPE DECIMAL(16,6);
-`) };
+`);
+};
 
 /**
  * Reverter arredonda para centavos (perde as casas além da segunda).
@@ -28,8 +30,10 @@ export const up = (pgm) => { pgm.sql(`
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = (pgm) => { pgm.sql(`
+export const down = (pgm) => {
+  pgm.sql(`
   ALTER TABLE "Produtos"
     ALTER COLUMN "custoProd"      TYPE DECIMAL(10,2),
     ALTER COLUMN "custoMedioProd" TYPE DECIMAL(10,2);
-`) };
+`);
+};

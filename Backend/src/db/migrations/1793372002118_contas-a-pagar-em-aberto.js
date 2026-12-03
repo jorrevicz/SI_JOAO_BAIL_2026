@@ -15,7 +15,7 @@ export const up = (pgm) => {
   ALTER TABLE "ContasAPagar"
     ALTER COLUMN "dtBaixa" DROP NOT NULL,
     ALTER COLUMN "valorBaixa" DROP NOT NULL;
-`)
+`);
 };
 
 /**
@@ -31,5 +31,5 @@ export const down = (pgm) => {
   ALTER TABLE "ContasAPagar"
     ALTER COLUMN "valorBaixa" SET NOT NULL,
     ALTER COLUMN "dtBaixa" SET NOT NULL;
-`)
+`);
 };

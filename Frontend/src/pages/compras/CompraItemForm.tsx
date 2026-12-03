@@ -24,14 +24,12 @@ interface Props {
 }
 
 export function CompraItemForm({ codigosNaLista, onAdicionar, desabilitado = false }: Props) {
-  const campoProduto = useCampoConsulta(
-    {
-      codigoInicial: null,
-      buscar: produtosService.obter,
-      codigoDe: (produto) => produto.codProd,
-      descricaoDe: (produto) => produto.produto,
-    }
-  );
+  const campoProduto = useCampoConsulta({
+    codigoInicial: null,
+    buscar: produtosService.obter,
+    codigoDe: (produto) => produto.codProd,
+    descricaoDe: (produto) => produto.produto,
+  });
   const [quantidade, setQuantidade] = useState('1');
   const [valorUnitario, setValorUnitario] = useState('');
   const [desconto, setDesconto] = useState('');
@@ -40,12 +38,16 @@ export function CompraItemForm({ codigosNaLista, onAdicionar, desabilitado = fal
 
   // RN020 — a unidade nasce com a do cadastro do produto escolhido e pode ser trocada só
   // neste item; o que o usuário digita vale para o produto em que foi digitado.
-  const [unidadeEditada, setUnidadeEditada] = useState<{ codProduto: number; valor: string } | null>(null);
+  const [unidadeEditada, setUnidadeEditada] = useState<{
+    codProduto: number;
+    valor: string;
+  } | null>(null);
 
   const produtoEscolhido = campoProduto.entidade;
-  const unidade = unidadeEditada && unidadeEditada.codProduto === produtoEscolhido?.codProd
-    ? unidadeEditada.valor
-    : produtoEscolhido?.undProduto ?? '';
+  const unidade =
+    unidadeEditada && unidadeEditada.codProduto === produtoEscolhido?.codProd
+      ? unidadeEditada.valor
+      : (produtoEscolhido?.undProduto ?? '');
 
   // Confere no banco o código digitado à mão e evita o mesmo produto duas vezes na
   // compra (é a chave do item). As demais regras do item (RN016) são do Backend.
@@ -114,7 +116,12 @@ export function CompraItemForm({ codigosNaLista, onAdicionar, desabilitado = fal
           <input
             id="itemUnidade"
             value={unidade}
-            onChange={(evento) => setUnidadeEditada({ codProduto: produtoEscolhido?.codProd ?? 0, valor: evento.target.value })}
+            onChange={(evento) =>
+              setUnidadeEditada({
+                codProduto: produtoEscolhido?.codProd ?? 0,
+                valor: evento.target.value,
+              })
+            }
             maxLength={4}
             placeholder="UN"
             disabled={true}
@@ -133,7 +140,13 @@ export function CompraItemForm({ codigosNaLista, onAdicionar, desabilitado = fal
           />
         </FormCampo>
 
-        <FormCampo label="Valor unitário" obrigatorio colunas={2} htmlFor="itemValorUnitario" erro={errosCampo.valorUnitario}>
+        <FormCampo
+          label="Valor unitário"
+          obrigatorio
+          colunas={2}
+          htmlFor="itemValorUnitario"
+          erro={errosCampo.valorUnitario}
+        >
           <input
             id="itemValorUnitario"
             type="number"
@@ -142,14 +155,25 @@ export function CompraItemForm({ codigosNaLista, onAdicionar, desabilitado = fal
             value={valorUnitario}
             onChange={(evento) => {
               setValorUnitario(evento.target.value);
-              setErrosCampo((anterior) => comErroDoCampo(anterior, 'valorUnitario', validarDecimal(evento.target.value, 2, 'O valor unitário')));
+              setErrosCampo((anterior) =>
+                comErroDoCampo(
+                  anterior,
+                  'valorUnitario',
+                  validarDecimal(evento.target.value, 2, 'O valor unitário')
+                )
+              );
             }}
             placeholder="R$ 0.00"
             disabled={desabilitado}
           />
         </FormCampo>
 
-        <FormCampo label="Desconto (R$)" colunas={2} htmlFor="itemDesconto" erro={errosCampo.desconto}>
+        <FormCampo
+          label="Desconto (R$)"
+          colunas={2}
+          htmlFor="itemDesconto"
+          erro={errosCampo.desconto}
+        >
           <input
             id="itemDesconto"
             type="number"
@@ -158,7 +182,13 @@ export function CompraItemForm({ codigosNaLista, onAdicionar, desabilitado = fal
             value={desconto}
             onChange={(evento) => {
               setDesconto(evento.target.value);
-              setErrosCampo((anterior) => comErroDoCampo(anterior, 'desconto', validarDecimal(evento.target.value, 2, 'O desconto')));
+              setErrosCampo((anterior) =>
+                comErroDoCampo(
+                  anterior,
+                  'desconto',
+                  validarDecimal(evento.target.value, 2, 'O desconto')
+                )
+              );
             }}
             placeholder="0.00"
             disabled={desabilitado}
@@ -169,7 +199,13 @@ export function CompraItemForm({ codigosNaLista, onAdicionar, desabilitado = fal
       <FormSecao>
         <FormCampo colunas={12}>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Botao type="button" disabled={desabilitado} onClick={() => { void HandleAdicionar(); }}>
+            <Botao
+              type="button"
+              disabled={desabilitado}
+              onClick={() => {
+                void HandleAdicionar();
+              }}
+            >
               Adicionar
             </Botao>
           </div>

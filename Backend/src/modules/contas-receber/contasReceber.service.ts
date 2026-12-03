@@ -8,89 +8,76 @@ import { FormasPagamentoRepository } from '../formas-pagamento/formasPagamento.r
 import { ValidarDocumentoFiscalInexistente } from '../../shared/documento-fiscal/documentoFiscal.service';
 import type { CreateContasAReceberInput, ChaveContaAReceber } from './contasReceber.schema';
 
-export class ContasReceberService
-{
-    constructor
-    (
-        private readonly repo:          ContasReceberRepository   = new ContasReceberRepository(),
-        private readonly clientesRepo:  ClientesRepository         = new ClientesRepository(),
-        private readonly formasRepo:    FormasPagamentoRepository  = new FormasPagamentoRepository(),
-    ) {}
+export class ContasReceberService {
+  constructor(
+    private readonly repo: ContasReceberRepository = new ContasReceberRepository(),
+    private readonly clientesRepo: ClientesRepository = new ClientesRepository(),
+    private readonly formasRepo: FormasPagamentoRepository = new FormasPagamentoRepository()
+  ) {}
 
-    async ListContas ( limit = 50, afterCursor?: ContaAReceberId )
-    {
-        return ( await this.repo.List ( limit, afterCursor ) ).map ( ComVlrTotal );
+  async ListContas(limit = 50, afterCursor?: ContaAReceberId) {
+    return (await this.repo.List(limit, afterCursor)).map(ComVlrTotal);
+  }
+
+  async FindConta(id: ContaAReceberId) {
+    const conta = await this.repo.FindById(id);
+
+    if (!conta) {
+      throw new AppError('Conta a receber não encontrada.', 404);
     }
 
-    async FindConta ( id: ContaAReceberId )
-    {
-        const conta = await this.repo.FindById ( id );
+    return ComVlrTotal(conta);
+  }
 
-        if ( !conta )
-        {
-            throw new AppError ( 'Conta a receber não encontrada.', 404 );
-        }
+  // Prévia para o formulário: nada é gravado e o Frontend não faz a conta.
+  CalcularTotal(valores: ValoresConta) {
+    return { vlrTotal: CalcularVlrTotalConta(valores) };
+  }
 
-        return ComVlrTotal ( conta );
+  async CreateConta(data: CreateContasAReceberInput, codUser: number) {
+    const cliente = await this.clientesRepo.FindById(data.codCliente);
+
+    if (!cliente) {
+      throw new AppError('Cliente informado não existe.', 400);
     }
 
-    // Prévia para o formulário: nada é gravado e o Frontend não faz a conta.
-    CalcularTotal ( valores: ValoresConta )
-    {
-        return { vlrTotal: CalcularVlrTotalConta ( valores ) };
+    const forma = await this.formasRepo.FindById(data.codFormaDePag);
+
+    if (!forma) {
+      throw new AppError('Forma de pagamento informada não existe.', 400);
     }
 
-    async CreateConta ( data: CreateContasAReceberInput, codUser: number )
-    {
-        const cliente = await this.clientesRepo.FindById ( data.codCliente );
+    await ValidarDocumentoFiscalInexistente(
+      {
+        numero: data.numero,
+        modelo: data.modelo,
+        serie: data.serie,
+        codCliente: data.codCliente,
+        parcela: data.parcela,
+      },
+      (chave) => this.repo.ExisteDocumento(chave)
+    );
 
-        if ( !cliente )
-        {
-            throw new AppError ( 'Cliente informado não existe.', 400 );
-        }
+    return ComVlrTotal(await this.repo.Create(data, codUser));
+  }
 
-        const forma = await this.formasRepo.FindById ( data.codFormaDePag );
+  async CancelarConta(id: ContaAReceberId, justificativaCancelamento: string, codUser: number) {
+    const conta = await this.repo.FindById(id);
 
-        if ( !forma )
-        {
-            throw new AppError ( 'Forma de pagamento informada não existe.', 400 );
-        }
-
-        await ValidarDocumentoFiscalInexistente
-        (
-            { numero: data.numero, modelo: data.modelo, serie: data.serie, codCliente: data.codCliente, parcela: data.parcela },
-            ( chave ) => this.repo.ExisteDocumento ( chave )
-        );
-
-        return ComVlrTotal ( await this.repo.Create ( data, codUser ) );
+    if (!conta) {
+      throw new AppError('Conta a receber não encontrada.', 404);
     }
 
-    async CancelarConta ( id: ContaAReceberId, justificativaCancelamento: string, codUser: number )
-    {
-        const conta = await this.repo.FindById ( id );
-
-        if ( !conta )
-        {
-            throw new AppError ( 'Conta a receber não encontrada.', 404 );
-        }
-
-        if ( conta.justificativaCancelamento !== null )
-        {
-            throw new AppError ( 'Esta conta a receber já foi cancelada.', 409 );
-        }
-
-        return ComVlrTotal ( await this.repo.Cancelar ( id, justificativaCancelamento, codUser ) );
+    if (conta.justificativaCancelamento !== null) {
+      throw new AppError('Esta conta a receber já foi cancelada.', 409);
     }
 
-    async ValidarChave ( chave: ChaveContaAReceber )
-    {
-        await ValidarDocumentoFiscalInexistente
-        (
-            chave,
-            ( c ) => this.repo.ExisteDocumento ( c )
-        );
+    return ComVlrTotal(await this.repo.Cancelar(id, justificativaCancelamento, codUser));
+  }
 
-        return { valido: true };
-    }
+  async ValidarChave(chave: ChaveContaAReceber) {
+    await ValidarDocumentoFiscalInexistente(chave, (c) => this.repo.ExisteDocumento(c));
 
+    return { valido: true };
+  }
 }

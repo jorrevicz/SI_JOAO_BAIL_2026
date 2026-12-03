@@ -12,101 +12,133 @@ import { AparelhosRepository } from '../../modules/aparelhos/aparelhos.repositor
 import { ClientesRepository } from '../../modules/clientes/clientes.repository';
 import { CondicoesPagamentoRepository } from '../../modules/condicoes-pagamento/condicoesPagamento.repository';
 
-const repo             = new ServicosOdSRepository();
-const servicosRepo      = new ServicosRepository();
-const funcionariosRepo  = new FuncionariosRepository();
-const cargosRepo        = new CargosRepository();
-const osRepo            = new OrdensServicoRepository();
-const aparelhosRepo     = new AparelhosRepository();
-const clientesRepo      = new ClientesRepository();
-const condicoesRepo     = new CondicoesPagamentoRepository();
+const repo = new ServicosOdSRepository();
+const servicosRepo = new ServicosRepository();
+const funcionariosRepo = new FuncionariosRepository();
+const cargosRepo = new CargosRepository();
+const osRepo = new OrdensServicoRepository();
+const aparelhosRepo = new AparelhosRepository();
+const clientesRepo = new ClientesRepository();
+const condicoesRepo = new CondicoesPagamentoRepository();
 
-async function CriarOSEServicoDeTeste ( transaction: postgres.TransactionSql )
-{
-    const codCidade = await criarCidadeDeTeste ( transaction );
-    const condicao = await condicoesRepo.Create
-    ( { descricao: 'À Vista', juroCondPag: 0, multaCondPag: 0, descontoCondPag: 0, parcelas: [] }, 1, transaction );
-    const cliente = await clientesRepo.Create
-    (
-        {
-            tipoPessoa: 'FISICA', cliente: 'Cliente Teste', codCidade: codCidade,
-            codCondDePag: condicao.codCondDePag, enderecoCl: 'Rua X', bairroCl: 'Centro',
-            cepCl: '13000000', foneCl: '19999999999',
-        } as never,
-        1,
-        transaction
-    );
-    const aparelho = await aparelhosRepo.Create
-    ( { modelo: 'Inspiron 15', voltagem: 'Bivolt', garantia: '12 meses' }, 1, transaction );
-    const os = await osRepo.Create
-    (
-        {
-            codCliente: cliente.codCliente, atendente: 'Ana',
-            defeito: 'Não liga', tipoOdS: 'Garantia',
-            codAparelho: aparelho.codAparelho,
-        },
-        1,
-        transaction
-    );
+async function CriarOSEServicoDeTeste(transaction: postgres.TransactionSql) {
+  const codCidade = await criarCidadeDeTeste(transaction);
+  const condicao = await condicoesRepo.Create(
+    { descricao: 'À Vista', juroCondPag: 0, multaCondPag: 0, descontoCondPag: 0, parcelas: [] },
+    1,
+    transaction
+  );
+  const cliente = await clientesRepo.Create(
+    {
+      tipoPessoa: 'FISICA',
+      cliente: 'Cliente Teste',
+      codCidade: codCidade,
+      codCondDePag: condicao.codCondDePag,
+      enderecoCl: 'Rua X',
+      bairroCl: 'Centro',
+      cepCl: '13000000',
+      foneCl: '19999999999',
+    } as never,
+    1,
+    transaction
+  );
+  const aparelho = await aparelhosRepo.Create(
+    { modelo: 'Inspiron 15', voltagem: 'Bivolt', garantia: '12 meses' },
+    1,
+    transaction
+  );
+  const os = await osRepo.Create(
+    {
+      codCliente: cliente.codCliente,
+      atendente: 'Ana',
+      defeito: 'Não liga',
+      tipoOdS: 'Garantia',
+      codAparelho: aparelho.codAparelho,
+    },
+    1,
+    transaction
+  );
 
-    const cargo = await cargosRepo.Create ( { cargo: 'Técnico' }, 1, transaction );
-    const funcionario = await funcionariosRepo.Create
-    ( { codCidade: codCidade, codCargo: cargo.codCargo, funcionario: 'Ana Silva', funcFone: '19999999999' }, 1, transaction );
-    const servico = await servicosRepo.Create
-    ( { servico: 'Formatação', valor: '150.00', codFuncionario: funcionario.codFuncionario }, 1, transaction );
+  const cargo = await cargosRepo.Create({ cargo: 'Técnico' }, 1, transaction);
+  const funcionario = await funcionariosRepo.Create(
+    {
+      codCidade: codCidade,
+      codCargo: cargo.codCargo,
+      funcionario: 'Ana Silva',
+      funcFone: '19999999999',
+    },
+    1,
+    transaction
+  );
+  const servico = await servicosRepo.Create(
+    { servico: 'Formatação', valor: '150.00', codFuncionario: funcionario.codFuncionario },
+    1,
+    transaction
+  );
 
-    return { os, servico };
+  return { os, servico };
 }
 
-describe ( 'ServicosOdSRepository (rollback)', () =>
-{
-    afterAll ( async () =>
-    {
-        await sql.end();
+describe('ServicosOdSRepository (rollback)', () => {
+  afterAll(async () => {
+    await sql.end();
+  });
+
+  it('Create insere com os valores enviados e ListByOS recupera dentro da transação', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { os, servico } = await CriarOSEServicoDeTeste(transaction);
+
+      const linha = await repo.Create(
+        os.numOdS,
+        { codServico: servico.codServico, qtdServico: 2 },
+        1,
+        transaction
+      );
+
+      expect(linha.qtdServico).toBe(2);
+
+      const lista = await repo.ListByOS(os.numOdS, transaction);
+      expect(lista).toHaveLength(1);
+      expect(lista[0].codServico).toBe(servico.codServico);
     });
+  });
 
-    it ( 'Create insere com os valores enviados e ListByOS recupera dentro da transação', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const { os, servico } = await CriarOSEServicoDeTeste ( transaction );
+  it('Update altera a quantidade dentro da transação', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { os, servico } = await CriarOSEServicoDeTeste(transaction);
 
-            const linha = await repo.Create
-            ( os.numOdS, { codServico: servico.codServico, qtdServico: 2 }, 1, transaction );
+      await repo.Create(
+        os.numOdS,
+        { codServico: servico.codServico, qtdServico: 1 },
+        1,
+        transaction
+      );
+      const atualizado = await repo.Update(
+        os.numOdS,
+        servico.codServico,
+        { codServico: servico.codServico, qtdServico: 3 },
+        1,
+        transaction
+      );
 
-            expect ( linha.qtdServico ).toBe ( 2 );
-
-            const lista = await repo.ListByOS ( os.numOdS, transaction );
-            expect ( lista ).toHaveLength ( 1 );
-            expect ( lista[ 0 ].codServico ).toBe ( servico.codServico );
-        });
+      expect(atualizado?.qtdServico).toBe(3);
     });
+  });
 
-    it ( 'Update altera a quantidade dentro da transação', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const { os, servico } = await CriarOSEServicoDeTeste ( transaction );
+  it('Delete faz soft delete e a linha some de ListByOS', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { os, servico } = await CriarOSEServicoDeTeste(transaction);
 
-            await repo.Create ( os.numOdS, { codServico: servico.codServico, qtdServico: 1 }, 1, transaction );
-            const atualizado = await repo.Update
-            ( os.numOdS, servico.codServico, { codServico: servico.codServico, qtdServico: 3 }, 1, transaction );
+      await repo.Create(
+        os.numOdS,
+        { codServico: servico.codServico, qtdServico: 1 },
+        1,
+        transaction
+      );
+      await repo.Delete(os.numOdS, servico.codServico, 1, transaction);
 
-            expect ( atualizado?.qtdServico ).toBe ( 3 );
-        });
+      const lista = await repo.ListByOS(os.numOdS, transaction);
+      expect(lista).toHaveLength(0);
     });
-
-    it ( 'Delete faz soft delete e a linha some de ListByOS', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const { os, servico } = await CriarOSEServicoDeTeste ( transaction );
-
-            await repo.Create ( os.numOdS, { codServico: servico.codServico, qtdServico: 1 }, 1, transaction );
-            await repo.Delete ( os.numOdS, servico.codServico, 1, transaction );
-
-            const lista = await repo.ListByOS ( os.numOdS, transaction );
-            expect ( lista ).toHaveLength ( 0 );
-        });
-    });
+  });
 });

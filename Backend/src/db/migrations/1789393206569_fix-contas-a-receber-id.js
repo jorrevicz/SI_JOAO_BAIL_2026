@@ -12,8 +12,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     -- "ContasAReceber": adiciona as colunas da chave natural composta (documento + parcela)
     ALTER TABLE "ContasAReceber"
       ADD COLUMN "numero"  VARCHAR(8) NOT NULL,
@@ -31,14 +31,14 @@ export const up = ( pgm ) => {
     ALTER TABLE "ContasAReceber"
       DROP CONSTRAINT "ContasAReceber_codNfe_fkey",
       DROP COLUMN "codNfe";
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     -- "ContasAReceber": restaura a coluna e a FK de nota fiscal
     ALTER TABLE "ContasAReceber"
       ADD COLUMN "codNfe" INTEGER;
@@ -57,5 +57,5 @@ export const down = ( pgm ) => {
       DROP COLUMN "modelo",
       DROP COLUMN "serie",
       DROP COLUMN "parcela";
-  ` );
+  `);
 };

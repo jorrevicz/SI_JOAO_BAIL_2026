@@ -1,8 +1,12 @@
-import { CompraParcela, type CompraId } from "../compras/compras.repository";
-import { CreateContasAPAgarInput } from "./contasPagamento.schema";
-import type { ParcelaDecomposta } from "../compras/compras.calculo";
+import { CompraParcela, type CompraId } from '../compras/compras.repository';
+import { CreateContasAPAgarInput } from './contasPagamento.schema';
+import type { ParcelaDecomposta } from '../compras/compras.calculo';
 
-export function ParaContaInput(compraId: CompraId, parcela: CompraParcela, { amortizacao, juro }: ParcelaDecomposta): CreateContasAPAgarInput {
+export function ParaContaInput(
+  compraId: CompraId,
+  parcela: CompraParcela,
+  { amortizacao, juro }: ParcelaDecomposta
+): CreateContasAPAgarInput {
   return {
     modelo: compraId.modelo,
     numero: compraId.numero,
@@ -16,6 +20,6 @@ export function ParaContaInput(compraId: CompraId, parcela: CompraParcela, { amo
     juro,
     desconto: '0.00',
     multa: '0.00',
-    isActive: true
-  }
+    isActive: true,
+  };
 }

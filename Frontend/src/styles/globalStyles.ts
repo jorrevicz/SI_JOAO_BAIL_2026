@@ -46,4 +46,3 @@ export const MainGlobalStyles = createGlobalStyle`
     font-variant-numeric: tabular-nums;
   }
 `;
-

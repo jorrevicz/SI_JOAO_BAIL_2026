@@ -5,85 +5,54 @@ import { ProcedimentosRepository } from '../../modules/procedimentos/procediment
 
 const repo = new ProcedimentosRepository();
 
-describe ( 'ProcedimentosRepository (rollback)', () =>
-{
-    afterAll ( async () =>
-    {
-        await sql.end();
+describe('ProcedimentosRepository (rollback)', () => {
+  afterAll(async () => {
+    await sql.end();
+  });
+
+  it('Create insere e FindById recupera dentro da transação', async () => {
+    await withTestTransaction(async (transaction) => {
+      const novo = await repo.Create({ procedimento: 'Há lacres?' }, 1, transaction);
+
+      expect(novo.codProcedimento).toBeDefined();
+
+      const achado = await repo.FindById(novo.codProcedimento, transaction);
+      expect(achado?.procedimento).toBe('Há lacres?');
     });
+  });
 
-    it ( 'Create insere e FindById recupera dentro da transação', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const novo = await repo.Create
-            (
-                { procedimento: 'Há lacres?' },
-                1,
-                transaction
-            );
+  it('Update altera o nome do procedimento dentro da transação', async () => {
+    await withTestTransaction(async (transaction) => {
+      const novo = await repo.Create({ procedimento: 'Original' }, 1, transaction);
 
-            expect ( novo.codProcedimento ).toBeDefined();
+      const atualizado = await repo.Update(
+        novo.codProcedimento,
+        { procedimento: 'Atualizado', isActive: true },
+        1,
+        transaction
+      );
 
-            const achado = await repo.FindById ( novo.codProcedimento, transaction );
-            expect ( achado?.procedimento ).toBe ( 'Há lacres?' );
-        });
+      expect(atualizado?.procedimento).toBe('Atualizado');
     });
+  });
 
-    it ( 'Update altera o nome do procedimento dentro da transação', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const novo = await repo.Create
-            (
-                { procedimento: 'Original' },
-                1,
-                transaction
-            );
+  it('Delete faz soft delete (isActive=false) dentro da transação', async () => {
+    await withTestTransaction(async (transaction) => {
+      const novo = await repo.Create({ procedimento: 'Para Excluir' }, 1, transaction);
 
-            const atualizado = await repo.Update
-            (
-                novo.codProcedimento,
-                { procedimento: 'Atualizado', isActive: true },
-                1,
-                transaction
-            );
+      await repo.Delete(novo.codProcedimento, 1, transaction);
 
-            expect ( atualizado?.procedimento ).toBe ( 'Atualizado' );
-        });
+      const achado = await repo.FindById(novo.codProcedimento, transaction);
+      expect(achado?.isActive).toBe(false);
     });
+  });
 
-    it ( 'Delete faz soft delete (isActive=false) dentro da transação', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const novo = await repo.Create
-            (
-                { procedimento: 'Para Excluir' },
-                1,
-                transaction
-            );
+  it('HasDependents retorna false quando não há checagens vinculadas', async () => {
+    await withTestTransaction(async (transaction) => {
+      const novo = await repo.Create({ procedimento: 'Sem checagens' }, 1, transaction);
 
-            await repo.Delete ( novo.codProcedimento, 1, transaction );
-
-            const achado = await repo.FindById ( novo.codProcedimento, transaction );
-            expect ( achado?.isActive ).toBe ( false );
-        });
+      const temDependentes = await repo.HasDependents(novo.codProcedimento, transaction);
+      expect(temDependentes).toBe(false);
     });
-
-    it ( 'HasDependents retorna false quando não há checagens vinculadas', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const novo = await repo.Create
-            (
-                { procedimento: 'Sem checagens' },
-                1,
-                transaction
-            );
-
-            const temDependentes = await repo.HasDependents ( novo.codProcedimento, transaction );
-            expect ( temDependentes ).toBe ( false );
-        });
-    });
+  });
 });

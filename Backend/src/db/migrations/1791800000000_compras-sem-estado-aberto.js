@@ -17,8 +17,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         DELETE FROM "CompraParcelas" parcela
         USING "Compras" compra
         WHERE parcela."numero"  = compra."numero"
@@ -40,7 +40,7 @@ export const up = ( pgm ) => {
         ALTER TABLE "Compras"
             DROP COLUMN "situacao",
             ALTER COLUMN "dtEntrada" SET NOT NULL;
-    ` );
+    `);
 };
 
 /**
@@ -49,12 +49,12 @@ export const up = ( pgm ) => {
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Compras"
             ALTER COLUMN "dtEntrada" DROP NOT NULL,
             ADD COLUMN "situacao" VARCHAR(8) NOT NULL DEFAULT 'aberto';
 
         UPDATE "Compras" SET "situacao" = 'lançado';
-    ` );
+    `);
 };

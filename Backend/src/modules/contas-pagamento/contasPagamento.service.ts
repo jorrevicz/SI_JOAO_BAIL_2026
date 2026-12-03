@@ -1,5 +1,9 @@
 import type postgres from 'postgres';
-import { ComVlrTotal, CalcularVlrTotalConta, CalcularEncargosBaixa } from '../../shared/conta/contaTotal';
+import {
+  ComVlrTotal,
+  CalcularVlrTotalConta,
+  CalcularEncargosBaixa,
+} from '../../shared/conta/contaTotal';
 import type { ValoresConta, SituacaoBaixa } from '../../shared/conta/contaTotal';
 import { AppError } from '../../shared/errors/AppError';
 import { ContasPagamentoRepository } from './contasPagamento.repository';
@@ -16,14 +20,13 @@ import { ParaContaInput } from './contasPagamento.parcelas';
 import { DecomporParcelasPrice } from '../compras/compras.calculo';
 
 export class ContasPagamentoService {
-  constructor
-    (
-      private readonly repo: ContasPagamentoRepository = new ContasPagamentoRepository(),
-      private readonly fornecedoresRepo: FornecedoresRepository = new FornecedoresRepository(),
-      private readonly formasRepo: FormasPagamentoRepository = new FormasPagamentoRepository(),
-      private readonly comprasRepo: ComprasRepository = new ComprasRepository(),
-      private readonly condicoesRepo: CondicoesPagamentoRepository = new CondicoesPagamentoRepository(),
-    ) { }
+  constructor(
+    private readonly repo: ContasPagamentoRepository = new ContasPagamentoRepository(),
+    private readonly fornecedoresRepo: FornecedoresRepository = new FornecedoresRepository(),
+    private readonly formasRepo: FormasPagamentoRepository = new FormasPagamentoRepository(),
+    private readonly comprasRepo: ComprasRepository = new ComprasRepository(),
+    private readonly condicoesRepo: CondicoesPagamentoRepository = new CondicoesPagamentoRepository()
+  ) {}
 
   async ListContas(limit = 50, afterCursor?: ContaAPagarId) {
     return (await this.repo.List(limit, afterCursor)).map(ComVlrTotal);
@@ -57,11 +60,16 @@ export class ContasPagamentoService {
       throw new AppError('Forma de pagamento informada não existe.', 400);
     }
 
-    await ValidarDocumentoFiscalInexistente
-      (
-        { numero: data.numero, modelo: data.modelo, serie: data.serie, codFornecedor: data.codFornecedor, parcela: data.parcela },
-        (chave) => this.repo.ExisteDocumento(chave)
-      );
+    await ValidarDocumentoFiscalInexistente(
+      {
+        numero: data.numero,
+        modelo: data.modelo,
+        serie: data.serie,
+        codFornecedor: data.codFornecedor,
+        parcela: data.parcela,
+      },
+      (chave) => this.repo.ExisteDocumento(chave)
+    );
 
     return ComVlrTotal(await this.repo.Create(data, codUser));
   }
@@ -87,12 +95,11 @@ export class ContasPagamentoService {
     const conta = await this.ContaParaBaixa(id);
     const baixa = await this.CalcularBaixa(conta, dtBaixa);
 
-    const baixada = await this.repo.Baixar
-      (
-        id,
-        { dtBaixa, multa: baixa.multa, desconto: baixa.desconto, valorBaixa: baixa.vlrTotal },
-        codUser
-      );
+    const baixada = await this.repo.Baixar(
+      id,
+      { dtBaixa, multa: baixa.multa, desconto: baixa.desconto, valorBaixa: baixa.vlrTotal },
+      codUser
+    );
 
     if (!baixada) {
       throw new AppError('Esta conta a pagar já foi baixada.', 409);
@@ -127,22 +134,21 @@ export class ContasPagamentoService {
    * foi gravado na geração da conta; multa e desconto incidem sobre a amortização (`valor`).
    */
   private async CalcularBaixa(conta: ContasAPagar, dtBaixa: string) {
-    const compra = await this.comprasRepo.FindById
-      (
-        { numero: conta.numero, modelo: conta.modelo, serie: conta.serie, codForn: conta.codFornecedor }
-      );
+    const compra = await this.comprasRepo.FindById({
+      numero: conta.numero,
+      modelo: conta.modelo,
+      serie: conta.serie,
+      codForn: conta.codFornecedor,
+    });
     const condicao = compra ? await this.condicoesRepo.FindById(compra.codCondDePag) : null;
 
-    const encargos = CalcularEncargosBaixa
-      (
-        {
-          valor: conta.valor,
-          dtVencimento: conta.dtVencimento,
-          dtBaixa,
-          multaPercentual: condicao?.multaCondPag ?? '0.00',
-          descontoPercentual: condicao?.descontoCondPag ?? '0.00',
-        }
-      );
+    const encargos = CalcularEncargosBaixa({
+      valor: conta.valor,
+      dtVencimento: conta.dtVencimento,
+      dtBaixa,
+      multaPercentual: condicao?.multaCondPag ?? '0.00',
+      descontoPercentual: condicao?.descontoCondPag ?? '0.00',
+    });
 
     const multa = condicao ? encargos.multa : conta.multa;
     const desconto = condicao ? encargos.desconto : conta.desconto;
@@ -162,21 +168,35 @@ export class ContasPagamentoService {
    * Price); a conta o separa: `valor` = amortização e `juro` = juro daquela parcela, de modo
    * que o total da conta é a própria prestação. `vlrTotal` é o total à vista da compra.
    */
-  async CreatePagamentosPorCompra(compraId: CompraId, vlrTotal: string, codUser: number, transaction?: postgres.TransactionSql) {
+  async CreatePagamentosPorCompra(
+    compraId: CompraId,
+    vlrTotal: string,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ) {
     const compra = await this.comprasRepo.FindById(compraId, transaction);
 
     if (!compra) {
-      throw new AppError("Compra não encontrada", 404)
+      throw new AppError('Compra não encontrada', 404);
     }
 
     const condicao = await this.condicoesRepo.FindById(compra.codCondDePag, transaction);
-    const parcelas = [...await this.comprasRepo.ListParcelas(compraId, transaction)]
-      .sort((primeira, segunda) => primeira.numParcela - segunda.numParcela);
+    const parcelas = [...(await this.comprasRepo.ListParcelas(compraId, transaction))].sort(
+      (primeira, segunda) => primeira.numParcela - segunda.numParcela
+    );
 
-    const partes = DecomporParcelasPrice(vlrTotal, condicao?.juroCondPag ?? '0.00', parcelas.map((parcela) => parcela.valor));
+    const partes = DecomporParcelasPrice(
+      vlrTotal,
+      condicao?.juroCondPag ?? '0.00',
+      parcelas.map((parcela) => parcela.valor)
+    );
 
     for (const [indice, parcela] of parcelas.entries()) {
-      await this.repo.Create(ParaContaInput(compraId, parcela, partes[indice]), codUser, transaction)
+      await this.repo.Create(
+        ParaContaInput(compraId, parcela, partes[indice]),
+        codUser,
+        transaction
+      );
     }
   }
 
@@ -191,13 +211,12 @@ export class ContasPagamentoService {
    * Todas as parcelas ainda não canceladas recebem a justificativa da compra; cada uma é
    * excluída pela sua chave primária completa (documento + fornecedor + parcela).
    */
-  async CancelarContasDaCompra
-    (
-      compraId: CompraId,
-      justificativaCancelamento: string,
-      codUser: number,
-      transaction?: postgres.TransactionSql
-    ) {
+  async CancelarContasDaCompra(
+    compraId: CompraId,
+    justificativaCancelamento: string,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ) {
     const compra = await this.comprasRepo.FindById(compraId, transaction);
 
     if (!compra) {
@@ -205,26 +224,35 @@ export class ContasPagamentoService {
     }
 
     if (compra.isActive) {
-      throw new AppError('As contas a pagar só podem ser excluídas a partir de uma compra cancelada.', 409);
+      throw new AppError(
+        'As contas a pagar só podem ser excluídas a partir de uma compra cancelada.',
+        409
+      );
     }
 
-    const contas = await this.repo.ListAtivasPorDocumento
-      (
-        { numero: compraId.numero, modelo: compraId.modelo, serie: compraId.serie, codFornecedor: compraId.codForn },
-        transaction
+    const contas = await this.repo.ListAtivasPorDocumento(
+      {
+        numero: compraId.numero,
+        modelo: compraId.modelo,
+        serie: compraId.serie,
+        codFornecedor: compraId.codForn,
+      },
+      transaction
+    );
+
+    const contaBaixada = contas.find((conta) => conta.dtBaixa != null);
+
+    if (contaBaixada) {
+      throw new AppError(
+        'Não é possível cancelar a compra pois existem contas a pagar já baixadas.',
+        409
       );
-
-    const contaBaixada = contas.find ( ( conta ) => conta.dtBaixa != null );
-
-    if ( contaBaixada ) {
-      throw new AppError ( 'Não é possível cancelar a compra pois existem contas a pagar já baixadas.', 409 );
     }
 
     const canceladas = [];
 
     for (const conta of contas) {
-      const id: ContaAPagarId =
-      {
+      const id: ContaAPagarId = {
         numero: conta.numero,
         modelo: conta.modelo,
         serie: conta.serie,
@@ -232,7 +260,12 @@ export class ContasPagamentoService {
         parcela: conta.parcela,
       };
 
-      const cancelada = await this.repo.Cancelar(id, justificativaCancelamento, codUser, transaction);
+      const cancelada = await this.repo.Cancelar(
+        id,
+        justificativaCancelamento,
+        codUser,
+        transaction
+      );
 
       if (!cancelada) {
         throw new AppError('Esta conta a pagar já foi cancelada.', 409);
@@ -245,13 +278,8 @@ export class ContasPagamentoService {
   }
 
   async ValidarChave(chave: ChaveContaAPagar) {
-    await ValidarDocumentoFiscalInexistente
-      (
-        chave,
-        (c) => this.repo.ExisteDocumento(c)
-      );
+    await ValidarDocumentoFiscalInexistente(chave, (c) => this.repo.ExisteDocumento(c));
 
     return { valido: true };
   }
-
 }

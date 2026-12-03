@@ -9,8 +9,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `ALTER TABLE "ContasAReceber" DROP COLUMN "dtPagamento";` );
+export const up = (pgm) => {
+  pgm.sql(`ALTER TABLE "ContasAReceber" DROP COLUMN "dtPagamento";`);
 };
 
 /**
@@ -18,10 +18,10 @@ export const up = ( pgm ) => {
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "ContasAReceber" ADD COLUMN "dtPagamento" TIMESTAMPTZ(3);
     UPDATE "ContasAReceber" SET "dtPagamento" = "dtBaixa";
     ALTER TABLE "ContasAReceber" ALTER COLUMN "dtPagamento" SET NOT NULL;
-  ` );
+  `);
 };

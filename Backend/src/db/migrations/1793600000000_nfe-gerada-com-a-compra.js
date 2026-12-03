@@ -19,8 +19,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         DROP INDEX "NotasFiscaisEletronicas_chaveAcessoNfe_key";
 
         ALTER TABLE "NotasFiscaisEletronicas"
@@ -95,7 +95,7 @@ export const up = ( pgm ) => {
                    AND    produto."codFornecedor" = item."codForn"
                    AND    produto."codProduto"    = item."codProduto"
                );
-    ` );
+    `);
 };
 
 /**
@@ -105,8 +105,8 @@ export const up = ( pgm ) => {
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "ProdutoNfe"
             ADD COLUMN "prodCfopNfe"     VARCHAR(4)    NOT NULL DEFAULT '1102',
             ADD COLUMN "prodCsosnNfe"    VARCHAR(10)   NOT NULL DEFAULT '102',
@@ -135,5 +135,5 @@ export const down = ( pgm ) => {
 
         CREATE UNIQUE INDEX "NotasFiscaisEletronicas_chaveAcessoNfe_key"
             ON "NotasFiscaisEletronicas" ( "chaveAcessoNfe" );
-    ` );
+    `);
 };

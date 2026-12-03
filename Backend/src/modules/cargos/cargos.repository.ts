@@ -3,53 +3,36 @@ import sql from '../../lib/db';
 import type Cargos from '../../db/types/public/Cargos';
 import type { CreateCargoInput, UpdateCargoInput } from './cargos.schema';
 
-export class CargosRepository
-{
-    async List
-    (
-        limit:   number,
-        afterId = 0,
-        transaction?: postgres.TransactionSql
-
-    ): Promise < Cargos[] >
-    {
-        const client = transaction ?? sql;
-        return client < Cargos[] >`
+export class CargosRepository {
+  async List(limit: number, afterId = 0, transaction?: postgres.TransactionSql): Promise<Cargos[]> {
+    const client = transaction ?? sql;
+    return client<Cargos[]>`
             SELECT *
             FROM "Cargos"
-            WHERE "codCargo" > ${ afterId }
+            WHERE "codCargo" > ${afterId}
             ORDER BY "codCargo"
-            LIMIT ${ limit }
+            LIMIT ${limit}
         `;
-    };
+  }
 
-    async FindById
-    (
-        id: number,
-        transaction?: postgres.TransactionSql
-
-    ): Promise < Cargos | null >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client < Cargos[] >`
+  async FindById(id: number, transaction?: postgres.TransactionSql): Promise<Cargos | null> {
+    const client = transaction ?? sql;
+    const [row] = await client<Cargos[]>`
             SELECT *
             FROM "Cargos"
-            WHERE "codCargo" = ${ id }
+            WHERE "codCargo" = ${id}
         `;
 
-        return row ?? null;
-    };
+    return row ?? null;
+  }
 
-    async Create
-    (
-        cargo:   CreateCargoInput,
-        codUser: number,
-        transaction?: postgres.TransactionSql
-
-    ): Promise < Cargos >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client < Cargos[] >`
+  async Create(
+    cargo: CreateCargoInput,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<Cargos> {
+    const client = transaction ?? sql;
+    const [row] = await client<Cargos[]>`
             INSERT INTO "Cargos"
             (
                 "cargo",
@@ -57,77 +40,65 @@ export class CargosRepository
             )
             VALUES
             (
-                ${ cargo.cargo },
-                ${ codUser }
+                ${cargo.cargo},
+                ${codUser}
             )
             RETURNING *
         `;
 
-        return row;
-    };
+    return row;
+  }
 
-    async Update
-    (
-        id:      number,
-        cargo:   UpdateCargoInput,
-        codUser: number,
-        transaction?: postgres.TransactionSql
-
-    ): Promise < Cargos | null >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client < Cargos[] >`
+  async Update(
+    id: number,
+    cargo: UpdateCargoInput,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<Cargos | null> {
+    const client = transaction ?? sql;
+    const [row] = await client<Cargos[]>`
             UPDATE "Cargos"
-            SET "cargo"    = ${ cargo.cargo },
-                "codUser"  = ${ codUser },
+            SET "cargo"    = ${cargo.cargo},
+                "codUser"  = ${codUser},
                 "dtEdicao" = CURRENT_TIMESTAMP,
-                "isActive" = ${ cargo.isActive }
-            WHERE "codCargo" = ${ id }
+                "isActive" = ${cargo.isActive}
+            WHERE "codCargo" = ${id}
             AND "isActive"   = true
             RETURNING *
         `;
 
-        return row ?? null;
-    };
+    return row ?? null;
+  }
 
-    async Delete
-    (
-        id:      number,
-        codUser: number,
-        transaction?: postgres.TransactionSql
-
-    ): Promise < { codCargo: number } | null >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client < { codCargo: number }[] >`
+  async Delete(
+    id: number,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<{ codCargo: number } | null> {
+    const client = transaction ?? sql;
+    const [row] = await client<{ codCargo: number }[]>`
             UPDATE "Cargos"
             SET "isActive" = false,
-                "codUser"  = ${ codUser },
+                "codUser"  = ${codUser},
                 "dtEdicao" = CURRENT_TIMESTAMP
-            WHERE "codCargo" = ${ id }
+            WHERE "codCargo" = ${id}
             AND "isActive"   = true
             RETURNING "codCargo"
         `;
 
-        return row ?? null;
-    };
+    return row ?? null;
+  }
 
-    async HasDependents
-    (
-        id: number,
-        transaction?: postgres.TransactionSql
-
-    ): Promise < boolean >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client`
+  async HasDependents(id: number, transaction?: postgres.TransactionSql): Promise<boolean> {
+    const client = transaction ?? sql;
+    const [row] = await client`
             SELECT 1
             FROM "Funcionarios"
-            WHERE "codCargo" = ${ id }
+            WHERE "codCargo" = ${id}
             AND "isActive" = true
             LIMIT 1
         `;
 
-        return !!row;
-    };
+    return !!row;
+  }
 }

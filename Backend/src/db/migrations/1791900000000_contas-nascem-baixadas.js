@@ -13,8 +13,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         UPDATE "ContasAPagar"
         SET "valorBaixa" = COALESCE ( "valor", 0 ) + COALESCE ( "juro", 0 ) + COALESCE ( "multa", 0 ) - COALESCE ( "desconto", 0 ),
             "dtBaixa"    = "dtVencimento"
@@ -34,14 +34,14 @@ export const up = ( pgm ) => {
             ALTER COLUMN "valorBaixa"  SET NOT NULL,
             ALTER COLUMN "dtBaixa"     SET NOT NULL,
             ALTER COLUMN "dtPagamento" SET NOT NULL;
-    ` );
+    `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "ContasAReceber"
             ALTER COLUMN "dtPagamento" DROP NOT NULL,
             ALTER COLUMN "dtBaixa"     DROP NOT NULL,
@@ -50,5 +50,5 @@ export const down = ( pgm ) => {
         ALTER TABLE "ContasAPagar"
             ALTER COLUMN "dtBaixa"    DROP NOT NULL,
             ALTER COLUMN "valorBaixa" DROP NOT NULL;
-    ` );
+    `);
 };

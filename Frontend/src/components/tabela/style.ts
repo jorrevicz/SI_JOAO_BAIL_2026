@@ -1,8 +1,8 @@
 import styled from 'styled-components';
 
 export const TabelaWrapper = styled.div`
-  border-radius: ${ ( { theme } ) => theme.borda.raio };
-  box-shadow: ${ ( { theme } ) => theme.sombra.card };
+  border-radius: ${({ theme }) => theme.borda.raio};
+  box-shadow: ${({ theme }) => theme.sombra.card};
   overflow: auto;
   height: clamp(400px, 65vh, 900px);
 
@@ -18,22 +18,22 @@ export const TabelaWrapper = styled.div`
   }
 
   &::-webkit-scrollbar-track {
-    background: ${ ( { theme } ) => theme.cores.fundoSecundario };
+    background: ${({ theme }) => theme.cores.fundoSecundario};
   }
 
   /* Polegar em cinza escuro para contrastar com o fundo branco/claro da tabela. */
   &::-webkit-scrollbar-thumb {
-    background: ${ ( { theme } ) => theme.cores.textoSecundario };
-    border: 3px solid ${ ( { theme } ) => theme.cores.fundoSecundario };
+    background: ${({ theme }) => theme.cores.textoSecundario};
+    border: 3px solid ${({ theme }) => theme.cores.fundoSecundario};
     border-radius: 8px;
 
     &:hover {
-      background: ${ ( { theme } ) => theme.cores.texto };
+      background: ${({ theme }) => theme.cores.texto};
     }
   }
 
   &::-webkit-scrollbar-corner {
-    background: ${ ( { theme } ) => theme.cores.fundoSecundario };
+    background: ${({ theme }) => theme.cores.fundoSecundario};
   }
 
   /*
@@ -43,36 +43,36 @@ export const TabelaWrapper = styled.div`
    */
   @supports not selector(::-webkit-scrollbar) {
     scrollbar-width: auto;
-    scrollbar-color: ${ ( { theme } ) => `${ theme.cores.textoSecundario } ${ theme.cores.fundoSecundario }` };
+    scrollbar-color: ${({ theme }) => `${theme.cores.textoSecundario} ${theme.cores.fundoSecundario}`};
   }
 `;
 
 export const Tabela = styled.table`
   width: 100%;
   border-collapse: collapse;
-  background: ${ ( { theme } ) => theme.cores.fundo };
+  background: ${({ theme }) => theme.cores.fundo};
 
   th,
   td {
-    padding: ${ ( { theme } ) => `${ theme.espacamento.sm } ${ theme.espacamento.md }` };
+    padding: ${({ theme }) => `${theme.espacamento.sm} ${theme.espacamento.md}`};
     text-align: left;
-    border-bottom: 1px solid ${ ( { theme } ) => theme.cores.borda };
-    font-size: ${ ( { theme } ) => theme.tipografia.tamanho.sm };
+    border-bottom: 1px solid ${({ theme }) => theme.cores.borda};
+    font-size: ${({ theme }) => theme.tipografia.tamanho.sm};
   }
 
   th {
     position: sticky;
     top: 0;
     z-index: 1;
-    background: ${ ( { theme } ) => theme.cores.fundoSecundario };
+    background: ${({ theme }) => theme.cores.fundoSecundario};
     font-weight: 600;
-    color: ${ ( { theme } ) => theme.cores.texto };
+    color: ${({ theme }) => theme.cores.texto};
     cursor: pointer;
     user-select: none;
     white-space: nowrap;
 
     &:hover {
-      background: ${ ( { theme } ) => theme.cores.borda };
+      background: ${({ theme }) => theme.cores.borda};
     }
   }
 
@@ -81,12 +81,12 @@ export const Tabela = styled.table`
   }
 
   tbody tr:hover {
-    background: ${ ( { theme } ) => theme.cores.fundoSecundario };
+    background: ${({ theme }) => theme.cores.fundoSecundario};
   }
 
   td:last-child {
     display: flex;
-    gap: ${ ( { theme } ) => theme.espacamento.sm };
+    gap: ${({ theme }) => theme.espacamento.sm};
   }
 
   /* Valores numéricos (códigos, quantidades, valores, percentuais) alinhados à direita. */
@@ -101,24 +101,18 @@ export const Tabela = styled.table`
   }
 `;
 
-export const TrSelecionavel = styled.tr < { $selecionado?: boolean } >`
+export const TrSelecionavel = styled.tr<{ $selecionado?: boolean }>`
   cursor: pointer;
 
-  ${
-    ( 
-      { 
-        theme, 
-        $selecionado 
-      } 
-    ) => $selecionado && `background: ${theme.cores.primaria}20 !important;`
-  }
+  ${({ theme, $selecionado }) =>
+    $selecionado && `background: ${theme.cores.primaria}20 !important;`}
 `;
 
 export const RodapeTabela = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: ${ ( { theme } ) => theme.espacamento.sm };
+  margin-top: ${({ theme }) => theme.espacamento.sm};
 `;
 
 export const Paginacao = styled.div`

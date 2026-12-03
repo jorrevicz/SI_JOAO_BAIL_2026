@@ -12,11 +12,11 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "OrdemDeServicos"
             ADD COLUMN "situacao" VARCHAR(24) NOT NULL DEFAULT 'Aberta';
-    ` );
+    `);
 };
 
 /**
@@ -24,9 +24,9 @@ export const up = ( pgm ) => {
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "OrdemDeServicos"
             DROP COLUMN "situacao";
-    ` );
+    `);
 };

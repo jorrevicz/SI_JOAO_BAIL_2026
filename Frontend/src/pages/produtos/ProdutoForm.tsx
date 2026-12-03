@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../services/api';
-import { produtosService, type Produto, type CreateProdutoInput, type UpdateProdutoInput } from '../../services/produtos';
+import {
+  produtosService,
+  type Produto,
+  type CreateProdutoInput,
+  type UpdateProdutoInput,
+} from '../../services/produtos';
 import { produtoCategoriasService } from '../../services/produtoCategorias';
 import { categoriasService } from '../../services/categorias';
 import {
@@ -14,7 +19,7 @@ import {
   GrupoBotoes,
   TabelaWrapper,
   Tabela,
-  ErroCampo
+  ErroCampo,
 } from './style';
 import { CaixaSelecao } from '../../components/caixaSelecao';
 import { ProdutoCategoriaForm, type CategoriaLocal } from './ProdutoCategoriaForm';
@@ -63,11 +68,13 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
       if (inicial.codProd) {
         const lista = await produtoCategoriasService.listar(inicial.codProd);
 
-        setCategorias(lista.map((vinculo) => ({
-          _uid: String(vinculo.codCategoria),
-          codCategoria: vinculo.codCategoria,
-          nomeCategoria: vinculo.categoria,
-        })));
+        setCategorias(
+          lista.map((vinculo) => ({
+            _uid: String(vinculo.codCategoria),
+            codCategoria: vinculo.codCategoria,
+            nomeCategoria: vinculo.categoria,
+          }))
+        );
 
         return;
       }
@@ -75,11 +82,13 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
       if (codCategoriaFixa) {
         const categoria = await categoriasService.obter(codCategoriaFixa);
 
-        setCategorias([{
-          _uid: String(categoria.codCategoria),
-          codCategoria: categoria.codCategoria,
-          nomeCategoria: categoria.categoria,
-        }]);
+        setCategorias([
+          {
+            _uid: String(categoria.codCategoria),
+            codCategoria: categoria.codCategoria,
+            nomeCategoria: categoria.categoria,
+          },
+        ]);
       }
     }
 
@@ -110,8 +119,7 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
       }));
 
       if (editando) {
-        const dados: UpdateProdutoInput =
-        {
+        const dados: UpdateProdutoInput = {
           produto: form.produto,
           categorias: categoriasMapeadas,
           undProduto: form.undProduto,
@@ -121,10 +129,8 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
           isActive: form.isActive ?? true,
         };
         onSalvo(await produtosService.atualizar(inicial.codProd!, dados));
-      }
-      else {
-        const dados: CreateProdutoInput =
-        {
+      } else {
+        const dados: CreateProdutoInput = {
           produto: form.produto,
           categorias: categoriasMapeadas,
           undProduto: form.undProduto,
@@ -137,16 +143,13 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
         };
         onSalvo(await produtosService.criar(dados));
       }
-    }
-    catch (err) {
+    } catch (err) {
       if (err instanceof ApiError && err.erros) {
         setErrosCampo(err.erros);
-      }
-      else {
+      } else {
         setErro((err as Error).message);
       }
-    }
-    finally {
+    } finally {
       setSalvando(false);
     }
   };
@@ -159,7 +162,13 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
       onSubmit={submit}
     >
       <FormSecao>
-        <FormCampo label="Produto" obrigatorio colunas={9} htmlFor="produto" erro={errosCampo.produto}>
+        <FormCampo
+          label="Produto"
+          obrigatorio
+          colunas={9}
+          htmlFor="produto"
+          erro={errosCampo.produto}
+        >
           <input
             id="produto"
             value={form.produto}
@@ -170,11 +179,19 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
           />
         </FormCampo>
 
-        <FormCampo label="Unidade" obrigatorio colunas={1.5} htmlFor="undProduto" erro={errosCampo.undProduto}>
+        <FormCampo
+          label="Unidade"
+          obrigatorio
+          colunas={1.5}
+          htmlFor="undProduto"
+          erro={errosCampo.undProduto}
+        >
           <input
             id="undProduto"
             value={form.undProduto}
-            onChange={(evento) => setForm({ ...form, undProduto: evento.target.value.toUpperCase() })}
+            onChange={(evento) =>
+              setForm({ ...form, undProduto: evento.target.value.toUpperCase() })
+            }
             maxLength={4}
             placeholder="UN, KG, CX…"
             required
@@ -190,7 +207,10 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
             step="1"
             value={ValorDoInput(form.estoque)}
             onChange={(evento) =>
-              setForm({ ...form, estoque: evento.target.value ? parseInt(evento.target.value, 10) : null })
+              setForm({
+                ...form,
+                estoque: evento.target.value ? parseInt(evento.target.value, 10) : null,
+              })
             }
             disabled={true}
             readOnly={editando}
@@ -199,7 +219,12 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
       </FormSecao>
 
       <FormSecao>
-        <FormCampo label="Custo médio (R$)" colunas={1.5} htmlFor="custoProd" erro={errosCampo.custoProd}>
+        <FormCampo
+          label="Custo médio (R$)"
+          colunas={1.5}
+          htmlFor="custoProd"
+          erro={errosCampo.custoProd}
+        >
           <input
             id="custoProd"
             type="number"
@@ -214,7 +239,12 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
           />
         </FormCampo>
 
-        <FormCampo label="Preço de venda (R$)" colunas={1.5} htmlFor="precoVenda" erro={errosCampo.precoVenda}>
+        <FormCampo
+          label="Preço de venda (R$)"
+          colunas={1.5}
+          htmlFor="precoVenda"
+          erro={errosCampo.precoVenda}
+        >
           <input
             id="precoVenda"
             type="number"
@@ -228,9 +258,16 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
           />
         </FormCampo>
 
-        <FormCampo colunas={0.5}><div></div></FormCampo>
+        <FormCampo colunas={0.5}>
+          <div></div>
+        </FormCampo>
 
-        <FormCampo label="Peso bruto (kg)" colunas={1.5} htmlFor="pesoBruto" erro={errosCampo.pesoBruto}>
+        <FormCampo
+          label="Peso bruto (kg)"
+          colunas={1.5}
+          htmlFor="pesoBruto"
+          erro={errosCampo.pesoBruto}
+        >
           <input
             id="pesoBruto"
             type="number"
@@ -243,7 +280,12 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
           />
         </FormCampo>
 
-        <FormCampo label="Peso líquido (kg)" colunas={1.5} htmlFor="pesoLiq" erro={errosCampo.pesoLiq}>
+        <FormCampo
+          label="Peso líquido (kg)"
+          colunas={1.5}
+          htmlFor="pesoLiq"
+          erro={errosCampo.pesoLiq}
+        >
           <input
             id="pesoLiq"
             type="number"
@@ -257,7 +299,7 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
           />
         </FormCampo>
 
-        <FormCampo label='Status' colunas={3}>
+        <FormCampo label="Status" colunas={3}>
           <CaixaSelecao
             value={form.isActive}
             onChange={(evento) => setForm({ ...form, isActive: evento })}
@@ -268,42 +310,42 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
       <div>
         <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Categorias</h4>
         <ProdutoCategoriaForm categorias={categorias} onAdicionar={HandleAdicionar} />
-        {
-          categorias.length > 0 && (
-            <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '200px' }}>
-              <Tabela>
-                <thead>
-                  <tr>
-                    <th className="numerico" style={{ width: '1%', whiteSpace: 'nowrap' }}>Código</th>
-                    <th>Categoria</th>
-                    <th style={{ width: '1%', whiteSpace: 'nowrap' }}>Ações</th>
+        {categorias.length > 0 && (
+          <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '200px' }}>
+            <Tabela>
+              <thead>
+                <tr>
+                  <th className="numerico" style={{ width: '1%', whiteSpace: 'nowrap' }}>
+                    Código
+                  </th>
+                  <th>Categoria</th>
+                  <th style={{ width: '1%', whiteSpace: 'nowrap' }}>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {categorias.map((categoria) => (
+                  <tr key={categoria._uid}>
+                    <td className="numerico" style={{ width: '1%', whiteSpace: 'nowrap' }}>
+                      {categoria.codCategoria}
+                    </td>
+                    <td style={{ textAlign: 'left' }}>{categoria.nomeCategoria}</td>
+                    <td style={{ width: '1%', whiteSpace: 'nowrap' }}>
+                      <GrupoBotoes>
+                        <Botao
+                          type="button"
+                          $variante="perigo"
+                          onClick={() => HandleRemover(categoria._uid)}
+                        >
+                          Excluir
+                        </Botao>
+                      </GrupoBotoes>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {
-                    categorias.map((categoria) => (
-                      <tr key={categoria._uid}>
-                        <td className="numerico" style={{ width: '1%', whiteSpace: 'nowrap' }}>{categoria.codCategoria}</td>
-                        <td style={{ textAlign: 'left' }}>{categoria.nomeCategoria}</td>
-                        <td style={{ width: '1%', whiteSpace: 'nowrap' }}>
-                          <GrupoBotoes>
-                            <Botao
-                              type="button"
-                              $variante="perigo"
-                              onClick={() => HandleRemover(categoria._uid)}
-                            >
-                              Excluir
-                            </Botao>
-                          </GrupoBotoes>
-                        </td>
-                      </tr>
-                    ))
-                  }
-                </tbody>
-              </Tabela>
-            </TabelaWrapper>
-          )
-        }
+                ))}
+              </tbody>
+            </Tabela>
+          </TabelaWrapper>
+        )}
         {errosCampo.categorias && <ErroCampo>{errosCampo.categorias}</ErroCampo>}
       </div>
 

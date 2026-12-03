@@ -8,21 +8,15 @@ const controller = new ProdutoCategoriasController();
 
 // Sem PUT: a linha é só um par de FKs, não há payload para alterar. A rota de remoção
 // endereça o par, já que a associativa não tem chave substituta.
-ProdutoCategoriasRouter.get
-(
-    '/',
-    controller.ListProdutoCategoriasController
+ProdutoCategoriasRouter.get('/', controller.ListProdutoCategoriasController);
+ProdutoCategoriasRouter.post(
+  '/',
+  Validate(createProdutoCategoriaSchema),
+  controller.CreateProdutoCategoriaController
 );
-ProdutoCategoriasRouter.post
-(
-    '/',
-    Validate ( createProdutoCategoriaSchema ),
-    controller.CreateProdutoCategoriaController
-);
-ProdutoCategoriasRouter.delete
-(
-    '/:codProduto/:codCategoria',
-    controller.RemoveProdutoCategoriaController
+ProdutoCategoriasRouter.delete(
+  '/:codProduto/:codCategoria',
+  controller.RemoveProdutoCategoriaController
 );
 
 export default ProdutoCategoriasRouter;

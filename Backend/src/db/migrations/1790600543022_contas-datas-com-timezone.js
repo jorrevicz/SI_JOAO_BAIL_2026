@@ -16,8 +16,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "ContasAPagar"
       ALTER COLUMN "dtEmissao"    TYPE TIMESTAMPTZ(3),
       ALTER COLUMN "dtVencimento" TYPE TIMESTAMPTZ(3);
@@ -25,14 +25,14 @@ export const up = ( pgm ) => {
     ALTER TABLE "ContasAReceber"
       ALTER COLUMN "dtEmissao"    TYPE TIMESTAMPTZ(3),
       ALTER COLUMN "dtVencimento" TYPE TIMESTAMPTZ(3);
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "ContasAPagar"
       ALTER COLUMN "dtEmissao"    TYPE TIMESTAMP(3),
       ALTER COLUMN "dtVencimento" TYPE TIMESTAMP(3);
@@ -40,5 +40,5 @@ export const down = ( pgm ) => {
     ALTER TABLE "ContasAReceber"
       ALTER COLUMN "dtEmissao"    TYPE TIMESTAMP(3),
       ALTER COLUMN "dtVencimento" TYPE TIMESTAMP(3);
-  ` );
+  `);
 };

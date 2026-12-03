@@ -7,28 +7,28 @@ import { z } from 'zod';
 
 // Modalidade do frete da NF-e (campo `modFrete` do leiaute).
 export const FRETE_POR_CONTA = [
-    'Emitente',
-    'Destinatário',
-    'Terceiros',
-    'Próprio remetente',
-    'Próprio destinatário',
-    'Sem frete',
+  'Emitente',
+  'Destinatário',
+  'Terceiros',
+  'Próprio remetente',
+  'Próprio destinatário',
+  'Sem frete',
 ] as const;
 
-export type FretePorConta = typeof FRETE_POR_CONTA[ number ];
+export type FretePorConta = (typeof FRETE_POR_CONTA)[number];
 
 export const camposNotaDaCompra = {
-    fretePorConta: z
-        .enum ( FRETE_POR_CONTA, { message: `O frete por conta deve ser um destes: ${ FRETE_POR_CONTA.join ( ', ' ) }.` } ),
-    infoCompl: z
-        .string()
-        .trim()
-        .max ( 2000, 'As informações complementares devem ter no máximo 2000 caracteres.' )
-        .nullish(),
+  fretePorConta: z.enum(FRETE_POR_CONTA, {
+    message: `O frete por conta deve ser um destes: ${FRETE_POR_CONTA.join(', ')}.`,
+  }),
+  infoCompl: z
+    .string()
+    .trim()
+    .max(2000, 'As informações complementares devem ter no máximo 2000 caracteres.')
+    .nullish(),
 };
 
-export interface DadosNotaDaCompra
-{
-    fretePorConta: FretePorConta;
-    infoCompl?:    string | null;
+export interface DadosNotaDaCompra {
+  fretePorConta: FretePorConta;
+  infoCompl?: string | null;
 }

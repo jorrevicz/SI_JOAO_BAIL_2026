@@ -18,9 +18,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) =>
-{
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "CompraProduto" ADD COLUMN "unidade" VARCHAR(4);
 
         UPDATE "CompraProduto" item
@@ -58,16 +57,15 @@ export const up = ( pgm ) =>
         );
 
         CREATE INDEX "CompraParcelas_codFormaDePag_idx" ON "CompraParcelas" ( "codFormaDePag" );
-    ` );
+    `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) =>
-{
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         DROP TABLE "CompraParcelas";
         ALTER TABLE "CompraProduto" DROP COLUMN "unidade";
-    ` );
+    `);
 };

@@ -25,8 +25,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     -- Preserva os vínculos 1:N existentes antes de derrubar a coluna
     INSERT INTO "ProdutoCategoria" ( "codProduto", "codCategoria" )
     SELECT "codProd", "codCategoria"
@@ -42,14 +42,14 @@ export const up = ( pgm ) => {
     -- Caminho inverso (categoria → produtos); o direto já é coberto pela PK composta
     CREATE INDEX "ProdutoCategoria_codCategoria_idx"
       ON "ProdutoCategoria" ( "codCategoria" );
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     DROP INDEX "ProdutoCategoria_codCategoria_idx";
 
     -- Restaura a coluna, o índice e a FK tal como definidos no baseline
@@ -74,5 +74,5 @@ export const down = ( pgm ) => {
       GROUP BY "codProduto"
     ) AS vinculo
     WHERE p."codProd" = vinculo."codProduto";
-  ` );
+  `);
 };

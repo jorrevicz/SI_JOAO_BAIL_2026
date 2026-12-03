@@ -19,8 +19,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     -- "Compras": campos numéricos de custo da operação e justificativa de cancelamento
     ALTER TABLE "Compras"
       ADD COLUMN "frete"                    DECIMAL(10,2) NOT NULL,
@@ -59,14 +59,14 @@ export const up = ( pgm ) => {
       ADD COLUMN "valorBaixa"                DECIMAL(10,2),
       ADD COLUMN "dtBaixa"                   TIMESTAMP(3),
       ADD COLUMN "justificativaCancelamento" VARCHAR(255);
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     -- "ContasAReceber": desfaz encargos, baixa e justificativa de cancelamento
     ALTER TABLE "ContasAReceber"
       DROP COLUMN "justificativaCancelamento",
@@ -104,5 +104,5 @@ export const down = ( pgm ) => {
       DROP COLUMN "despesas",
       DROP COLUMN "seguro",
       DROP COLUMN "frete";
-  ` );
+  `);
 };

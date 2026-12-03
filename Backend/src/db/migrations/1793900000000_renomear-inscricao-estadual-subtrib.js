@@ -9,19 +9,19 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Clientes"        RENAME COLUMN "inscEstCl"     TO "inscEstClSubTrib";
     ALTER TABLE "Transportadoras" RENAME COLUMN "inscEstTransp" TO "inscEstTranspSubTrib";
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Clientes"        RENAME COLUMN "inscEstClSubTrib"     TO "inscEstCl";
     ALTER TABLE "Transportadoras" RENAME COLUMN "inscEstTranspSubTrib" TO "inscEstTransp";
-  ` );
+  `);
 };

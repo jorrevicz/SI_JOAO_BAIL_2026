@@ -22,8 +22,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     DO $$
     DECLARE
       coluna RECORD;
@@ -43,14 +43,14 @@ export const up = ( pgm ) => {
         );
       END LOOP;
     END $$;
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     DO $$
     DECLARE
       coluna RECORD;
@@ -75,5 +75,5 @@ export const down = ( pgm ) => {
         );
       END LOOP;
     END $$;
-  ` );
+  `);
 };

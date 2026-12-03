@@ -16,26 +16,26 @@ export const shorthands = undefined;
  * a conversão usa `AT TIME ZONE 'UTC'` — o dia gravado não muda.
  */
 const COLUNAS = [
-  [ 'Compras',                 'dtEmissao'    ],
-  [ 'Compras',                 'dtChegada'    ],
-  [ 'CompraParcelas',          'dtVencimento' ],
-  [ 'ContasAPagar',            'dtVencimento' ],
-  [ 'ContasAPagar',            'dtBaixa'      ],
-  [ 'ContasAReceber',          'dtVencimento' ],
-  [ 'ContasAReceber',          'dtBaixa'      ],
-  [ 'NotasFiscaisEletronicas', 'dhEmiNfe'     ],
-  [ 'NotasFiscaisEletronicas', 'dhSaiNfe'     ],
+  ['Compras', 'dtEmissao'],
+  ['Compras', 'dtChegada'],
+  ['CompraParcelas', 'dtVencimento'],
+  ['ContasAPagar', 'dtVencimento'],
+  ['ContasAPagar', 'dtBaixa'],
+  ['ContasAReceber', 'dtVencimento'],
+  ['ContasAReceber', 'dtBaixa'],
+  ['NotasFiscaisEletronicas', 'dhEmiNfe'],
+  ['NotasFiscaisEletronicas', 'dhSaiNfe'],
 ];
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  for ( const [ tabela, coluna ] of COLUNAS ) {
-    pgm.sql ( `
-      ALTER TABLE "${ tabela }"
-        ALTER COLUMN "${ coluna }" TYPE DATE USING ( "${ coluna }" AT TIME ZONE 'UTC' )::date;
-    ` );
+export const up = (pgm) => {
+  for (const [tabela, coluna] of COLUNAS) {
+    pgm.sql(`
+      ALTER TABLE "${tabela}"
+        ALTER COLUMN "${coluna}" TYPE DATE USING ( "${coluna}" AT TIME ZONE 'UTC' )::date;
+    `);
   }
 };
 
@@ -45,11 +45,11 @@ export const up = ( pgm ) => {
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  for ( const [ tabela, coluna ] of COLUNAS ) {
-    pgm.sql ( `
-      ALTER TABLE "${ tabela }"
-        ALTER COLUMN "${ coluna }" TYPE TIMESTAMPTZ(3) USING ( "${ coluna }"::timestamp AT TIME ZONE 'UTC' );
-    ` );
+export const down = (pgm) => {
+  for (const [tabela, coluna] of COLUNAS) {
+    pgm.sql(`
+      ALTER TABLE "${tabela}"
+        ALTER COLUMN "${coluna}" TYPE TIMESTAMPTZ(3) USING ( "${coluna}"::timestamp AT TIME ZONE 'UTC' );
+    `);
   }
 };

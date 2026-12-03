@@ -10,8 +10,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Compras"
             DROP CONSTRAINT "Compras_codClassificacaoCompra_fkey";
 
@@ -19,7 +19,7 @@ export const up = ( pgm ) => {
 
         ALTER TABLE "Compras"
             DROP COLUMN "codClassificacaoCompra";
-    ` );
+    `);
 };
 
 /**
@@ -28,8 +28,8 @@ export const up = ( pgm ) => {
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Compras"
             ADD COLUMN "codClassificacaoCompra" INTEGER;
 
@@ -50,5 +50,5 @@ export const down = ( pgm ) => {
             FOREIGN KEY ( "codClassificacaoCompra" )
             REFERENCES "ClassificacoesCompra" ( "codClassificacaoCompra" )
             ON DELETE RESTRICT ON UPDATE CASCADE;
-    ` );
+    `);
 };

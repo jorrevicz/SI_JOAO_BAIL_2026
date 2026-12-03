@@ -8,8 +8,8 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "ProcedimentosOdS"
             ADD COLUMN "ordem" INTEGER;
 
@@ -46,7 +46,7 @@ export const up = ( pgm ) => {
                     ELSE NULL
                 END
             );
-    ` );
+    `);
 };
 
 /**
@@ -54,8 +54,8 @@ export const up = ( pgm ) => {
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "ProcedimentosOdS"
             ALTER COLUMN "checagem" TYPE VARCHAR(8) USING
             (
@@ -82,5 +82,5 @@ export const down = ( pgm ) => {
 
         ALTER TABLE "ProcedimentosOdS"
             DROP COLUMN "ordem";
-    ` );
+    `);
 };

@@ -9,12 +9,12 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Clientes" ALTER COLUMN "inscEstCl" DROP NOT NULL;
     UPDATE "Clientes" SET "inscEstCl" = NULL WHERE "tipoPessoa" = 'FISICA';
     UPDATE "Transportadoras" SET "inscEstTransp" = NULL WHERE "tipoPessoa" = 'FISICA';
-  ` );
+  `);
 };
 
 /**
@@ -22,9 +22,9 @@ export const up = ( pgm ) => {
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     UPDATE "Clientes" SET "inscEstCl" = '000000000000' WHERE "inscEstCl" IS NULL;
     ALTER TABLE "Clientes" ALTER COLUMN "inscEstCl" SET NOT NULL;
-  ` );
+  `);
 };

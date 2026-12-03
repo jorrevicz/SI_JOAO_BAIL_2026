@@ -21,14 +21,27 @@ import { TransportadoraConsulta } from '../transportadoras/TransportadoraConsult
 import { CondicaoPagamentoConsulta } from '../condicoesPagamento-Parcela/CondicaoPagamentoConsulta';
 import { hojeLocalParaDataInput, paraDataInput, formatarCusto } from '../../utils/formatters';
 import {
-  comErroDoCampo, validarDataChegadaCompra, validarDataEmissaoCompra, validarDecimal, validarDigitos,
+  comErroDoCampo,
+  validarDataChegadaCompra,
+  validarDataEmissaoCompra,
+  validarDecimal,
+  validarDigitos,
 } from '../../utils/validators';
 import { CompraItemForm, type ItemLocal } from './CompraItemForm';
 import { CompraParcelas } from './CompraParcelas';
 import { somaParcelasEmCentavos, type ParcelaLocal } from './parcelas';
 import {
-  FormModal, FormSecao, FormCampo, FormAcoes, Botao, GrupoBotoes,
-  TabelaWrapper, Tabela, ErroCampo, Alerta, InfoBlock,
+  FormModal,
+  FormSecao,
+  FormCampo,
+  FormAcoes,
+  Botao,
+  GrupoBotoes,
+  TabelaWrapper,
+  Tabela,
+  ErroCampo,
+  Alerta,
+  InfoBlock,
 } from './style';
 
 // novo: o botão "Lançar compra" faz o cadastro já lançado (a compra não tem rascunho nem
@@ -82,35 +95,33 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
   // exibido no campo Número.
   const [erroChave, setErroChave] = useState('');
 
-  const campoFornecedor = useCampoConsulta(
-    {
-      codigoInicial: compra?.codForn,
-      buscar: fornecedoresService.obter,
-      codigoDe: (fornecedor) => fornecedor.codForn,
-      descricaoDe: (fornecedor) => fornecedor.fornecedor,
-    }
-  );
-  const campoTransportadora = useCampoConsulta(
-    {
-      codigoInicial: compra?.codTransp,
-      buscar: transportadorasService.obter,
-      codigoDe: (transportadora) => transportadora.codTransp,
-      descricaoDe: (transportadora) => transportadora.transportadora,
-    }
-  );
+  const campoFornecedor = useCampoConsulta({
+    codigoInicial: compra?.codForn,
+    buscar: fornecedoresService.obter,
+    codigoDe: (fornecedor) => fornecedor.codForn,
+    descricaoDe: (fornecedor) => fornecedor.fornecedor,
+  });
+  const campoTransportadora = useCampoConsulta({
+    codigoInicial: compra?.codTransp,
+    buscar: transportadorasService.obter,
+    codigoDe: (transportadora) => transportadora.codTransp,
+    descricaoDe: (transportadora) => transportadora.transportadora,
+  });
   const idCompra: CompraId = { ...chave, codForn: campoFornecedor.codigo };
 
-  const campoCondicao = useCampoConsulta(
-    {
-      codigoInicial: compra?.codCondDePag,
-      buscar: condicoesPagamentoService.obter,
-      codigoDe: (condicao) => condicao.codCondDePag,
-      descricaoDe: (condicao) => condicao.descricao ?? '',
-    }
-  );
+  const campoCondicao = useCampoConsulta({
+    codigoInicial: compra?.codCondDePag,
+    buscar: condicoesPagamentoService.obter,
+    codigoDe: (condicao) => condicao.codCondDePag,
+    descricaoDe: (condicao) => condicao.descricao ?? '',
+  });
 
-  const [dtEmissao, setDtEmissao] = useState(compra ? paraDataInput(compra.dtEmissao) : hojeLocalParaDataInput());
-  const [dtChegada, setDtChegada] = useState(compra ? paraDataInput(compra.dtChegada) : hojeLocalParaDataInput());
+  const [dtEmissao, setDtEmissao] = useState(
+    compra ? paraDataInput(compra.dtEmissao) : hojeLocalParaDataInput()
+  );
+  const [dtChegada, setDtChegada] = useState(
+    compra ? paraDataInput(compra.dtChegada) : hojeLocalParaDataInput()
+  );
   const [frete, setFrete] = useState(compra?.frete ?? '');
   const [seguro, setSeguro] = useState(compra?.seguro ?? '');
   const [despesas, setDespesas] = useState(compra?.despesas ?? '');
@@ -164,16 +175,19 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
   // bloqueado e só Emissão/Chegada voltam a ser preenchíveis (sem produtos também valem).
   const datasLiberadas = camposLiberados && (itens.length === 0 || parcelas.length > 0);
   // Produtos só podem ser consultados/adicionados com emissão e chegada preenchidas e válidas.
-  const datasValidadas = chaveValidada
-    && dtEmissao !== ''
-    && dtChegada !== ''
-    && validarDataEmissaoCompra(dtEmissao) === ''
-    && validarDataChegadaCompra(dtChegada, dtEmissao) === ''
-    && !errosCampo.dtEmissao
-    && !errosCampo.dtChegada;
+  const datasValidadas =
+    chaveValidada &&
+    dtEmissao !== '' &&
+    dtChegada !== '' &&
+    validarDataEmissaoCompra(dtEmissao) === '' &&
+    validarDataChegadaCompra(dtChegada, dtEmissao) === '' &&
+    !errosCampo.dtEmissao &&
+    !errosCampo.dtChegada;
   const totalCompra = calculo?.vlrTotal ?? null;
   const totalAPrazo = prazo?.totalAPrazo ?? null;
-  const parcelasFecham = totalAPrazo !== null && somaParcelasEmCentavos(parcelas) === Math.round(Number(totalAPrazo) * 100);
+  const parcelasFecham =
+    totalAPrazo !== null &&
+    somaParcelasEmCentavos(parcelas) === Math.round(Number(totalAPrazo) * 100);
 
   // RN006 — ao escolher o fornecedor, a condição de pagamento cadastrada nele é
   // pré-preenchida; o usuário pode trocá-la só para esta compra. Na edição, o fornecedor
@@ -188,7 +202,10 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
     }
 
     fornecedorAplicado.current = fornecedor.codForn;
-    condicoesPagamentoService.obter(fornecedor.codCondDePag).then(campoCondicao.selecionar).catch(() => undefined);
+    condicoesPagamentoService
+      .obter(fornecedor.codCondDePag)
+      .then(campoCondicao.selecionar)
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campoFornecedor.entidade]);
 
@@ -218,7 +235,9 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
         .catch((err) => {
           if (ativo) {
             setCalculo(null);
-            setErrosCalculo(err instanceof ApiError && err.erros ? err.erros : { itens: (err as Error).message });
+            setErrosCalculo(
+              err instanceof ApiError && err.erros ? err.erros : { itens: (err as Error).message }
+            );
           }
         });
     }, 300);
@@ -241,7 +260,9 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
     const regra = REGRAS_CHAVE[campo];
 
     setChave({ ...chave, [campo]: apenasDigitos });
-    setErrosCampo((anterior) => comErroDoCampo(anterior, campo, validarDigitos(apenasDigitos, [regra.tamanho], regra.rotulo)));
+    setErrosCampo((anterior) =>
+      comErroDoCampo(anterior, campo, validarDigitos(apenasDigitos, [regra.tamanho], regra.rotulo))
+    );
     setChaveValidada(false);
     setErroChave('');
   };
@@ -249,7 +270,11 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
   // RN007 — número/modelo/série/fornecedor validados (formato e inexistência) antes de
   // liberar o resto. A validação dispara sozinha assim que todos os campos da chave estão
   // preenchidos; o fornecedor faz parte da chave, então precisa existir antes.
-  const chaveCompleta = chave.numero.length === 9 && chave.modelo.length === 2 && chave.serie.length === 2 && campoFornecedor.codigo > 0;
+  const chaveCompleta =
+    chave.numero.length === 9 &&
+    chave.modelo.length === 2 &&
+    chave.serie.length === 2 &&
+    campoFornecedor.codigo > 0;
 
   useEffect(() => {
     if (modo !== 'novo') {
@@ -281,13 +306,11 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
         if (ativo) {
           setChaveValidada(true);
         }
-      }
-      catch (err) {
+      } catch (err) {
         if (ativo) {
           if (err instanceof ApiError && err.erros) {
             setErrosCampo(err.erros);
-          }
-          else {
+          } else {
             setErroChave((err as Error).message);
           }
         }
@@ -308,7 +331,12 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
       return;
     }
 
-    if (parcelas.length > 0 && !window.confirm('Gerar as parcelas de novo descarta os ajustes feitos nas parcelas atuais. Continuar?')) {
+    if (
+      parcelas.length > 0 &&
+      !window.confirm(
+        'Gerar as parcelas de novo descarta os ajustes feitos nas parcelas atuais. Continuar?'
+      )
+    ) {
       return;
     }
 
@@ -326,24 +354,28 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
       });
 
       setPrazo({ juros: gerado.juros, totalAPrazo: gerado.totalAPrazo });
-      setParcelas(gerado.parcelas.map((parcela) => ({
-        numParcela: parcela.numParcela,
-        codFormaDePag: String(parcela.codFormaDePag),
-        valor: parcela.valor,
-        dtVencimento: paraDataInput(parcela.dtVencimento),
-      })));
-    }
-    catch (err) {
+      setParcelas(
+        gerado.parcelas.map((parcela) => ({
+          numParcela: parcela.numParcela,
+          codFormaDePag: String(parcela.codFormaDePag),
+          valor: parcela.valor,
+          dtVencimento: paraDataInput(parcela.dtVencimento),
+        }))
+      );
+    } catch (err) {
       TratarErro(err);
-    }
-    finally {
+    } finally {
       setGerandoParcelas(false);
     }
   };
 
   // RN021 — sair do modo de parcelas para voltar ao documento/produtos.
   const DescartarParcelas = () => {
-    if (window.confirm('Descartar as parcelas geradas para voltar a editar o documento e os produtos?')) {
+    if (
+      window.confirm(
+        'Descartar as parcelas geradas para voltar a editar o documento e os produtos?'
+      )
+    ) {
       setParcelas([]);
       setPrazo(null);
     }
@@ -352,8 +384,7 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
   const TratarErro = (err: unknown) => {
     if (err instanceof ApiError && err.erros) {
       setErrosCampo(err.erros);
-    }
-    else {
+    } else {
       setErro((err as Error).message);
     }
   };
@@ -361,15 +392,20 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
   // RN013/RN018 — lançar é o próprio cadastro: grava a compra e dá entrada no estoque e no
   // custo médio numa transação do Backend; depois disso a compra só pode ser cancelada.
   const Lancar = async () => {
-    const validacoes = await Promise.all(
-      [campoFornecedor.validar(), campoTransportadora.validar(), campoCondicao.validar()]
-    );
+    const validacoes = await Promise.all([
+      campoFornecedor.validar(),
+      campoTransportadora.validar(),
+      campoCondicao.validar(),
+    ]);
 
-    const erroEmissao = dtEmissao === '' ? 'Informe a data de emissão.' : validarDataEmissaoCompra(dtEmissao);
+    const erroEmissao =
+      dtEmissao === '' ? 'Informe a data de emissão.' : validarDataEmissaoCompra(dtEmissao);
     const erroChegada = validarDataChegadaCompra(dtChegada, dtEmissao);
 
     if (erroEmissao !== '' || erroChegada !== '') {
-      setErrosCampo((anterior) => comErroDoCampo(comErroDoCampo(anterior, 'dtEmissao', erroEmissao), 'dtChegada', erroChegada));
+      setErrosCampo((anterior) =>
+        comErroDoCampo(comErroDoCampo(anterior, 'dtEmissao', erroEmissao), 'dtChegada', erroChegada)
+      );
       return;
     }
 
@@ -377,7 +413,11 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
       return;
     }
 
-    if (!window.confirm('Lançar a compra? O estoque e o custo médio dos produtos serão atualizados, as contas a pagar e a nota fiscal serão geradas e a compra não poderá mais ser editada.')) {
+    if (
+      !window.confirm(
+        'Lançar a compra? O estoque e o custo médio dos produtos serão atualizados, as contas a pagar e a nota fiscal serão geradas e a compra não poderá mais ser editada.'
+      )
+    ) {
       return;
     }
 
@@ -407,11 +447,9 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
 
     try {
       await acao();
-    }
-    catch (err) {
+    } catch (err) {
       TratarErro(err);
-    }
-    finally {
+    } finally {
       setLancando(false);
     }
   };
@@ -456,7 +494,8 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
         {/* Documento (RN007) */}
         <FormSecao>
           <FormCampo label="Modelo" obrigatorio colunas={1} htmlFor="modelo" erro={erros.modelo}>
-            <input className="numerico"
+            <input
+              className="numerico"
               id="modelo"
               value={chave.modelo}
               onChange={(evento) => AlterarChave('modelo', evento.target.value)}
@@ -468,7 +507,8 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
           </FormCampo>
 
           <FormCampo label="Série" obrigatorio colunas={1} htmlFor="serie" erro={erros.serie}>
-            <input className="numerico"
+            <input
+              className="numerico"
               id="serie"
               value={chave.serie}
               onChange={(evento) => AlterarChave('serie', evento.target.value)}
@@ -479,8 +519,15 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
             />
           </FormCampo>
 
-          <FormCampo label="Número" obrigatorio colunas={2} htmlFor="numero" erro={erros.numero ?? (erroChave || undefined)}>
-            <input className="numerico"
+          <FormCampo
+            label="Número"
+            obrigatorio
+            colunas={2}
+            htmlFor="numero"
+            erro={erros.numero ?? (erroChave || undefined)}
+          >
+            <input
+              className="numerico"
               id="numero"
               value={chave.numero}
               onChange={(evento) => AlterarChave('numero', evento.target.value)}
@@ -505,10 +552,15 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
             colunas={[1.5, 1, 4.5]}
             desabilitado={modo !== 'novo' || chaveValidada || itens.length > 0}
           />
-
         </FormSecao>
         <FormSecao>
-          <FormCampo label="Emissão" obrigatorio colunas={2} htmlFor="dtEmissao" erro={erros.dtEmissao}>
+          <FormCampo
+            label="Emissão"
+            obrigatorio
+            colunas={2}
+            htmlFor="dtEmissao"
+            erro={erros.dtEmissao}
+          >
             <input
               id="dtEmissao"
               type="date"
@@ -520,16 +572,26 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
 
                 // A emissão é livre; a chegada é que se ajusta: se a nova emissão passar da
                 // chegada atual, a chegada acompanha a emissão (desde que não seja futura).
-                const chegadaAjustada = valor !== '' && dtChegada !== '' && dtChegada < valor && valor <= hojeLocalParaDataInput()
-                  ? valor
-                  : dtChegada;
+                const chegadaAjustada =
+                  valor !== '' &&
+                  dtChegada !== '' &&
+                  dtChegada < valor &&
+                  valor <= hojeLocalParaDataInput()
+                    ? valor
+                    : dtChegada;
 
                 setDtChegada(chegadaAjustada);
-                setErrosCampo((anterior) => comErroDoCampo(
-                  comErroDoCampo(anterior, 'dtEmissao', valor === '' ? 'Informe a data de emissão.' : validarDataEmissaoCompra(valor)),
-                  'dtChegada',
-                  validarDataChegadaCompra(chegadaAjustada, valor)
-                ));
+                setErrosCampo((anterior) =>
+                  comErroDoCampo(
+                    comErroDoCampo(
+                      anterior,
+                      'dtEmissao',
+                      valor === '' ? 'Informe a data de emissão.' : validarDataEmissaoCompra(valor)
+                    ),
+                    'dtChegada',
+                    validarDataChegadaCompra(chegadaAjustada, valor)
+                  )
+                );
               }}
               max={hojeLocalParaDataInput()}
               disabled={!datasLiberadas || itens.length > 0}
@@ -537,7 +599,13 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
             />
           </FormCampo>
 
-          <FormCampo label="Chegada" obrigatorio colunas={2} htmlFor="dtChegada" erro={erros.dtChegada}>
+          <FormCampo
+            label="Chegada"
+            obrigatorio
+            colunas={2}
+            htmlFor="dtChegada"
+            erro={erros.dtChegada}
+          >
             <input
               id="dtChegada"
               type="date"
@@ -546,11 +614,15 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
                 const valor = evento.target.value;
 
                 setDtChegada(valor);
-                setErrosCampo((anterior) => comErroDoCampo(
-                  anterior,
-                  'dtChegada',
-                  valor === '' ? 'Informe a data de chegada.' : validarDataChegadaCompra(valor, dtEmissao)
-                ));
+                setErrosCampo((anterior) =>
+                  comErroDoCampo(
+                    anterior,
+                    'dtChegada',
+                    valor === ''
+                      ? 'Informe a data de chegada.'
+                      : validarDataChegadaCompra(valor, dtEmissao)
+                  )
+                );
               }}
               min={dtEmissao}
               max={hojeLocalParaDataInput()}
@@ -561,180 +633,211 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
         </FormSecao>
 
         <div>
-          {
-            produtosLiberados && !datasValidadas && (
-              <span role="status" style={{ display: 'block', marginBottom: '0.75rem', color: '#666', fontSize: '0.875rem' }}>
-                Informe e valide as datas de emissão e chegada para consultar e adicionar produtos.
-              </span>
-            )
-          }
+          {produtosLiberados && !datasValidadas && (
+            <span
+              role="status"
+              style={{
+                display: 'block',
+                marginBottom: '0.75rem',
+                color: '#666',
+                fontSize: '0.875rem',
+              }}
+            >
+              Informe e valide as datas de emissão e chegada para consultar e adicionar produtos.
+            </span>
+          )}
         </div>
 
         {/* Produtos — rateio em % e R$ (RN011), totais por coluna e total dos produtos (RN012) */}
         <div>
           <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Produtos</h4>
 
-          {
-            produtosLiberados && (
-              <CompraItemForm
-                codigosNaLista={itens.map((item) => item.codProduto)}
-                onAdicionar={(item) => setItens([...itens, item])}
-                desabilitado={!datasValidadas}
-              />
-            )
-          }
+          {produtosLiberados && (
+            <CompraItemForm
+              codigosNaLista={itens.map((item) => item.codProduto)}
+              onAdicionar={(item) => setItens([...itens, item])}
+              desabilitado={!datasValidadas}
+            />
+          )}
 
-          {
-            itens.length > 0 && (
-              <>
-                <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '260px' }}>
-                  <Tabela>
-                    <thead>
+          {itens.length > 0 && (
+            <>
+              <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '260px' }}>
+                <Tabela>
+                  <thead>
+                    <tr>
+                      <th className="numerico">Código</th>
+                      <th>Produto</th>
+                      <th>Un.</th>
+                      <th className="numerico">Qtd.</th>
+                      <th className="numerico">Valor unit. (R$)</th>
+                      <th className="numerico">Desconto (R$)</th>
+                      <th className="numerico">Total (R$)</th>
+                      <th className="numerico">
+                        Porcentagem <br />
+                        de Rateio
+                      </th>
+                      <th className="numerico">
+                        Valor <br />
+                        de Rateio (R$)
+                      </th>
+                      <th className="numerico">Custo unit. (R$)</th>
+                      {produtosLiberados && <th>Ações</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {itens.map((item) => {
+                      const calculado = itemCalculado(item.codProduto);
+
+                      return (
+                        <tr key={item.codProduto}>
+                          <td className="numerico">{item.codProduto}</td>
+                          <td>
+                            <InfoBlock title={item.produto}>{item.produto}</InfoBlock>
+                          </td>
+                          <td>{item.unidade}</td>
+                          <td className="numerico">{item.quantidade}</td>
+                          <td className="numerico">{paraDecimal(item.valorUnitario)}</td>
+                          <td className="numerico">{paraDecimal(item.desconto)}</td>
+                          <td className="numerico">{calculado?.valorLiquido ?? '—'}</td>
+                          <td className="numerico">
+                            {calculado ? `${calculado.percentualRateio}%` : '—'}
+                          </td>
+                          <td className="numerico">{calculado?.valorRateio ?? '—'}</td>
+                          <td className="numerico">
+                            {calculado ? formatarCusto(calculado.custoMedioProduto) : '—'}
+                          </td>
+                          {produtosLiberados && (
+                            <td>
+                              <GrupoBotoes>
+                                <Botao
+                                  type="button"
+                                  $variante="perigo"
+                                  onClick={() =>
+                                    setItens(
+                                      itens.filter((outro) => outro.codProduto !== item.codProduto)
+                                    )
+                                  }
+                                >
+                                  Remover
+                                </Botao>
+                              </GrupoBotoes>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  {calculo && (
+                    <tfoot>
                       <tr>
-                        <th className="numerico">Código</th>
-                        <th>Produto</th>
-                        <th>Un.</th>
-                        <th className="numerico">Qtd.</th>
-                        <th className="numerico">Valor unit. (R$)</th>
-                        <th className="numerico">Desconto (R$)</th>
-                        <th className="numerico">Total (R$)</th>
-                        <th className="numerico">Porcentagem <br />de Rateio</th>
-                        <th className="numerico">Valor <br />de Rateio (R$)</th>
-                        <th className="numerico">Custo unit. (R$)</th>
-                        {produtosLiberados && <th>Ações</th>}
+                        <th colSpan={3}>Totais</th>
+                        <th className="numerico">{calculo.totalQuantidade}</th>
+                        <th className="numerico">{calculo.totalValorUnitario}</th>
+                        <th className="numerico">{calculo.totalDescontos}</th>
+                        <th className="numerico">{calculo.totalProdutos}</th>
+                        {produtosLiberados && <th />}
                       </tr>
-                    </thead>
-                    <tbody>
-                      {
-                        itens.map((item) => {
-                          const calculado = itemCalculado(item.codProduto);
+                    </tfoot>
+                  )}
+                </Tabela>
+              </TabelaWrapper>
 
-                          return (
-                            <tr key={item.codProduto}>
-                              <td className="numerico">{item.codProduto}</td>
-                              <td><InfoBlock title={item.produto}>{item.produto}</InfoBlock></td>
-                              <td>{item.unidade}</td>
-                              <td className="numerico">{item.quantidade}</td>
-                              <td className="numerico">{paraDecimal(item.valorUnitario)}</td>
-                              <td className="numerico">{paraDecimal(item.desconto)}</td>
-                              <td className="numerico">{calculado?.valorLiquido ?? '—'}</td>
-                              <td className="numerico">{calculado ? `${calculado.percentualRateio}%` : '—'}</td>
-                              <td className="numerico">{calculado?.valorRateio ?? '—'}</td>
-                              <td className="numerico">{calculado ? formatarCusto(calculado.custoMedioProduto) : '—'}</td>
-                              {
-                                produtosLiberados && (
-                                  <td>
-                                    <GrupoBotoes>
-                                      <Botao
-                                        type="button"
-                                        $variante="perigo"
-                                        onClick={() => setItens(itens.filter((outro) => outro.codProduto !== item.codProduto))}
-                                      >
-                                        Remover
-                                      </Botao>
-                                    </GrupoBotoes>
-                                  </td>
-                                )
-                              }
-                            </tr>
-                          );
-                        })
-                      }
-                    </tbody>
-                    {
-                      calculo && (
-                        <tfoot>
-                          <tr>
-                            <th colSpan={3}>Totais</th>
-                            <th className="numerico">{calculo.totalQuantidade}</th>
-                            <th className="numerico">{calculo.totalValorUnitario}</th>
-                            <th className="numerico">{calculo.totalDescontos}</th>
-                            <th className="numerico">{calculo.totalProdutos}</th>
-                            {produtosLiberados && <th />}
-                          </tr>
-                        </tfoot>
-                      )
-                    }
-                  </Tabela>
-                </TabelaWrapper>
-
-                <div style={{ marginTop: '0.5rem', textAlign: 'right', fontWeight: 600 }}>
-                  Total dos produtos: R$ {calculo?.totalProdutos ?? '0.00'}
-                </div>
-                {erros.itens && <ErroCampo>{erros.itens}</ErroCampo>}
-              </>
-            )
-          }
+              <div style={{ marginTop: '0.5rem', textAlign: 'right', fontWeight: 600 }}>
+                Total dos produtos: R$ {calculo?.totalProdutos ?? '0.00'}
+              </div>
+              {erros.itens && <ErroCampo>{erros.itens}</ErroCampo>}
+            </>
+          )}
         </div>
 
         {/* RN009/RN017 — as três despesas juntas, antes dos produtos (base do rateio) */}
-        {
-          itens.length != 0 && (
-            <>
-              <FormSecao>
-                <FormCampo label="Frete" colunas={1.3} htmlFor="frete" erro={erros.frete}>
-                  <input
-                    id="frete"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={frete}
-                    onChange={(evento) => {
-                      const valor = evento.target.value;
+        {itens.length != 0 && (
+          <>
+            <FormSecao>
+              <FormCampo label="Frete" colunas={1.3} htmlFor="frete" erro={erros.frete}>
+                <input
+                  id="frete"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={frete}
+                  onChange={(evento) => {
+                    const valor = evento.target.value;
 
-                      setFrete(valor);
-                      setErrosCampo((anterior) => comErroDoCampo(anterior, 'frete', validarDecimal(valor, 2, 'O frete')));
-                    }}
-                    disabled={!produtosLiberados}
-                    placeholder="0.00"
-                  />
-                </FormCampo>
+                    setFrete(valor);
+                    setErrosCampo((anterior) =>
+                      comErroDoCampo(anterior, 'frete', validarDecimal(valor, 2, 'O frete'))
+                    );
+                  }}
+                  disabled={!produtosLiberados}
+                  placeholder="0.00"
+                />
+              </FormCampo>
 
-                <FormCampo label="Seguro" colunas={1.3} htmlFor="seguro" erro={erros.seguro}>
-                  <input
-                    id="seguro"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={seguro}
-                    onChange={(evento) => {
-                      const valor = evento.target.value;
+              <FormCampo label="Seguro" colunas={1.3} htmlFor="seguro" erro={erros.seguro}>
+                <input
+                  id="seguro"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={seguro}
+                  onChange={(evento) => {
+                    const valor = evento.target.value;
 
-                      setSeguro(valor);
-                      setErrosCampo((anterior) => comErroDoCampo(anterior, 'seguro', validarDecimal(valor, 2, 'O seguro')));
-                    }}
-                    disabled={!produtosLiberados}
-                    placeholder="0.00"
-                  />
-                </FormCampo>
+                    setSeguro(valor);
+                    setErrosCampo((anterior) =>
+                      comErroDoCampo(anterior, 'seguro', validarDecimal(valor, 2, 'O seguro'))
+                    );
+                  }}
+                  disabled={!produtosLiberados}
+                  placeholder="0.00"
+                />
+              </FormCampo>
 
-                <FormCampo label="Outras despesas" colunas={1.3} htmlFor="despesas" erro={erros.despesas}>
-                  <input
-                    id="despesas"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={despesas}
-                    onChange={(evento) => {
-                      const valor = evento.target.value;
+              <FormCampo
+                label="Outras despesas"
+                colunas={1.3}
+                htmlFor="despesas"
+                erro={erros.despesas}
+              >
+                <input
+                  id="despesas"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={despesas}
+                  onChange={(evento) => {
+                    const valor = evento.target.value;
 
-                      setDespesas(valor);
-                      setErrosCampo((anterior) => comErroDoCampo(anterior, 'despesas', validarDecimal(valor, 2, 'As outras despesas')));
-                    }}
-                    disabled={!produtosLiberados}
-                    placeholder="0.00"
-                  />
-                </FormCampo>
-                <FormCampo colunas={6}>
-                  <div></div>
-                </FormCampo>
-                <FormCampo label="Total da compra" colunas={1.3}>
-                  <input className="numerico" disabled readOnly value={calculo?.vlrTotal ?? '0.00'} style={{ fontWeight: 700 }} />
-                </FormCampo>
-              </FormSecao>
-            </>
-          )
-        }
+                    setDespesas(valor);
+                    setErrosCampo((anterior) =>
+                      comErroDoCampo(
+                        anterior,
+                        'despesas',
+                        validarDecimal(valor, 2, 'As outras despesas')
+                      )
+                    );
+                  }}
+                  disabled={!produtosLiberados}
+                  placeholder="0.00"
+                />
+              </FormCampo>
+              <FormCampo colunas={6}>
+                <div></div>
+              </FormCampo>
+              <FormCampo label="Total da compra" colunas={1.3}>
+                <input
+                  className="numerico"
+                  disabled
+                  readOnly
+                  value={calculo?.vlrTotal ?? '0.00'}
+                  style={{ fontWeight: 700 }}
+                />
+              </FormCampo>
+            </FormSecao>
+          </>
+        )}
 
         <FormSecao>
           <CampoConsulta
@@ -749,7 +852,13 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
           />
 
           {/* NF-e — modalidade do frete, gravada só na nota gerada com o lançamento */}
-          <FormCampo label="Frete por conta" obrigatorio colunas={2.3} htmlFor="fretePorConta" erro={erros.fretePorConta}>
+          <FormCampo
+            label="Frete por conta"
+            obrigatorio
+            colunas={2.3}
+            htmlFor="fretePorConta"
+            erro={erros.fretePorConta}
+          >
             <select
               id="fretePorConta"
               value={fretePorConta}
@@ -758,11 +867,14 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
               required
             >
               <option value="">Selecione…</option>
-              {FRETE_POR_CONTA.map((opcao) => <option key={opcao} value={opcao}>{opcao}</option>)}
+              {FRETE_POR_CONTA.map((opcao) => (
+                <option key={opcao} value={opcao}>
+                  {opcao}
+                </option>
+              ))}
             </select>
           </FormCampo>
         </FormSecao>
-
 
         {/* RN006 — condição herdada do fornecedor, alterável só para esta compra */}
         <FormSecao>
@@ -782,153 +894,161 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
         {/* RN021/RN022/RN023 — parcelas da compra, geradas pela condição e ajustáveis só aqui */}
         <div>
           <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Parcelas</h4>
-          {
-            camposLiberados && (
-              <>
-                <GrupoBotoes style={{ marginBottom: '0.75rem' }}>
-                  <Botao
-                    type="button"
-                    onClick={() => { void GerarParcelas(); }}
-                    disabled={gerandoParcelas || itens.length === 0 || !calculo || !campoCondicao.codigo}
-                  >
-                    {gerandoParcelas ? 'Gerando…' : parcelas.length > 0 ? 'Gerar parcelas novamente' : 'Gerar parcelas'}
-                  </Botao>
-                  {
-                    parcelas.length > 0 && (
-                      <Botao type="button" $variante="secundario" onClick={DescartarParcelas}>
-                        Descartar parcelas
-                      </Botao>
-                    )
+          {camposLiberados && (
+            <>
+              <GrupoBotoes style={{ marginBottom: '0.75rem' }}>
+                <Botao
+                  type="button"
+                  onClick={() => {
+                    void GerarParcelas();
+                  }}
+                  disabled={
+                    gerandoParcelas || itens.length === 0 || !calculo || !campoCondicao.codigo
                   }
-                </GrupoBotoes>
-              </>
-            )
-          }
-          {
-            parcelas.length > 0 && (
-              <>
-                <CompraParcelas
-                  parcelas={parcelas}
-                  onAlterar={setParcelas}
-                  somenteLeitura={somenteLeitura}
-                  totalCompra={totalCompra}
-                  juros={prazo?.juros ?? null}
-                  totalAPrazo={totalAPrazo}
-                  erro={erros.parcelas}
-                />
-              </>
-            )
-          }
+                >
+                  {gerandoParcelas
+                    ? 'Gerando…'
+                    : parcelas.length > 0
+                      ? 'Gerar parcelas novamente'
+                      : 'Gerar parcelas'}
+                </Botao>
+                {parcelas.length > 0 && (
+                  <Botao type="button" $variante="secundario" onClick={DescartarParcelas}>
+                    Descartar parcelas
+                  </Botao>
+                )}
+              </GrupoBotoes>
+            </>
+          )}
+          {parcelas.length > 0 && (
+            <>
+              <CompraParcelas
+                parcelas={parcelas}
+                onAlterar={setParcelas}
+                somenteLeitura={somenteLeitura}
+                totalCompra={totalCompra}
+                juros={prazo?.juros ?? null}
+                totalAPrazo={totalAPrazo}
+                erro={erros.parcelas}
+              />
+            </>
+          )}
         </div>
 
         {/* RN015 — saldo e preço de venda ao final */}
-        {
-          calculo && (
-            <div>
-              <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Saldo e preço de venda</h4>
-              <TabelaWrapper style={{ height: 'auto', maxHeight: '220px' }}>
-                <Tabela>
-                  <thead>
-                    <tr>
-                      <th>Produto</th>
-                      <th className="numerico">Estoque atual</th>
-                      {modo === 'novo' && <th className="numerico">Saldo após o lançamento</th>}
-                      {modo === 'novo' && <th className="numerico">Custo médio após o lançamento (R$)</th>}
-                      <th className="numerico">Preço de venda (R$)</th>
+        {calculo && (
+          <div>
+            <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Saldo e preço de venda</h4>
+            <TabelaWrapper style={{ height: 'auto', maxHeight: '220px' }}>
+              <Tabela>
+                <thead>
+                  <tr>
+                    <th>Produto</th>
+                    <th className="numerico">Estoque atual</th>
+                    {modo === 'novo' && <th className="numerico">Saldo após o lançamento</th>}
+                    {modo === 'novo' && (
+                      <th className="numerico">Custo médio após o lançamento (R$)</th>
+                    )}
+                    <th className="numerico">Preço de venda (R$)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {calculo.itens.map((item) => (
+                    <tr key={item.codProduto}>
+                      <td>
+                        <InfoBlock title={item.produto}>{item.produto}</InfoBlock>
+                      </td>
+                      <td className="numerico">{item.estoqueAtual ?? '—'}</td>
+                      {modo === 'novo' && <td className="numerico">{item.estoqueResultante}</td>}
+                      {modo === 'novo' && (
+                        <td className="numerico">{formatarCusto(item.custoMedioResultante)}</td>
+                      )}
+                      <td className="numerico">{item.precoVenda ?? '—'}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {
-                      calculo.itens.map((item) => (
-                        <tr key={item.codProduto}>
-                          <td><InfoBlock title={item.produto}>{item.produto}</InfoBlock></td>
-                          <td className="numerico">{item.estoqueAtual ?? '—'}</td>
-                          {modo === 'novo' && <td className="numerico">{item.estoqueResultante}</td>}
-                          {modo === 'novo' && <td className="numerico">{formatarCusto(item.custoMedioResultante)}</td>}
-                          <td className="numerico">{item.precoVenda ?? '—'}</td>
-                        </tr>
-                      ))
-                    }
-                  </tbody>
-                </Tabela>
-              </TabelaWrapper>
-            </div>
-          )
-        }
+                  ))}
+                </tbody>
+              </Tabela>
+            </TabelaWrapper>
+          </div>
+        )}
 
         {/* NF-e — bloco de notas (informações complementares), gravado só na nota */}
-        {
-          modo === 'novo' && (
-            <FormSecao>
-              <FormCampo label="Informações complementares" colunas={12} htmlFor="infoCompl" erro={erros.infoCompl}>
-                <textarea
-                  id="infoCompl"
-                  value={infoCompl}
-                  onChange={(evento) => setInfoCompl(evento.target.value)}
-                  maxLength={2000}
-                  rows={2}
-                  disabled={!camposLiberados}
-                />
-              </FormCampo>
-            </FormSecao>
-          )
-        }
+        {modo === 'novo' && (
+          <FormSecao>
+            <FormCampo
+              label="Informações complementares"
+              colunas={12}
+              htmlFor="infoCompl"
+              erro={erros.infoCompl}
+            >
+              <textarea
+                id="infoCompl"
+                value={infoCompl}
+                onChange={(evento) => setInfoCompl(evento.target.value)}
+                maxLength={2000}
+                rows={2}
+                disabled={!camposLiberados}
+              />
+            </FormCampo>
+          </FormSecao>
+        )}
 
         {/* RN014 — justificativa do cancelamento */}
-        {
-          (modo === 'cancelar' || compra?.justificativaCancelamento) && (
-            <FormSecao>
-              <FormCampo
-                label="Justificativa do cancelamento"
-                obrigatorio={modo === 'cancelar'}
-                colunas={12}
-                htmlFor="justificativaCancelamento"
-                erro={erros.justificativaCancelamento}
-              >
-                <input
-                  id="justificativaCancelamento"
-                  value={justificativa}
-                  onChange={(evento) => setJustificativa(evento.target.value)}
-                  maxLength={255}
-                  disabled={modo !== 'cancelar'}
-                  required={modo === 'cancelar'}
-                  autoFocus={modo === 'cancelar'}
-                />
-              </FormCampo>
-            </FormSecao>
-          )
-        }
+        {(modo === 'cancelar' || compra?.justificativaCancelamento) && (
+          <FormSecao>
+            <FormCampo
+              label="Justificativa do cancelamento"
+              obrigatorio={modo === 'cancelar'}
+              colunas={12}
+              htmlFor="justificativaCancelamento"
+              erro={erros.justificativaCancelamento}
+            >
+              <input
+                id="justificativaCancelamento"
+                value={justificativa}
+                onChange={(evento) => setJustificativa(evento.target.value)}
+                maxLength={255}
+                disabled={modo !== 'cancelar'}
+                required={modo === 'cancelar'}
+                autoFocus={modo === 'cancelar'}
+              />
+            </FormCampo>
+          </FormSecao>
+        )}
 
         <FormAcoes>
           <Botao type="button" $variante="secundario" onClick={onFechar}>
             {somenteLeitura ? 'Voltar' : 'Cancelar'}
           </Botao>
-          {
-            modo === 'novo' && (
-              <Botao type="submit" disabled={lancando || !chaveValidada || itens.length === 0 || !parcelasFecham || fretePorConta === ''}>
-                {lancando ? 'Lançando…' : 'Lançar compra'}
-              </Botao>
-            )
-          }
-          {
-            modo === 'cancelar' && (
-              <Botao type="submit" $variante="perigo" disabled={lancando}>
-                {lancando ? 'Cancelando…' : 'Confirmar cancelamento'}
-              </Botao>
-            )
-          }
+          {modo === 'novo' && (
+            <Botao
+              type="submit"
+              disabled={
+                lancando ||
+                !chaveValidada ||
+                itens.length === 0 ||
+                !parcelasFecham ||
+                fretePorConta === ''
+              }
+            >
+              {lancando ? 'Lançando…' : 'Lançar compra'}
+            </Botao>
+          )}
+          {modo === 'cancelar' && (
+            <Botao type="submit" $variante="perigo" disabled={lancando}>
+              {lancando ? 'Cancelando…' : 'Confirmar cancelamento'}
+            </Botao>
+          )}
         </FormAcoes>
       </FormModal>
 
-      {
-        confirmandoSenha && (
-          <ConfirmarSenhaModal
-            titulo="Confirme sua identidade para cancelar a compra"
-            onConfirmar={ConfirmarCancelamento}
-            onCancelar={() => setConfirmandoSenha(false)}
-          />
-        )
-      }
+      {confirmandoSenha && (
+        <ConfirmarSenhaModal
+          titulo="Confirme sua identidade para cancelar a compra"
+          onConfirmar={ConfirmarCancelamento}
+          onCancelar={() => setConfirmandoSenha(false)}
+        />
+      )}
     </>
   );
 }
