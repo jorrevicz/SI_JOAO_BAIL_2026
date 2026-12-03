@@ -79,7 +79,7 @@ describe ( 'ContasPagamentoRepository (rollback)', () =>
         });
     });
 
-    it ( 'Baixar registra a data só uma vez: a segunda tentativa não atualiza nenhuma linha', async () =>
+    it ( 'Baixar grava data, multa, desconto e valor da baixa só uma vez: a segunda tentativa não atualiza nenhuma linha', async () =>
     {
         await withTestTransaction ( async ( transaction ) =>
         {
@@ -98,11 +98,22 @@ describe ( 'ContasPagamentoRepository (rollback)', () =>
             );
 
             const dtBaixa = '2026-02-01';
-            const baixada = await repo.Baixar ( id, dtBaixa, 1, transaction );
+            const baixada = await repo.Baixar
+            (
+                id,
+                { dtBaixa, multa: '2.00', desconto: '0.00', valorBaixa: '102.00' },
+                1,
+                transaction
+            );
 
             expect ( baixada?.dtBaixa ).toEqual ( dtBaixa );
-            expect ( baixada?.valorBaixa ).toBe ( '100.00' );
-            expect ( await repo.Baixar ( id, '2026-02-02', 1, transaction ) ).toBeNull();
+            expect ( baixada?.multa ).toBe ( '2.00' );
+            expect ( baixada?.desconto ).toBe ( '0.00' );
+            expect ( baixada?.valorBaixa ).toBe ( '102.00' );
+            expect
+            (
+                await repo.Baixar ( id, { dtBaixa: '2026-02-02', multa: '0.00', desconto: '0.00', valorBaixa: '100.00' }, 1, transaction )
+            ).toBeNull();
         });
     });
 

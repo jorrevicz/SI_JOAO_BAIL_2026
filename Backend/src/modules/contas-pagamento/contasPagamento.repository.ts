@@ -13,6 +13,15 @@ export interface ContaAPagarId
     parcela:       number;
 }
 
+// Valores gravados na baixa — calculados pelo service (multa/desconto da condição de pagamento).
+export interface DadosBaixa
+{
+    dtBaixa:    string;
+    multa:      string;
+    desconto:   string;
+    valorBaixa: string;
+}
+
 // Linha da listagem: a conta acrescida do nome do fornecedor e da descrição da forma de
 // pagamento (LEFT JOIN), exibidos ao lado dos códigos nas tabelas do Frontend.
 export interface ContaAPagarListagem extends ContasAPagar
@@ -201,13 +210,14 @@ export class ContasPagamentoRepository
         return row ?? null;
     }
 
-    // Registra a data da baixa de uma conta em aberto. O `WHERE` exige a chave primária
-    // completa e que a conta esteja ativa e sem baixa (`dtBaixa IS NULL`), então uma conta
-    // já baixada ou cancelada nunca é alterada. Devolve null quando nada foi atualizado.
+    // Registra a baixa de uma conta em aberto com valores já calculados pelo service (data,
+    // multa, desconto e valor da baixa). O `WHERE` exige a chave primária completa e que a
+    // conta esteja ativa e sem baixa (`dtBaixa IS NULL`), então uma conta já baixada ou
+    // cancelada nunca é alterada. Devolve null quando nada foi atualizado.
     async Baixar
     (
         id: ContaAPagarId,
-        dtBaixa: string,
+        baixa: DadosBaixa,
         codUser: number,
         transaction?: postgres.TransactionSql
     ): Promise < ContasAPagar | null >
@@ -215,8 +225,11 @@ export class ContasPagamentoRepository
         const client = transaction ?? sql;
         const [ row ] = await client < ContasAPagar[] >`
             UPDATE "ContasAPagar"
-            SET    "dtBaixa"  = ${ dtBaixa },
-                   "codUser"  = ${ codUser },
+            SET    "dtBaixa"    = ${ baixa.dtBaixa },
+                   "multa"      = ${ baixa.multa },
+                   "desconto"   = ${ baixa.desconto },
+                   "valorBaixa" = ${ baixa.valorBaixa },
+                   "codUser"    = ${ codUser },
                    "dtEdicao" = CURRENT_TIMESTAMP
             WHERE  "numero"  = ${ id.numero }
             AND    "modelo"  = ${ id.modelo }

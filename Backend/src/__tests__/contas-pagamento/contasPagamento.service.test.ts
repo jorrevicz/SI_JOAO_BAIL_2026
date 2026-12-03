@@ -33,6 +33,17 @@ function MakeComprasRepo
     };
 }
 
+function MakeCondicoesRepo
+(
+    over: Partial < Record < string, ReturnType < typeof vi.fn > > > = {}
+)
+{
+    return {
+        FindById: vi.fn(),
+        ...over,
+    };
+}
+
 function MakeFornecedoresRepo
 (
     over: Partial < Record < string, ReturnType < typeof vi.fn > > > = {}
@@ -61,6 +72,7 @@ describe ( 'ContasPagamentoService', () =>
     let fornecedoresRepo: ReturnType < typeof MakeFornecedoresRepo >;
     let formasRepo:       ReturnType < typeof MakeFormasRepo >;
     let comprasRepo:      ReturnType < typeof MakeComprasRepo >;
+    let condicoesRepo:    ReturnType < typeof MakeCondicoesRepo >;
     let service:          ContasPagamentoService;
 
     beforeEach ( () =>
@@ -69,7 +81,8 @@ describe ( 'ContasPagamentoService', () =>
         fornecedoresRepo = MakeFornecedoresRepo();
         formasRepo       = MakeFormasRepo();
         comprasRepo      = MakeComprasRepo();
-        service          = new ContasPagamentoService ( repo as never, fornecedoresRepo as never, formasRepo as never, comprasRepo as never );
+        condicoesRepo    = MakeCondicoesRepo();
+        service          = new ContasPagamentoService ( repo as never, fornecedoresRepo as never, formasRepo as never, comprasRepo as never, condicoesRepo as never );
     });
 
     describe ( 'FindConta', () =>
@@ -222,7 +235,13 @@ describe ( 'ContasPagamentoService', () =>
     describe ( 'BaixarConta', () =>
     {
         const DT_BAIXA = '2026-02-01';
-        const VALORES  = { valor: '100.00', juro: '5.00', multa: '1.00', desconto: '2.00', valorBaixa: '104.00' };
+        const VALORES  = { valor: '100.00', juro: '5.00', multa: '0.00', desconto: '0.00', valorBaixa: '105.00', dtVencimento: '2026-02-01' };
+        const CONDICAO = { codCondDePag: 3, juroCondPag: '5.00', multaCondPag: '2.00', descontoCondPag: '10.00' };
+
+        function ContaEmAberto ( over: Record < string, unknown > = {} )
+        {
+            return { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: null, ...over };
+        }
 
         it ( 'lança 404 quando a conta não existe', async () =>
         {
@@ -234,7 +253,7 @@ describe ( 'ContasPagamentoService', () =>
 
         it ( 'lança 409 quando a conta está cancelada', async () =>
         {
-            repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: false, dtBaixa: null } );
+            repo.FindById.mockResolvedValue ( ContaEmAberto ( { isActive: false } ) );
 
             await expect ( service.BaixarConta ( ID_TESTE, DT_BAIXA, 1 ) ).rejects.toMatchObject ( { status: 409 } );
             expect ( repo.Baixar ).not.toHaveBeenCalled();
@@ -242,7 +261,7 @@ describe ( 'ContasPagamentoService', () =>
 
         it ( 'lança 409 quando a conta já foi baixada', async () =>
         {
-            repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: new Date() } );
+            repo.FindById.mockResolvedValue ( ContaEmAberto ( { dtBaixa: '2026-01-15' } ) );
 
             await expect ( service.BaixarConta ( ID_TESTE, DT_BAIXA, 1 ) ).rejects.toMatchObject
             (
@@ -253,21 +272,141 @@ describe ( 'ContasPagamentoService', () =>
 
         it ( 'lança 409 quando a baixa concorrente não atualiza nenhuma linha', async () =>
         {
-            repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: null } );
+            repo.FindById.mockResolvedValue ( ContaEmAberto() );
+            comprasRepo.FindById.mockResolvedValue ( { codCondDePag: 3 } );
+            condicoesRepo.FindById.mockResolvedValue ( CONDICAO );
             repo.Baixar.mockResolvedValue ( null );
 
             await expect ( service.BaixarConta ( ID_TESTE, DT_BAIXA, 1 ) ).rejects.toMatchObject ( { status: 409 } );
         });
 
-        it ( 'registra a data da baixa e devolve a conta com o valor total', async () =>
+        it ( 'busca a condição pela compra do mesmo documento', async () =>
+        {
+            repo.FindById.mockResolvedValue ( ContaEmAberto() );
+            comprasRepo.FindById.mockResolvedValue ( { codCondDePag: 3 } );
+            condicoesRepo.FindById.mockResolvedValue ( CONDICAO );
+            repo.Baixar.mockResolvedValue ( ContaEmAberto ( { dtBaixa: DT_BAIXA } ) );
+
+            await service.BaixarConta ( ID_TESTE, DT_BAIXA, 7 );
+
+            expect ( comprasRepo.FindById ).toHaveBeenCalledWith ( { numero: '000000001', modelo: '01', serie: '01', codForn: 1 } );
+            expect ( condicoesRepo.FindById ).toHaveBeenCalledWith ( 3 );
+        });
+
+        it ( 'grava multa da condição quando a baixa é posterior ao vencimento', async () =>
+        {
+            repo.FindById.mockResolvedValue ( ContaEmAberto() );
+            comprasRepo.FindById.mockResolvedValue ( { codCondDePag: 3 } );
+            condicoesRepo.FindById.mockResolvedValue ( CONDICAO );
+            repo.Baixar.mockResolvedValue ( ContaEmAberto ( { dtBaixa: '2026-02-05', multa: '2.00', valorBaixa: '107.00' } ) );
+
+            const resultado = await service.BaixarConta ( ID_TESTE, '2026-02-05', 7 );
+
+            expect ( repo.Baixar ).toHaveBeenCalledWith
+            (
+                ID_TESTE,
+                { dtBaixa: '2026-02-05', multa: '2.00', desconto: '0.00', valorBaixa: '107.00' },
+                7
+            );
+            expect ( resultado ).toMatchObject ( { dtBaixa: '2026-02-05', valorBaixa: '107.00', vlrTotal: '107.00' } );
+        });
+
+        it ( 'grava desconto da condição quando a baixa é anterior ao vencimento', async () =>
+        {
+            repo.FindById.mockResolvedValue ( ContaEmAberto() );
+            comprasRepo.FindById.mockResolvedValue ( { codCondDePag: 3 } );
+            condicoesRepo.FindById.mockResolvedValue ( CONDICAO );
+            repo.Baixar.mockResolvedValue ( ContaEmAberto ( { dtBaixa: '2026-01-20', desconto: '10.00', valorBaixa: '95.00' } ) );
+
+            await service.BaixarConta ( ID_TESTE, '2026-01-20', 7 );
+
+            expect ( repo.Baixar ).toHaveBeenCalledWith
+            (
+                ID_TESTE,
+                { dtBaixa: '2026-01-20', multa: '0.00', desconto: '10.00', valorBaixa: '95.00' },
+                7
+            );
+        });
+
+        it ( 'não aplica multa nem desconto no dia do vencimento', async () =>
+        {
+            repo.FindById.mockResolvedValue ( ContaEmAberto() );
+            comprasRepo.FindById.mockResolvedValue ( { codCondDePag: 3 } );
+            condicoesRepo.FindById.mockResolvedValue ( CONDICAO );
+            repo.Baixar.mockResolvedValue ( ContaEmAberto ( { dtBaixa: DT_BAIXA } ) );
+
+            await service.BaixarConta ( ID_TESTE, DT_BAIXA, 7 );
+
+            expect ( repo.Baixar ).toHaveBeenCalledWith
+            (
+                ID_TESTE,
+                { dtBaixa: DT_BAIXA, multa: '0.00', desconto: '0.00', valorBaixa: '105.00' },
+                7
+            );
+        });
+
+        it ( 'mantém multa e desconto gravados quando a conta não tem compra correspondente', async () =>
+        {
+            repo.FindById.mockResolvedValue ( ContaEmAberto ( { multa: '1.00', desconto: '3.00' } ) );
+            comprasRepo.FindById.mockResolvedValue ( null );
+            repo.Baixar.mockResolvedValue ( ContaEmAberto ( { dtBaixa: '2026-03-01', multa: '1.00', desconto: '3.00', valorBaixa: '103.00' } ) );
+
+            await service.BaixarConta ( ID_TESTE, '2026-03-01', 7 );
+
+            expect ( condicoesRepo.FindById ).not.toHaveBeenCalled();
+            expect ( repo.Baixar ).toHaveBeenCalledWith
+            (
+                ID_TESTE,
+                { dtBaixa: '2026-03-01', multa: '1.00', desconto: '3.00', valorBaixa: '103.00' },
+                7
+            );
+        });
+    });
+
+    describe ( 'PreviaBaixa', () =>
+    {
+        const VALORES  = { valor: '100.00', juro: '0.00', multa: '0.00', desconto: '0.00', valorBaixa: '100.00', dtVencimento: '2026-02-01' };
+        const CONDICAO = { codCondDePag: 3, juroCondPag: '0.00', multaCondPag: '2.00', descontoCondPag: '10.00' };
+
+        it ( 'lança 404 quando a conta não existe', async () =>
+        {
+            repo.FindById.mockResolvedValue ( null );
+
+            await expect ( service.PreviaBaixa ( ID_TESTE, '2026-02-01' ) ).rejects.toMatchObject ( { status: 404 } );
+        });
+
+        it ( 'lança 409 quando a conta já foi baixada', async () =>
+        {
+            repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: '2026-01-10' } );
+
+            await expect ( service.PreviaBaixa ( ID_TESTE, '2026-02-01' ) ).rejects.toMatchObject ( { status: 409 } );
+        });
+
+        it ( 'devolve a multa, o total e a diferença sem gravar nada', async () =>
         {
             repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: null } );
-            repo.Baixar.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: DT_BAIXA } );
+            comprasRepo.FindById.mockResolvedValue ( { codCondDePag: 3 } );
+            condicoesRepo.FindById.mockResolvedValue ( CONDICAO );
 
-            const resultado = await service.BaixarConta ( ID_TESTE, DT_BAIXA, 7 );
+            const previa = await service.PreviaBaixa ( ID_TESTE, '2026-02-10' );
 
-            expect ( repo.Baixar ).toHaveBeenCalledWith ( ID_TESTE, DT_BAIXA, 7 );
-            expect ( resultado ).toMatchObject ( { dtBaixa: DT_BAIXA, valorBaixa: '104.00', vlrTotal: '104.00' } );
+            expect ( previa ).toEqual
+            (
+                { multa: '2.00', desconto: '0.00', vlrTotal: '102.00', diferenca: '2.00', situacao: 'atrasada' }
+            );
+            expect ( repo.Baixar ).not.toHaveBeenCalled();
+        });
+
+        it ( 'devolve diferença negativa no pagamento antecipado', async () =>
+        {
+            repo.FindById.mockResolvedValue ( { ...ID_TESTE, ...VALORES, isActive: true, dtBaixa: null } );
+            comprasRepo.FindById.mockResolvedValue ( { codCondDePag: 3 } );
+            condicoesRepo.FindById.mockResolvedValue ( CONDICAO );
+
+            expect ( await service.PreviaBaixa ( ID_TESTE, '2026-01-25' ) ).toEqual
+            (
+                { multa: '0.00', desconto: '10.00', vlrTotal: '90.00', diferenca: '-10.00', situacao: 'antecipada' }
+            );
         });
     });
 

@@ -74,6 +74,20 @@ export interface CalcularTotalContaInput
   desconto: string;
 }
 
+// Prévia da baixa calculada pelo Backend (nada é gravado): multa (atraso) ou desconto
+// (antecipação) pelos percentuais da condição de pagamento da compra, valor total da baixa e
+// diferença sobre o valor da parcela (positiva = multa, negativa = desconto).
+export type SituacaoBaixa = 'antecipada' | 'no vencimento' | 'atrasada';
+
+export interface PreviaBaixa
+{
+  multa:     string;
+  desconto:  string;
+  vlrTotal:  string;
+  diferenca: string;
+  situacao:  SituacaoBaixa;
+}
+
 export const contasPagamentoService = {
   // Prévia do valor total: a conta é feita pelo Backend, o Frontend só exibe o resultado.
   calcularTotal: (
@@ -100,7 +114,16 @@ export const contasPagamentoService = {
     .post < ContaAPagar > ( '/api/contas-pagamento', dados )
     .then ( ( resposta ) => resposta.data ),
 
-  // Registra a data da baixa de uma conta em aberto (PATCH .../baixar).
+  // Prévia da baixa para a data informada (POST .../baixar/previa).
+  previaBaixa: (
+    id: ContaAPagarId,
+    dtBaixa: string
+  ) => api
+    .post < PreviaBaixa > ( `/api/contas-pagamento/${ montarPath ( id ) }/baixar/previa`, { dtBaixa } )
+    .then ( ( resposta ) => resposta.data ),
+
+  // Registra a baixa de uma conta em aberto (PATCH .../baixar): o Backend grava a data e
+  // calcula multa/desconto e o valor da baixa.
   baixar: (
     id: ContaAPagarId,
     dtBaixa: string

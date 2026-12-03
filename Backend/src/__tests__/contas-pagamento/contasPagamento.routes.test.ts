@@ -49,6 +49,7 @@ describe ( 'ContasPagamento routes', () =>
     let codFornecedor:  number;
     let codFormaDePag:  number;
     let outraFormaDePag: number;
+    let codCondicaoBaixa: number;
 
     beforeAll ( async () =>
     {
@@ -96,11 +97,21 @@ describe ( 'ContasPagamento routes', () =>
 
         const outraForma = await new FormasPagamentoRepository().Create ( { formaDePag: 'Outra Forma Rota Contas Pagar', prazoCompensacao: 0 }, 1 );
         outraFormaDePag = outraForma.codFormaDePag;
+
+        // Condição da compra usada nos testes de baixa: multa de 2% e desconto de 10%.
+        const [ condicaoBaixa ] = await sql < { codCondDePag: number }[] >`
+            INSERT INTO "CondicaoDePagamento" ( "descricao", "juroCondPag", "multaCondPag", "descontoCondPag", "codUser" )
+            VALUES ( 'Condição Baixa Contas Pagar', 0, 2, 10, 1 )
+            RETURNING "codCondDePag"
+        `;
+        codCondicaoBaixa = condicaoBaixa.codCondDePag;
     });
 
     afterAll ( async () =>
     {
         await sql`DELETE FROM "ContasAPagar"       WHERE "codFornecedor" = ${ codFornecedor }`;
+        await sql`DELETE FROM "Compras"             WHERE "codForn"       = ${ codFornecedor }`;
+        await sql`DELETE FROM "CondicaoDePagamento" WHERE "codCondDePag"  = ${ codCondicaoBaixa }`;
         await sql`DELETE FROM "Fornecedores"        WHERE "codForn"       = ${ codFornecedor }`;
         await sql`DELETE FROM "FormaDePagamento"    WHERE "codFormaDePag" IN ( ${ codFormaDePag }, ${ outraFormaDePag } )`;
         await sql`DELETE FROM "CondicaoDePagamento" WHERE "codCondDePag"  = ${ codCondDePag }`;
@@ -341,6 +352,85 @@ describe ( 'ContasPagamento routes', () =>
 
         expect ( repetida.status ).toBe ( 409 );
         expect ( repetida.body.mensagem ).toBe ( 'Esta conta a pagar já foi baixada.' );
+    });
+
+    it ( 'POST .../baixar/previa e PATCH .../baixar aplicam desconto e multa da condição da compra', async () =>
+    {
+        await request ( app )
+            .post ( BASE )
+            .send ({
+                numero: '000000215', modelo: '01', serie: '01', parcela: 1,
+                codFornecedor, codFormaDePag, dtVencimento: DT_VENCIMENTO_ENVIO,
+                valor: '100.00', juro: '0.00', desconto: '0.00', multa: '0.00',
+            });
+
+        await sql`
+            INSERT INTO "Compras"
+            (
+                "numero", "modelo", "serie", "codForn", "codCondDePag",
+                "dtEmissao", "dtChegada", "dtEntrada", "frete", "seguro", "despesas", "codUser"
+            )
+            VALUES
+            (
+                '000000215', '01', '01', ${ codFornecedor }, ${ codCondicaoBaixa },
+                '2026-01-01', '2026-01-02', '2026-01-02T10:00:00Z', 0, 0, 0, 1
+            )
+        `;
+
+        const url = `${ BASE }/000000215/01/01/${ codFornecedor }/1/baixar`;
+
+        const antecipada = await request ( app ).post ( `${ url }/previa` ).send ( { dtBaixa: '2026-01-05' } );
+
+        expect ( antecipada.status ).toBe ( 200 );
+        expect ( antecipada.body ).toEqual
+        (
+            { multa: '0.00', desconto: '10.00', vlrTotal: '90.00', diferenca: '-10.00', situacao: 'antecipada' }
+        );
+
+        const noDia = await request ( app ).post ( `${ url }/previa` ).send ( { dtBaixa: DT_VENCIMENTO_ENVIO } );
+
+        expect ( noDia.body ).toMatchObject ( { diferenca: '0.00', situacao: 'no vencimento' } );
+
+        const res = await request ( app ).patch ( url ).send ( { dtBaixa: '2026-01-20' } );
+
+        expect ( res.status ).toBe ( 200 );
+        expect ( res.body ).toMatchObject ( { multa: '2.00', desconto: '0.00', valorBaixa: '102.00', vlrTotal: '102.00' } );
+
+        const depois = await request ( app ).post ( `${ url }/previa` ).send ( { dtBaixa: '2026-01-21' } );
+
+        expect ( depois.status ).toBe ( 409 );
+    });
+
+    it ( 'data de baixa futura retorna 400 no cadastro, na prévia e na baixa', async () =>
+    {
+        const url           = `${ BASE }/000000299/01/01/1/1/baixar`;
+        const dados         = { dtBaixa: '2999-01-01' };
+        const respostas     =
+        [
+            await request ( app ).post ( BASE ).send ( dados ),
+            await request ( app ).post ( `${ url }/previa` ).send ( dados ),
+            await request ( app ).patch ( url ).send ( dados ),
+        ];
+
+        for ( const resposta of respostas )
+        {
+            expect ( resposta.status ).toBe ( 400 );
+            expect ( resposta.body.erros.dtBaixa ).toBe ( 'A data da baixa não pode ser futura.' );
+        }
+    });
+
+    it ( 'POST .../baixar/previa sem dtBaixa retorna 400 e de conta inexistente retorna 404', async () =>
+    {
+        const semData = await request ( app ).post ( `${ BASE }/000000215/01/01/${ codFornecedor }/1/baixar/previa` ).send ( {} );
+
+        expect ( semData.status ).toBe ( 400 );
+        expect ( semData.body.erros.dtBaixa ).toBe ( 'A data da baixa é inválida' );
+
+        const inexistente = await request ( app )
+            .post ( `${ BASE }/000000999/01/01/${ codFornecedor }/1/baixar/previa` )
+            .send ( { dtBaixa: '2026-02-01' } );
+
+        expect ( inexistente.status ).toBe ( 404 );
     });
 
     it ( 'PATCH /api/contas-pagamento/.../baixar sem dtBaixa retorna 400', async () =>

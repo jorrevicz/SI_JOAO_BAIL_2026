@@ -1,6 +1,6 @@
 import type postgres from 'postgres';
-import { ComVlrTotal, CalcularVlrTotalConta } from '../../shared/conta/contaTotal';
-import type { ValoresConta } from '../../shared/conta/contaTotal';
+import { ComVlrTotal, CalcularVlrTotalConta, CalcularEncargosBaixa } from '../../shared/conta/contaTotal';
+import type { ValoresConta, SituacaoBaixa } from '../../shared/conta/contaTotal';
 import { AppError } from '../../shared/errors/AppError';
 import { ContasPagamentoRepository } from './contasPagamento.repository';
 import type { ContaAPagarId } from './contasPagamento.repository';
@@ -8,6 +8,8 @@ import { FornecedoresRepository } from '../fornecedores/fornecedores.repository'
 import { FormasPagamentoRepository } from '../formas-pagamento/formasPagamento.repository';
 import { ComprasRepository } from '../compras/compras.repository';
 import type { CompraId } from '../compras/compras.repository';
+import { CondicoesPagamentoRepository } from '../condicoes-pagamento/condicoesPagamento.repository';
+import type ContasAPagar from '../../db/types/public/ContasAPagar';
 import { ValidarDocumentoFiscalInexistente } from '../../shared/documento-fiscal/documentoFiscal.service';
 import type { ChaveContaAPagar, CreateContasAPAgarInput } from './contasPagamento.schema';
 import { ParaContaInput } from './contasPagamento.parcelas';
@@ -19,6 +21,7 @@ export class ContasPagamentoService {
       private readonly fornecedoresRepo: FornecedoresRepository = new FornecedoresRepository(),
       private readonly formasRepo: FormasPagamentoRepository = new FormasPagamentoRepository(),
       private readonly comprasRepo: ComprasRepository = new ComprasRepository(),
+      private readonly condicoesRepo: CondicoesPagamentoRepository = new CondicoesPagamentoRepository(),
     ) { }
 
   async ListContas(limit = 50, afterCursor?: ContaAPagarId) {
@@ -63,11 +66,42 @@ export class ContasPagamentoService {
   }
 
   /**
-   * Registra a baixa de uma conta em aberto: grava a data informada em `dtBaixa`. O
-   * `valorBaixa` não muda — já foi gravado na criação como o valor total da conta.
+   * Prévia da baixa para o formulário (nada é gravado): multa ou desconto que a data
+   * informada geraria, o valor total da baixa e a diferença sobre o valor da parcela.
    * 404 se a conta não existe; 409 se ela está cancelada ou já foi baixada.
    */
+  async PreviaBaixa(id: ContaAPagarId, dtBaixa: string) {
+    const conta = await this.ContaParaBaixa(id);
+
+    return this.CalcularBaixa(conta, dtBaixa);
+  }
+
+  /**
+   * Registra a baixa de uma conta em aberto: grava `dtBaixa` e, conforme a data em relação
+   * ao vencimento, a multa (atraso) ou o desconto (antecipação) calculados pelos percentuais
+   * da condição de pagamento da compra do mesmo documento, além do `valorBaixa` (valor total
+   * da conta). 404 se a conta não existe; 409 se ela está cancelada ou já foi baixada.
+   */
   async BaixarConta(id: ContaAPagarId, dtBaixa: string, codUser: number) {
+    const conta = await this.ContaParaBaixa(id);
+    const baixa = await this.CalcularBaixa(conta, dtBaixa);
+
+    const baixada = await this.repo.Baixar
+      (
+        id,
+        { dtBaixa, multa: baixa.multa, desconto: baixa.desconto, valorBaixa: baixa.vlrTotal },
+        codUser
+      );
+
+    if (!baixada) {
+      throw new AppError('Esta conta a pagar já foi baixada.', 409);
+    }
+
+    return ComVlrTotal(baixada);
+  }
+
+  // Conta que ainda pode ser baixada: existe, está ativa e não tem baixa.
+  private async ContaParaBaixa(id: ContaAPagarId): Promise<ContasAPagar> {
     const conta = await this.repo.FindById(id);
 
     if (!conta) {
@@ -82,13 +116,44 @@ export class ContasPagamentoService {
       throw new AppError('Esta conta a pagar já foi baixada.', 409);
     }
 
-    const baixada = await this.repo.Baixar(id, dtBaixa, codUser);
+    return conta;
+  }
 
-    if (!baixada) {
-      throw new AppError('Esta conta a pagar já foi baixada.', 409);
-    }
+  /**
+   * Multa/desconto da baixa: os percentuais vêm da condição de pagamento da compra do mesmo
+   * documento (número, modelo, série e fornecedor). Conta sem compra correspondente (conta
+   * avulsa) mantém a multa e o desconto já gravados. O juro não muda — o do parcelamento já
+   * foi gravado na geração da conta; multa e desconto incidem sobre a amortização (`valor`).
+   */
+  private async CalcularBaixa(conta: ContasAPagar, dtBaixa: string) {
+    const compra = await this.comprasRepo.FindById
+      (
+        { numero: conta.numero, modelo: conta.modelo, serie: conta.serie, codForn: conta.codFornecedor }
+      );
+    const condicao = compra ? await this.condicoesRepo.FindById(compra.codCondDePag) : null;
 
-    return ComVlrTotal(baixada);
+    const encargos = CalcularEncargosBaixa
+      (
+        {
+          valor: conta.valor,
+          dtVencimento: conta.dtVencimento,
+          dtBaixa,
+          multaPercentual: condicao?.multaCondPag ?? '0.00',
+          descontoPercentual: condicao?.descontoCondPag ?? '0.00',
+        }
+      );
+
+    const multa = condicao ? encargos.multa : conta.multa;
+    const desconto = condicao ? encargos.desconto : conta.desconto;
+    const situacao: SituacaoBaixa = encargos.situacao;
+
+    return {
+      multa,
+      desconto,
+      vlrTotal: CalcularVlrTotalConta({ valor: conta.valor, juro: conta.juro, multa, desconto }),
+      diferenca: CalcularVlrTotalConta({ valor: '0.00', juro: '0.00', multa, desconto }),
+      situacao,
+    };
   }
 
   async CreatePagamentosPorCompra(compraId: CompraId, codUser: number, transaction?: postgres.TransactionSql) {

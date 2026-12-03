@@ -135,6 +135,23 @@ export class ContasPagamentoController
         }
     }
 
+    // Prévia da baixa (nada é gravado): multa/desconto, valor total e diferença.
+    PreviaBaixaController = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) =>
+    {
+        try
+        {
+            res.status ( 200 ).json ( await this.service.PreviaBaixa ( ExtrairId ( req ), req.body.dtBaixa ) );
+        }
+        catch ( err )
+        {
+            next ( err );
+        }
+    }
+
     BaixarContaController = async (
         req: Request,
         res: Response,

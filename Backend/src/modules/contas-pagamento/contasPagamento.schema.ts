@@ -4,6 +4,7 @@ import
     documentoFiscalSchema,
     CampoDataDia,
     vencimentoDocumentoFiscalSchema,
+    HojeLocalDia,
 } from '../../shared/documento-fiscal/documentoFiscal.schema';
 
 // A conta pode nascer em aberto (`dtBaixa` opcional; `valorBaixa` é sempre calculado pelo
@@ -26,6 +27,10 @@ export const chaveContaAPagarSchema = z.object
 );
 
 export type ChaveContaAPagar = z.infer < typeof chaveContaAPagarSchema >;
+
+// A baixa registra um pagamento já feito: a data não pode ser posterior a hoje.
+const campoDataBaixa = CampoDataDia ( "A data da baixa é inválida" )
+    .refine ( ( dtBaixa ) => dtBaixa <= HojeLocalDia(), "A data da baixa não pode ser futura." );
 
 const camposContaAPagar = {
     ...chaveContaAPagarSchema.shape,
@@ -50,7 +55,7 @@ const camposContaAPagar = {
     // Opcional: a conta pode nascer em aberto (ex.: gerada pela compra) e a data da baixa
     // é registrada depois. O `valorBaixa` não é informado — o Backend o grava como o valor
     // total da conta (valor + juro + multa − desconto).
-    dtBaixa: CampoDataDia ( "A data da baixa é inválida" )
+    dtBaixa: campoDataBaixa
         .nullish(),
     isActive: z
         .boolean()
@@ -65,7 +70,7 @@ export const createContasAPagarSchema = z
 export const baixarContaAPagarSchema = z.object
 (
     {
-        dtBaixa: CampoDataDia ( "A data da baixa é inválida" ),
+        dtBaixa: campoDataBaixa,
     }
 );
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../services/api';
 import {
-contasPagamentoService,
-type ContaAPagar,
-type CreateContaAPagarInput,
+  contasPagamentoService,
+  type ContaAPagar,
+  type CreateContaAPagarInput,
+  type PreviaBaixa,
 } from '../../services/contasPagamento';
 import { fornecedoresService } from '../../services/fornecedores';
 import { formasPagamentoService } from '../../services/formasPagamento';
@@ -26,6 +27,23 @@ const TITULOS: Record<ModoConta, string> =
   consulta: 'Consultar conta a pagar',
   baixar: 'Registrar baixa da conta a pagar',
 };
+
+// Texto do campo "Diferença na baixa": multa (atraso) soma, desconto (antecipação) abate.
+function DescreverDiferenca(multa: string, desconto: string, situacao?: PreviaBaixa['situacao']) {
+  if (Number(multa) > 0) {
+    return `+${multa} (multa por atraso)`;
+  }
+
+  if (Number(desconto) > 0) {
+    return `-${desconto} (desconto por pagamento antecipado)`;
+  }
+
+  if (situacao === 'atrasada' || situacao === 'antecipada') {
+    return '0.00 (condição sem multa/desconto)';
+  }
+
+  return '0.00';
+}
 
 interface Props {
   modo?: ModoConta;
@@ -75,8 +93,9 @@ export default function ContaPagamentoForm({ modo, inicial, onSalvo, onCancelar 
   const [errosCampo, setErrosCampo] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState(false);
 
-  // Valor total (valor + juro + multa − desconto): calculado pelo Backend a cada mudança.
-  const [vlrTotal, setVlrTotal] = useState(inicial.vlrTotal ?? '0.00');
+  // Valor total sem a diferença da baixa (valor + juro, sem multa nem desconto): calculado
+  // pelo Backend a cada mudança. O total com a diferença aparece em "Diferença na baixa".
+  const [vlrSemDiferenca, setVlrSemDiferenca] = useState('');
 
   useEffect(() => {
     let ativo = true;
@@ -88,12 +107,12 @@ export default function ContaPagamentoForm({ modo, inicial, onSalvo, onCancelar 
         .calcularTotal({
           valor: paraDecimal(form.valor),
           juro: paraDecimal(form.juro),
-          multa: paraDecimal(form.multa),
-          desconto: paraDecimal(form.desconto),
+          multa: '0.00',
+          desconto: '0.00',
         })
         .then((resultado) => {
           if (ativo) {
-            setVlrTotal(resultado.vlrTotal);
+            setVlrSemDiferenca(resultado.vlrTotal);
           }
         })
         .catch(() => undefined);
@@ -103,7 +122,72 @@ export default function ContaPagamentoForm({ modo, inicial, onSalvo, onCancelar 
       ativo = false;
       clearTimeout(temporizador);
     };
-  }, [form.valor, form.juro, form.multa, form.desconto]);
+  }, [form.valor, form.juro]);
+
+  // Baixa: multa/desconto, valor total e diferença vêm da prévia do Backend a cada mudança
+  // da data da baixa (percentuais da condição de pagamento da compra).
+  const [previa, setPrevia] = useState<PreviaBaixa | null>(null);
+
+  // A baixa registra um pagamento já feito: a data não pode ser posterior a hoje. O `max` do
+  // campo bloqueia o calendário; a mensagem cobre a data digitada à mão.
+  const hoje = hojeLocalParaDataInput();
+  const dtBaixaFutura = modo !== 'consulta' && form.dtBaixa! > hoje;
+  const erroDtBaixa = dtBaixaFutura ? 'A data da baixa não pode ser futura.' : errosCampo.dtBaixa;
+
+  useEffect(() => {
+    if (modo !== 'baixar' || !form.dtBaixa || dtBaixaFutura) {
+      return;
+    }
+
+    let ativo = true;
+
+    contasPagamentoService
+      .previaBaixa(
+        {
+          numero: form.numero,
+          modelo: form.modelo,
+          serie: form.serie,
+          codFornecedor: form.codFornecedor,
+          parcela: form.parcela,
+        },
+        form.dtBaixa,
+      )
+      .then((resultado) => {
+        if (ativo) {
+          setPrevia(resultado);
+          setErrosCampo((anterior) => comErroDoCampo(anterior, 'dtBaixa', ''));
+        }
+      })
+      .catch((err) => {
+        if (!ativo) {
+          return;
+        }
+
+        setPrevia(null);
+
+        if (err instanceof ApiError && err.erros) {
+          setErrosCampo((anterior) => ({ ...anterior, ...err.erros }));
+        }
+        else {
+          setErro((err as Error).message);
+        }
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [modo, form.dtBaixa, dtBaixaFutura, form.numero, form.modelo, form.serie, form.codFornecedor, form.parcela]);
+
+  // Sem data da baixa a prévia anterior deixa de valer.
+  const previaAtual = modo === 'baixar' && form.dtBaixa && !dtBaixaFutura ? previa : null;
+
+  const multaExibida = previaAtual?.multa ?? form.multa;
+  const descontoExibido = previaAtual?.desconto ?? form.desconto;
+  const totalComDiferenca = modo === 'baixar' ? (previaAtual?.vlrTotal ?? '') : (inicial.valorBaixa ?? '');
+  const exibirDiferenca = modo === 'baixar' || !!inicial.dtBaixa;
+  const diferencaExibida = modo === 'baixar'
+    ? (previaAtual ? DescreverDiferenca(previaAtual.multa, previaAtual.desconto, previaAtual.situacao) : '')
+    : DescreverDiferenca(form.multa, form.desconto);
 
   const editando = !!(inicial.numero && inicial.modelo && inicial.serie && inicial.codFornecedor && inicial.parcela);
 
@@ -195,7 +279,7 @@ export default function ContaPagamentoForm({ modo, inicial, onSalvo, onCancelar 
   const submit = async (evento: React.SyntheticEvent) => {
     evento.preventDefault();
 
-    if (modo === 'consulta') {
+    if (modo === 'consulta' || dtBaixaFutura) {
       return;
     }
 
@@ -374,17 +458,18 @@ export default function ContaPagamentoForm({ modo, inicial, onSalvo, onCancelar 
         </FormSecao>
 
         <FormSecao>
-          <FormCampo label="Data da baixa" colunas={3} htmlFor="dtBaixa" erro={errosCampo.dtBaixa}>
+          <FormCampo label="Data da baixa" colunas={2} htmlFor="dtBaixa" erro={erroDtBaixa}>
             <input
               id="dtBaixa"
               type="date"
               value={form.dtBaixa}
+              max={hoje}
               onChange={(evento) => setForm({ ...form, dtBaixa: evento.target.value })}
               disabled={modo === 'consulta' || (!editando && !chaveValidada)}
             />
           </FormCampo>
 
-          <FormCampo label="Data de vencimento" obrigatorio colunas={3} htmlFor="dtVencimento" erro={errosCampo.dtVencimento}>
+          <FormCampo label="Data de vencimento" obrigatorio colunas={2} htmlFor="dtVencimento" erro={errosCampo.dtVencimento}>
             <input
               id="dtVencimento"
               type="date"
@@ -411,7 +496,7 @@ export default function ContaPagamentoForm({ modo, inicial, onSalvo, onCancelar 
         </FormSecao>
 
         <FormSecao>
-          <FormCampo label="Valor da baixa com frete" obrigatorio colunas={2} htmlFor="valor" erro={errosCampo.valor}>
+          <FormCampo label="Valor da parcela" obrigatorio colunas={2} htmlFor="valor" erro={errosCampo.valor}>
             <input
               id="valor"
               type="number"
@@ -454,7 +539,7 @@ export default function ContaPagamentoForm({ modo, inicial, onSalvo, onCancelar 
               type="number"
               step="0.01"
               min="0"
-              value={form.desconto}
+              value={descontoExibido}
               onChange={(evento) => {
                 setForm({ ...form, desconto: evento.target.value });
                 setErrosCampo((anterior) => comErroDoCampo(anterior, 'desconto', validarDecimal(evento.target.value, 2, 'O desconto')));
@@ -472,7 +557,7 @@ export default function ContaPagamentoForm({ modo, inicial, onSalvo, onCancelar 
               type="number"
               step="0.01"
               min="0"
-              value={form.multa}
+              value={multaExibida}
               onChange={(evento) => {
                 setForm({ ...form, multa: evento.target.value });
                 setErrosCampo((anterior) => comErroDoCampo(anterior, 'multa', validarDecimal(evento.target.value, 2, 'A multa')));
@@ -490,15 +575,37 @@ export default function ContaPagamentoForm({ modo, inicial, onSalvo, onCancelar 
               type="number"
               step="0.01"
               min="0"
-              // Calculado pelo Backend: a conta é baixada pelo valor total.
-              value={inicial.valorBaixa ?? vlrTotal}
-              placeholder={vlrTotal}
+              // Calculado pelo Backend: valor + juro, desconsiderando multa e desconto.
+              value={vlrSemDiferenca}
+              placeholder="0.00"
               disabled={!editando && !chaveValidada || edicaoBloqueada}
               readOnly
               style={{ fontWeight: 700 }}
             />
           </FormCampo>
         </FormSecao>
+
+        {
+          exibirDiferenca && (
+            <FormSecao>
+              <FormCampo label="Diferença na baixa" colunas={2} htmlFor="diferencaBaixa">
+                <input
+                  id="diferencaBaixa"
+                  // Total já com a diferença aplicada (calculado pelo Backend).
+                  className="numerico"
+                  value={totalComDiferenca}
+                  disabled
+                  readOnly
+                />
+              </FormCampo>
+
+              {/* Diferença sobre o valor da parcela: multa por atraso ou desconto por antecipação. */}
+              <FormCampo colunas={6}>
+                <span role="status">{diferencaExibida}</span>
+              </FormCampo>
+            </FormSecao>
+          )
+        }
 
         <FormSecao>
           <FormCampo label="Status" colunas={3}>
