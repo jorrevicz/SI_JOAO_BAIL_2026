@@ -108,7 +108,7 @@ export default function FornecedorForm ( { inicial, onSalvo, onCancelar }: Props
       foneForn:       form.foneForn,
       cpfCnpjForn:    form.cpfCnpjForn,
       inscEstSubTrib: form.inscEstSubTrib,
-      isActive:       form.isActive       || true,
+      isActive:       form.isActive,
     };
 
     try

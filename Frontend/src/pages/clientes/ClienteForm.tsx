@@ -95,7 +95,7 @@ export default function ClienteForm ( { inicial, onSalvo, onCancelar }: Props )
       genero:       pessoaFisica   ? form.genero       || undefined : undefined,
       nomeFantasia: pessoaJuridica ? form.nomeFantasia || undefined : undefined,
       dtFundacao:   pessoaJuridica ? form.dtFundacao   || undefined : undefined,
-      isActive:     form.isActive     || true,
+      isActive:     form.isActive,
     };
 
     try

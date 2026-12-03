@@ -64,7 +64,7 @@ export function VeiculoForm ( { inicial, onSalvo, onCancelar }: Props )
       codEstado:     campoEstado.codigo || undefined,
       placaMercoSul: form.placaMercoSul || undefined,
       codAntt:       form.codAntt,
-      isActive:      form.isActive      || true,
+      isActive:      form.isActive,
     };
 
     try

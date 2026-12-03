@@ -109,7 +109,7 @@ export default function TransportadoraForm ( { inicial, onSalvo, onCancelar }: P
       foneTransp:     form.foneTransp,
       foneFixo:       form.foneFixo       || undefined,
       email:          form.email,
-      isActive:       form.isActive       || true,
+      isActive:       form.isActive,
     };
 
     try
