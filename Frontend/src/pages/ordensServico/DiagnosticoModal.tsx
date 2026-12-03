@@ -75,7 +75,8 @@ export default function DiagnosticoModal ( { os, onSalvo, onCancelar }: Props )
         nomesPecaMap [ peca.codPeca ] = peca.peca;
       } );
 
-      const hoje = new Date().toISOString().slice ( 0, 10 );
+      // <input type="datetime-local"> exige "AAAA-MM-DDTHH:mm"; os dígitos são os de UTC (RNF14).
+      const agora = new Date().toISOString().slice ( 0, 16 );
 
       setHistoricoManutencao ( detalhe.historicoManutencao ?? '' );
 
@@ -106,7 +107,7 @@ export default function DiagnosticoModal ( { os, onSalvo, onCancelar }: Props )
             nomeProcedimento: nomesProcedimentoMap [ item.codProcedimento ] ?? String ( item.codProcedimento ),
             posicao:          item.posicao ?? '',
             checagem:         item.checagem ?? false,
-            dthFim:           item.dthFim ? item.dthFim.slice ( 0, 10 ) : hoje,
+            dthFim:           item.dthFim ? item.dthFim.slice ( 0, 16 ) : agora,
             obsProcedimento:  item.obsProcedimento ?? '',
           } ) )
       );
@@ -184,7 +185,7 @@ export default function DiagnosticoModal ( { os, onSalvo, onCancelar }: Props )
           codProcedimento: item.codProcedimento,
           posicao:         item.posicao || null,
           checagem:        item.checagem,
-          dthFim:          item.dthFim,
+          dthFim:          `${ item.dthFim }Z`,
           obsProcedimento: item.obsProcedimento || null,
         }) ),
         orcamentoPecas: orcamentoPecas.map ( ( item ) => ({
