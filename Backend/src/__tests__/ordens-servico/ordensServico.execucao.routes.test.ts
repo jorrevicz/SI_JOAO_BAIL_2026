@@ -126,8 +126,8 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
         historicoManutencao: null,
         procedimentos: [],
         orcamentoPecas: [
-          { codPeca, vlrPv: '89.90' },
-          { codPeca: codPecaReprovada, vlrPv: '40.00' },
+          { codPeca, vlrPv: '89.90', aprovado: false },
+          { codPeca: codPecaReprovada, vlrPv: '40.00', aprovado: false },
         ],
       });
 
@@ -157,7 +157,22 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     expect(res.status).toBe(409);
   });
 
-  it('PATCH .../orcamento-pecas/:codPeca/aprovar aprova o item e volta a Em execução', async () => {
+  it('PATCH .../diagnostico grava a aprovação marcada por checkbox e volta a Em execução', async () => {
+    const res = await request(app)
+      .patch(`/api/ordens-servico/${numOdS}/diagnostico`)
+      .send({
+        historicoManutencao: null,
+        procedimentos: [],
+        orcamentoPecas: [{ codPeca, vlrPv: '89.90', aprovado: true }],
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.orcamentoPecas).toHaveLength(1);
+    expect(res.body.orcamentoPecas[0].aprovado).toBe(true);
+    expect(res.body.situacao).toBe('Em execução');
+  });
+
+  it('PATCH .../orcamento-pecas/:codPeca/aprovar mantém o item aprovado', async () => {
     const res = await request(app).patch(
       `/api/ordens-servico/${numOdS}/orcamento-pecas/${codPeca}/aprovar`
     );
@@ -165,6 +180,28 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     expect(res.status).toBe(200);
     expect(res.body.orcamentoPecas[0].aprovado).toBe(true);
     expect(res.body.situacao).toBe('Em execução');
+  });
+
+  it('PATCH .../substituicao-pecas registra a peça já aprovada', async () => {
+    const res = await request(app)
+      .patch(`/api/ordens-servico/${numOdS}/substituicao-pecas`)
+      .send({ pecas: [{ codPeca, qtdPeca: 1, vlrUnitarioPeca: 95 }] });
+
+    expect(res.status).toBe(200);
+    expect(res.body.substituicaoPecas).toHaveLength(1);
+    expect(res.body.substituicaoPecas[0].vlrUnitarioPeca).toBe(95);
+  });
+
+  it('PATCH .../diagnostico não deixa desmarcar a aprovação de peça já substituída (409)', async () => {
+    const res = await request(app)
+      .patch(`/api/ordens-servico/${numOdS}/diagnostico`)
+      .send({
+        historicoManutencao: null,
+        procedimentos: [],
+        orcamentoPecas: [{ codPeca, vlrPv: '89.90', aprovado: false }],
+      });
+
+    expect(res.status).toBe(409);
   });
 
   it('PATCH .../execucao sem o responsável do serviço retorna 400', async () => {
@@ -188,7 +225,7 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     expect(res.body.mensagem).toMatch(/Técnico/);
   });
 
-  it('PATCH .../execucao reconcilia serviços com o responsável e registra as observações técnicas', async () => {
+  it('PATCH .../execucao reconcilia serviços com o responsável e registra a data de execução', async () => {
     const res = await request(app)
       .patch(`/api/ordens-servico/${numOdS}/execucao`)
       .send({
@@ -200,15 +237,18 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     expect(res.body.servicos).toHaveLength(1);
     expect(res.body.servicos[0]).toMatchObject({ codFuncionario, funcionario: 'Ana Silva' });
     expect(res.body.obsTecnica).toBe('Placa-mãe trocada');
+    expect(res.body.dtExecucao).not.toBeNull();
   });
 
-  it('PATCH .../substituicao-pecas registra a peça já aprovada', async () => {
+  it('PATCH .../diagnostico depois da execução registrada retorna 409', async () => {
     const res = await request(app)
-      .patch(`/api/ordens-servico/${numOdS}/substituicao-pecas`)
-      .send({ pecas: [{ codPeca, qtdPeca: 1, vlrUnitarioPeca: 95 }] });
+      .patch(`/api/ordens-servico/${numOdS}/diagnostico`)
+      .send({
+        historicoManutencao: null,
+        procedimentos: [],
+        orcamentoPecas: [{ codPeca, vlrPv: '89.90', aprovado: true }],
+      });
 
-    expect(res.status).toBe(200);
-    expect(res.body.substituicaoPecas).toHaveLength(1);
-    expect(res.body.substituicaoPecas[0].vlrUnitarioPeca).toBe(95);
+    expect(res.status).toBe(409);
   });
 });

@@ -7,10 +7,10 @@ import { useCampoConsulta } from '../../hooks/campoConsulta';
 import { FormSecao, FormCampo, Botao } from './style';
 import { validarDecimal } from '../../utils/validators';
 
+// A aprovação (herdada de OrcamentoPecaOdSInput) nasce pendente e é marcada na tabela.
 export interface OrcamentoPecaOdSLocal extends OrcamentoPecaOdSInput {
   _uid: string;
   nomePeca: string;
-  aprovado: boolean;
 }
 
 interface Props {

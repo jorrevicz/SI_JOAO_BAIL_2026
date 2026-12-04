@@ -11,7 +11,7 @@ function MakeOsRepo(over: Partial<Record<string, ReturnType<typeof vi.fn>>> = {}
     FindById: vi.fn(),
     Create: vi.fn(),
     RegistrarDiagnostico: vi.fn(),
-    AtualizarObsTecnica: vi.fn(),
+    RegistrarExecucao: vi.fn(),
     AtualizarSituacao: vi.fn(),
     VincularEquipamento: vi.fn(),
     Delete: vi.fn(),
@@ -436,7 +436,7 @@ describe('OrdensServicoService', () => {
       {
         historicoManutencao: null,
         procedimentos: [],
-        orcamentoPecas: [{ codPeca: 5, vlrPv: '89.90' }],
+        orcamentoPecas: [{ codPeca: 5, vlrPv: '89.90', aprovado: false }],
       },
       1
     );
@@ -444,7 +444,7 @@ describe('OrdensServicoService', () => {
     expect(orcamentoPecasOdSRepo.Delete).toHaveBeenCalledWith(1, 9, 1, {});
     expect(orcamentoPecasOdSRepo.Create).toHaveBeenCalledWith(
       1,
-      { codPeca: 5, vlrPv: '89.90' },
+      { codPeca: 5, vlrPv: '89.90', aprovado: false },
       1,
       {}
     );
@@ -462,13 +462,94 @@ describe('OrdensServicoService', () => {
         {
           historicoManutencao: null,
           procedimentos: [],
-          orcamentoPecas: [{ codPeca: 99, vlrPv: '89.90' }],
+          orcamentoPecas: [{ codPeca: 99, vlrPv: '89.90', aprovado: false }],
         },
         1
       )
     ).rejects.toMatchObject({ status: 400 });
 
     expect(orcamentoPecasOdSRepo.Create).not.toHaveBeenCalled();
+  });
+
+  it('RegistrarDiagnostico lança 409 depois que a execução foi registrada', async () => {
+    repo.RegistrarDiagnostico.mockResolvedValue({
+      numOdS: 1,
+      situacao: 'Em execução',
+      dtExecucao: '2026-12-04T10:00:00.000Z',
+    });
+
+    await expect(
+      service.RegistrarDiagnostico(
+        1,
+        { historicoManutencao: null, procedimentos: [], orcamentoPecas: [] },
+        1
+      )
+    ).rejects.toMatchObject({ status: 409 });
+
+    expect(orcamentoPecasOdSRepo.Create).not.toHaveBeenCalled();
+    expect(orcamentoPecasOdSRepo.Delete).not.toHaveBeenCalled();
+  });
+
+  it('RegistrarDiagnostico grava a aprovação marcada no orçamento (checkbox)', async () => {
+    repo.RegistrarDiagnostico.mockResolvedValue({ numOdS: 1, situacao: 'Aguardando aprovação' });
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+    pecasRepo.FindById.mockResolvedValue({ codPeca: 5 });
+    orcamentoPecasOdSRepo.ListByOS.mockResolvedValueOnce([
+      { codPeca: 5, aprovado: false },
+    ]).mockResolvedValueOnce([{ codPeca: 5, aprovado: true }]);
+    repo.FindById.mockResolvedValue({ numOdS: 1, situacao: 'Aguardando aprovação' });
+    aparelhosRepo.FindById.mockResolvedValue({});
+
+    const item = { codPeca: 5, vlrPv: '89.90', aprovado: true };
+
+    await service.RegistrarDiagnostico(
+      1,
+      { historicoManutencao: null, procedimentos: [], orcamentoPecas: [item] },
+      1
+    );
+
+    expect(orcamentoPecasOdSRepo.Update).toHaveBeenCalledWith(1, 5, item, 1, {});
+    // Sem peça pendente, a OS sai de "Aguardando aprovação".
+    expect(repo.AtualizarSituacao).toHaveBeenCalledWith(1, 'Em execução', 1, {});
+  });
+
+  it('RegistrarDiagnostico lança 409 ao desmarcar a aprovação de peça já substituída', async () => {
+    repo.RegistrarDiagnostico.mockResolvedValue({ numOdS: 1, situacao: 'Em execução' });
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+    pecasRepo.FindById.mockResolvedValue({ codPeca: 5 });
+    orcamentoPecasOdSRepo.ListByOS.mockResolvedValue([{ codPeca: 5, aprovado: true }]);
+    substituirPecasOdSRepo.ListByOS.mockResolvedValue([{ codPeca: 5 }]);
+
+    await expect(
+      service.RegistrarDiagnostico(
+        1,
+        {
+          historicoManutencao: null,
+          procedimentos: [],
+          orcamentoPecas: [{ codPeca: 5, vlrPv: '89.90', aprovado: false }],
+        },
+        1
+      )
+    ).rejects.toMatchObject({ status: 409 });
+
+    expect(orcamentoPecasOdSRepo.Update).not.toHaveBeenCalled();
+  });
+
+  it('RegistrarDiagnostico lança 409 ao retirar do orçamento peça já substituída', async () => {
+    repo.RegistrarDiagnostico.mockResolvedValue({ numOdS: 1, situacao: 'Em execução' });
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+    orcamentoPecasOdSRepo.ListByOS.mockResolvedValue([{ codPeca: 5, aprovado: true }]);
+    substituirPecasOdSRepo.ListByOS.mockResolvedValue([{ codPeca: 5 }]);
+
+    await expect(
+      service.RegistrarDiagnostico(
+        1,
+        { historicoManutencao: null, procedimentos: [], orcamentoPecas: [] },
+        1
+      )
+    ).rejects.toMatchObject({ status: 409 });
+
+    expect(orcamentoPecasOdSRepo.Delete).not.toHaveBeenCalled();
   });
 
   it('RegistrarDiagnostico coloca a OS em Aguardando aprovação quando há peça orçada pendente', async () => {
@@ -487,7 +568,7 @@ describe('OrdensServicoService', () => {
       {
         historicoManutencao: null,
         procedimentos: [],
-        orcamentoPecas: [{ codPeca: 5, vlrPv: '89.90' }],
+        orcamentoPecas: [{ codPeca: 5, vlrPv: '89.90', aprovado: false }],
       },
       1
     );
@@ -503,7 +584,7 @@ describe('OrdensServicoService', () => {
     servicosOdSRepo.ListByOS.mockResolvedValue([{ numOdS: 1, codServico: 9, qtdServico: 1 }]);
     servicosRepo.FindById.mockResolvedValue({ codServico: 1 });
     funcionariosRepo.FindById.mockResolvedValue({ codFuncionario: 7 });
-    repo.AtualizarObsTecnica.mockResolvedValue({ numOdS: 1 });
+    repo.RegistrarExecucao.mockResolvedValue({ numOdS: 1 });
 
     const item = { codServico: 1, qtdServico: 2, codFuncionario: 7 };
 
@@ -512,7 +593,7 @@ describe('OrdensServicoService', () => {
     expect(servicosOdSRepo.Delete).toHaveBeenCalledWith(1, 9, 1, {});
     // O responsável é gravado em cada linha da execução (não vem mais do catálogo de serviços).
     expect(servicosOdSRepo.Create).toHaveBeenCalledWith(1, item, 1, {});
-    expect(repo.AtualizarObsTecnica).toHaveBeenCalledWith(1, 'Placa-mãe trocada', 1, {});
+    expect(repo.RegistrarExecucao).toHaveBeenCalledWith(1, 'Placa-mãe trocada', 1, {});
   });
 
   it('RegistrarExecucao atualiza o responsável de um serviço já lançado', async () => {

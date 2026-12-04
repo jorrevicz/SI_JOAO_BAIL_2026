@@ -142,7 +142,9 @@ export class OrdensServicoRepository {
     return row ?? null;
   }
 
-  async AtualizarObsTecnica(
+  // Grava as observações técnicas finais e marca a execução: `dtExecucao` recebe a data da
+  // primeira vez e não muda nas seguintes. Com ela preenchida o diagnóstico fica fechado.
+  async RegistrarExecucao(
     numOdS: number,
     obsTecnica: string | null | undefined,
     codUser: number,
@@ -152,6 +154,7 @@ export class OrdensServicoRepository {
     const [row] = await client<OrdemDeServicos[]>`
             UPDATE "OrdemDeServicos"
             SET "obsTecnica" = ${obsTecnica ?? null},
+                "dtExecucao" = COALESCE ( "dtExecucao", CURRENT_TIMESTAMP ),
                 "codUser"    = ${codUser},
                 "dtEdicao"   = CURRENT_TIMESTAMP
             WHERE "numOdS"   = ${numOdS}

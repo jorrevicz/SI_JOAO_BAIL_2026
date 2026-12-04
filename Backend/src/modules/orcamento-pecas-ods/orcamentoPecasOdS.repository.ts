@@ -35,6 +35,8 @@ export class OrcamentoPecasOdSRepository {
     return row ?? null;
   }
 
+  // A remoção é soft delete e a linha mantém a chave ( codPeca, numOdS ): orçar de novo uma
+  // peça removida reativa essa linha com o novo valor e a aprovação informada.
   async Create(
     numOdS: number,
     item: OrcamentoPecaOdSItem,
@@ -48,6 +50,7 @@ export class OrcamentoPecasOdSRepository {
                 "numOdS",
                 "codPeca",
                 "vlrPv",
+                "aprovado",
                 "codUser"
             )
             VALUES
@@ -55,8 +58,16 @@ export class OrcamentoPecasOdSRepository {
                 ${numOdS},
                 ${item.codPeca},
                 ${item.vlrPv},
+                ${item.aprovado},
                 ${codUser}
             )
+            ON CONFLICT ( "codPeca", "numOdS" ) DO UPDATE
+            SET "vlrPv"    = EXCLUDED."vlrPv",
+                "aprovado" = EXCLUDED."aprovado",
+                "isActive" = true,
+                "codUser"  = EXCLUDED."codUser",
+                "dtEdicao" = CURRENT_TIMESTAMP
+            WHERE "OrcamentoPecasOdS"."isActive" = false
             RETURNING *
         `;
 
@@ -74,6 +85,7 @@ export class OrcamentoPecasOdSRepository {
     const [row] = await client<OrcamentoPecasOdS[]>`
             UPDATE "OrcamentoPecasOdS"
             SET "vlrPv"    = ${item.vlrPv},
+                "aprovado" = ${item.aprovado},
                 "codUser"  = ${codUser},
                 "dtEdicao" = CURRENT_TIMESTAMP
             WHERE "numOdS"  = ${numOdS}

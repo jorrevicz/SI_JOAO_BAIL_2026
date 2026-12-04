@@ -156,7 +156,7 @@ describe('OrdensServicoRepository (rollback)', () => {
     });
   });
 
-  it('AtualizarObsTecnica atualiza a observação técnica sem alterar dtAtendimento', async () => {
+  it('RegistrarExecucao grava a observação técnica e a data da primeira execução', async () => {
     await withTestTransaction(async (transaction) => {
       const cliente = await CriarClienteDeTeste(transaction);
       const aparelho = await aparelhosRepo.Create(
@@ -176,15 +176,22 @@ describe('OrdensServicoRepository (rollback)', () => {
         transaction
       );
 
-      const atualizada = await repo.AtualizarObsTecnica(
+      const executada = await repo.RegistrarExecucao(
         criada.numOdS,
         'Placa-mãe trocada',
         1,
         transaction
       );
 
-      expect(atualizada?.obsTecnica).toBe('Placa-mãe trocada');
-      expect(atualizada?.dtAtendimento).toBeNull();
+      expect(executada?.obsTecnica).toBe('Placa-mãe trocada');
+      expect(executada?.dtAtendimento).toBeNull();
+      expect(executada?.dtExecucao).not.toBeNull();
+
+      // Registrar de novo atualiza a observação, mas mantém a data da primeira execução.
+      const reexecutada = await repo.RegistrarExecucao(criada.numOdS, 'Revisado', 1, transaction);
+
+      expect(reexecutada?.obsTecnica).toBe('Revisado');
+      expect(reexecutada?.dtExecucao).toEqual(executada?.dtExecucao);
     });
   });
 

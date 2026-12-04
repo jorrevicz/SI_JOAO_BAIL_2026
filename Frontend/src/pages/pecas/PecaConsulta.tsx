@@ -32,11 +32,14 @@ import PecaForm from './PecaForm';
 interface Props {
   onSelecionar: (aPeca: Peca) => void;
   onCancelar: () => void;
+  // Restringe a lista a estas peças ( ex.: as aprovadas no orçamento da OS, na substituição ).
+  // Com o filtro não há cadastro nem edição embutidos: uma peça nova não estaria aprovada.
+  codigosPermitidos?: Set<number>;
 }
 
 const columnHelper = createColumnHelper<Peca>();
 
-export function PecaConsulta({ onSelecionar, onCancelar }: Props) {
+export function PecaConsulta({ onSelecionar, onCancelar, codigosPermitidos }: Props) {
   'use no memo';
   const [dados, setDados] = useState<Peca[]>([]);
   const [pecaSelecionada, setPecaSelecionada] = useState<Peca | null>(null);
@@ -60,26 +63,34 @@ export function PecaConsulta({ onSelecionar, onCancelar }: Props) {
     columnHelper.accessor('codPeca', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('peca', { header: 'Peça' }),
     columnHelper.accessor('isActive', { header: 'Status' }),
-    columnHelper.display({
-      id: 'acoes',
-      header: 'Ações',
-      cell: ({ row }) => (
-        <Botao
-          $variante="secundario"
-          onClick={(evento) => {
-            evento.stopPropagation();
-            setEditando(row.original);
-          }}
-        >
-          Editar
-        </Botao>
-      ),
-    }),
+    ...(codigosPermitidos
+      ? []
+      : [
+          columnHelper.display({
+            id: 'acoes',
+            header: 'Ações',
+            cell: ({ row }) => (
+              <Botao
+                $variante="secundario"
+                onClick={(evento) => {
+                  evento.stopPropagation();
+                  setEditando(row.original);
+                }}
+              >
+                Editar
+              </Botao>
+            ),
+          }),
+        ]),
   ];
+
+  const pecasVisiveis = codigosPermitidos
+    ? dados.filter((peca) => codigosPermitidos.has(peca.codPeca))
+    : dados;
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: dados,
+    data: pecasVisiveis,
     columns,
     state: { sorting, globalFilter, pagination },
     onSortingChange: setSorting,
@@ -99,8 +110,8 @@ export function PecaConsulta({ onSelecionar, onCancelar }: Props) {
           style={{ maxWidth: '700px', width: '95vw' }}
         >
           <Toolbar>
-            <h3>Selecionar Peça</h3>
-            <Botao onClick={() => setEditando({})}>Nova Peça</Botao>
+            <h3>{codigosPermitidos ? 'Selecionar Peça Aprovada' : 'Selecionar Peça'}</h3>
+            {!codigosPermitidos && <Botao onClick={() => setEditando({})}>Nova Peça</Botao>}
           </Toolbar>
 
           <InputBusca

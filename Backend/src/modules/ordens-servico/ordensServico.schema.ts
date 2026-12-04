@@ -123,6 +123,10 @@ export const orcamentoPecaOdSSchema = z.object({
     .string({ message: 'O valor de venda deve ser uma string decimal.' })
     .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor de venda deve ser um decimal (ex: 89.90).')
     .refine((valor) => Number(valor) > 0, 'O valor de venda deve ser maior que zero.'),
+  // Decisão do cliente marcada no próprio diagnóstico (checkbox); ausente = pendente.
+  aprovado: z
+    .boolean({ message: 'A aprovação da peça deve ser verdadeiro ou falso.' })
+    .default(false),
 });
 
 export const registrarDiagnosticoSchema = z.object({

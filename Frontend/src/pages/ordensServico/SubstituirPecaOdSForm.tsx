@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { type SubstituirPecaOdSInput } from '../../services/ordensServico';
-import { pecasService } from '../../services/pecas';
+import { pecasService, type Peca } from '../../services/pecas';
 import { PecaConsulta } from '../pecas/PecaConsulta';
 import { CampoConsulta } from '../../components/campoConsulta';
 import { useCampoConsulta } from '../../hooks/campoConsulta';
@@ -12,10 +12,24 @@ export interface SubstituirPecaOdSLocal extends SubstituirPecaOdSInput {
 }
 
 interface Props {
+  // Só peças com orçamento aprovado nesta OS podem ser substituídas (o Backend confere de novo).
+  codigosPecasAprovadas: Set<number>;
   onAdicionar: (item: SubstituirPecaOdSLocal) => void;
 }
 
-export function SubstituirPecaOdSForm({ onAdicionar }: Props) {
+export function SubstituirPecaOdSForm({ codigosPecasAprovadas, onAdicionar }: Props) {
+  // A consulta lista só as peças aprovadas no orçamento desta OS (uma peça retirada do
+  // orçamento no diagnóstico deixa de aparecer).
+  const PecaAprovadaConsulta = useMemo(
+    () =>
+      function PecaAprovadaConsulta(props: {
+        onSelecionar: (aPeca: Peca) => void;
+        onCancelar: () => void;
+      }) {
+        return <PecaConsulta {...props} codigosPermitidos={codigosPecasAprovadas} />;
+      },
+    [codigosPecasAprovadas]
+  );
   const campoPeca = useCampoConsulta({
     codigoInicial: null,
     buscar: pecasService.obter,
@@ -31,11 +45,14 @@ export function SubstituirPecaOdSForm({ onAdicionar }: Props) {
   const HandleAdicionar = async () => {
     let valido = true;
 
-    // Confere no banco o código digitado à mão; se a peça foi orçada e aprovada, o Backend confere
+    // Confere no banco o código digitado à mão e se a peça tem orçamento aprovado nesta OS
     const pecaEncontrada = await campoPeca.resolver();
 
     if (!campoPeca.codigo) {
       setErroPeca('Informe o código da peça.');
+      valido = false;
+    } else if (pecaEncontrada && !codigosPecasAprovadas.has(pecaEncontrada.codPeca)) {
+      setErroPeca('Esta peça não tem orçamento aprovado nesta OS.');
       valido = false;
     } else {
       setErroPeca('');
@@ -80,7 +97,7 @@ export function SubstituirPecaOdSForm({ onAdicionar }: Props) {
     <FormSecao>
       <CampoConsulta
         campo={campoPeca}
-        Consulta={PecaConsulta}
+        Consulta={PecaAprovadaConsulta}
         rotulo="Peças"
         rotuloCodigo="Código da Peça"
         rotuloNome="Descrição"

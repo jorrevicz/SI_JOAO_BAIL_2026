@@ -153,6 +153,8 @@ export interface ProcedimentoOdSInput {
 export interface OrcamentoPecaOdSInput {
   codPeca: number;
   vlrPv: string;
+  // Aprovação do cliente, marcada por checkbox na tabela do orçamento do diagnóstico.
+  aprovado: boolean;
 }
 
 export interface RegistrarDiagnosticoInput {

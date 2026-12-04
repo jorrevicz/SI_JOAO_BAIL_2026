@@ -70,7 +70,7 @@ describe('OrcamentoPecasOdSRepository (rollback)', () => {
 
       const linha = await repo.Create(
         os.numOdS,
-        { codPeca: peca.codPeca, vlrPv: '89.90' },
+        { codPeca: peca.codPeca, vlrPv: '89.90', aprovado: false },
         1,
         transaction
       );
@@ -87,7 +87,12 @@ describe('OrcamentoPecasOdSRepository (rollback)', () => {
     await withTestTransaction(async (transaction) => {
       const { os, peca } = await CriarOSEPecaDeTeste(transaction);
 
-      await repo.Create(os.numOdS, { codPeca: peca.codPeca, vlrPv: '89.90' }, 1, transaction);
+      await repo.Create(
+        os.numOdS,
+        { codPeca: peca.codPeca, vlrPv: '89.90', aprovado: false },
+        1,
+        transaction
+      );
       const aprovado = await repo.Aprovar(os.numOdS, peca.codPeca, 1, transaction);
 
       expect(aprovado?.aprovado).toBe(true);
@@ -98,11 +103,69 @@ describe('OrcamentoPecasOdSRepository (rollback)', () => {
     await withTestTransaction(async (transaction) => {
       const { os, peca } = await CriarOSEPecaDeTeste(transaction);
 
-      await repo.Create(os.numOdS, { codPeca: peca.codPeca, vlrPv: '89.90' }, 1, transaction);
+      await repo.Create(
+        os.numOdS,
+        { codPeca: peca.codPeca, vlrPv: '89.90', aprovado: false },
+        1,
+        transaction
+      );
       await repo.Delete(os.numOdS, peca.codPeca, 1, transaction);
 
       const lista = await repo.ListByOS(os.numOdS, transaction);
       expect(lista).toHaveLength(0);
+    });
+  });
+
+  it('Create de peça reprovada a reativa com o novo valor e pendente de aprovação', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { os, peca } = await CriarOSEPecaDeTeste(transaction);
+
+      await repo.Create(
+        os.numOdS,
+        { codPeca: peca.codPeca, vlrPv: '89.90', aprovado: false },
+        1,
+        transaction
+      );
+      await repo.Aprovar(os.numOdS, peca.codPeca, 1, transaction);
+      await repo.Delete(os.numOdS, peca.codPeca, 1, transaction);
+
+      // O cliente reprovou e depois a peça foi orçada de novo no diagnóstico.
+      const reorcada = await repo.Create(
+        os.numOdS,
+        { codPeca: peca.codPeca, vlrPv: '99.90', aprovado: false },
+        1,
+        transaction
+      );
+
+      expect(reorcada.isActive).toBe(true);
+      expect(reorcada.vlrPv).toBe('99.90');
+      expect(reorcada.aprovado).toBe(false);
+
+      const lista = await repo.ListByOS(os.numOdS, transaction);
+      expect(lista).toHaveLength(1);
+    });
+  });
+
+  it('Create e Update gravam a aprovação marcada no diagnóstico', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { os, peca } = await CriarOSEPecaDeTeste(transaction);
+
+      const criada = await repo.Create(
+        os.numOdS,
+        { codPeca: peca.codPeca, vlrPv: '89.90', aprovado: true },
+        1,
+        transaction
+      );
+      expect(criada.aprovado).toBe(true);
+
+      const desmarcada = await repo.Update(
+        os.numOdS,
+        peca.codPeca,
+        { codPeca: peca.codPeca, vlrPv: '89.90', aprovado: false },
+        1,
+        transaction
+      );
+      expect(desmarcada?.aprovado).toBe(false);
     });
   });
 });

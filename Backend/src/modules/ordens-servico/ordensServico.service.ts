@@ -213,6 +213,14 @@ export class OrdensServicoService {
         throw new AppError('Ordem de Serviço não encontrada.', 404);
       }
 
+      // Depois da execução o diagnóstico só pode ser consultado (a transação desfaz o UPDATE).
+      if (atualizada.dtExecucao !== null && atualizada.dtExecucao !== undefined) {
+        throw new AppError(
+          'A execução desta Ordem de Serviço já foi registrada — o diagnóstico só pode ser consultado.',
+          409
+        );
+      }
+
       if (data.equipamento) {
         if (atualizada.codEquipamento === null) {
           const equipamento = await this.equipamentosRepo.Create(
@@ -261,6 +269,21 @@ export class OrdensServicoService {
       const orcamentosExistentes = await this.orcamentoPecasOdSRepo.ListByOS(numOdS, transaction);
       const desejadosPeca = new Set(data.orcamentoPecas.map((item) => item.codPeca));
       const existentesPeca = new Set(orcamentosExistentes.map((item) => Number(item.codPeca)));
+
+      // Peça já substituída na execução precisa continuar orçada e aprovada — a substituição
+      // só é aceita para orçamento aprovado (AssertOrcamentoAprovado).
+      const substituidas = await this.substituirPecasOdSRepo.ListByOS(numOdS, transaction);
+      const codigosSubstituidos = new Set(substituidas.map((item) => Number(item.codPeca)));
+      const desejadoPorPeca = new Map(data.orcamentoPecas.map((item) => [item.codPeca, item]));
+
+      for (const codPeca of codigosSubstituidos) {
+        if (!desejadoPorPeca.get(codPeca)?.aprovado) {
+          throw new AppError(
+            'Não é possível desmarcar a aprovação nem retirar do orçamento uma peça já substituída na execução — remova antes a substituição.',
+            409
+          );
+        }
+      }
 
       for (const linha of orcamentosExistentes) {
         if (!desejadosPeca.has(linha.codPeca)) {
@@ -323,7 +346,7 @@ export class OrdensServicoService {
         }
       }
 
-      await this.repo.AtualizarObsTecnica(numOdS, data.obsTecnica, codUser, transaction);
+      await this.repo.RegistrarExecucao(numOdS, data.obsTecnica, codUser, transaction);
 
       return this.FindOrdemServico(numOdS, transaction);
     });

@@ -39,6 +39,23 @@ import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper<OrdemServicoListagem>();
 
+// Rótulo da ação de diagnóstico na listagem, ou null quando ela não deve aparecer:
+// - sem diagnóstico ainda: "Diagnóstico" ( registro completo );
+// - diagnosticada, sem execução e com peça aguardando aprovação: "Editar Diagnóstico" ( só a
+//   aprovação das peças pendentes );
+// - nos demais casos ( execução registrada ou nada pendente ): só pela consulta.
+const AcaoDiagnostico = (ordemServico: OrdemServicoListagem) => {
+  if (ordemServico.dtAtendimento === null) {
+    return 'Diagnóstico';
+  }
+
+  if (ordemServico.dtExecucao === null && ordemServico.situacao === 'Aguardando aprovação') {
+    return 'Editar Diagnóstico';
+  }
+
+  return null;
+};
+
 export default function OrdensServicoPage() {
   'use no memo';
   const [dados, setDados] = useState<OrdemServicoListagem[]>([]);
@@ -176,6 +193,7 @@ export default function OrdensServicoPage() {
       cell: (info) => <InfoBlock>{info.getValue() ?? '-'}</InfoBlock>,
     }),
     columnHelper.accessor('tipoOdS', { header: 'Tipo' }),
+    columnHelper.accessor('situacao', { header: 'Situação' }),
     columnHelper.accessor('codEquipamento', {
       meta: { numerico: true },
       header: () => (
@@ -245,24 +263,28 @@ export default function OrdensServicoPage() {
           >
             Procedimentos
           </Botao>
-          <Botao
-            $variante="secundario"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              setDiagnosticando(row.original);
-            }}
-          >
-            Diagnóstico
-          </Botao>
-          <Botao
-            $variante="secundario"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              setExecutando(row.original);
-            }}
-          >
-            Execução
-          </Botao>
+          {AcaoDiagnostico(row.original) !== null && (
+            <Botao
+              $variante="secundario"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                setDiagnosticando(row.original);
+              }}
+            >
+              {AcaoDiagnostico(row.original)}
+            </Botao>
+          )}
+          {row.original.dtAtendimento !== null && (
+            <Botao
+              $variante="secundario"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                setExecutando(row.original);
+              }}
+            >
+              Execução
+            </Botao>
+          )}
           <Botao
             $variante="perigo"
             disabled={!row.original.isActive}

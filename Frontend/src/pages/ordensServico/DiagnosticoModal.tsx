@@ -20,6 +20,7 @@ import {
   ErroCampo,
 } from './style';
 import { OrcamentoPecaOdSForm, type OrcamentoPecaOdSLocal } from './OrcamentoPecaOdSForm';
+import { ResumoOrcamentoPecas } from './ResumoOrcamentoPecas';
 import { InfoBlock } from '../compras/style';
 
 interface ProcedimentoChecagemLocal {
@@ -55,6 +56,9 @@ interface Props {
 
 export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
   'use no memo';
+  // Diagnóstico já registrado: a edição só serve para marcar a aprovação das peças pendentes.
+  const somenteAprovacao = os.dtAtendimento !== null;
+  const [codigosPendentesAoAbrir, setCodigosPendentesAoAbrir] = useState<Set<number>>(new Set());
   const [historicoManutencao, setHistoricoManutencao] = useState('');
   const [procedimentos, setProcedimentos] = useState<ProcedimentoChecagemLocal[]>([]);
   const [orcamentoPecas, setOrcamentoPecas] = useState<OrcamentoPecaOdSLocal[]>([]);
@@ -127,6 +131,9 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
           aprovado: item.aprovado,
         }))
       );
+      setCodigosPendentesAoAbrir(
+        new Set(detalhe.orcamentoPecas.filter((item) => !item.aprovado).map((item) => item.codPeca))
+      );
       setCarregando(false);
     }
 
@@ -152,6 +159,13 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
       ...anterior.filter((existente) => existente.codPeca !== item.codPeca),
       item,
     ]);
+  };
+
+  // Decisão do cliente sobre a peça: gravada junto com o diagnóstico ao salvar.
+  const HandleAprovarPeca = (uid: string, aprovado: boolean) => {
+    setOrcamentoPecas((anterior) =>
+      anterior.map((item) => (item._uid === uid ? { ...item, aprovado } : item))
+    );
   };
 
   const HandleRemoverPeca = (uid: string) => {
@@ -197,6 +211,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
         orcamentoPecas: orcamentoPecas.map((item) => ({
           codPeca: item.codPeca,
           vlrPv: item.vlrPv,
+          aprovado: item.aprovado,
         })),
         equipamento: fichaEquipamentoPreenchida
           ? { ...equipamento, grupoUser: equipamento.grupoUser || null }
@@ -217,228 +232,247 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
 
   return (
     <FormModal
-      titulo={`Diagnóstico da OS ${os.numOdS}`}
+      titulo={
+        somenteAprovacao
+          ? `Editar diagnóstico da OS ${os.numOdS}`
+          : `Diagnóstico da OS ${os.numOdS}`
+      }
       erro={erro || errosCampo.procedimentos}
       onFechar={onCancelar}
       onSubmit={submit}
     >
-      <div>
-        <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Equipamento</h4>
+      {/* Na edição, equipamento, checklist e histórico ficam bloqueados ( o fieldset desabilita
+          todos os campos de uma vez; display: contents mantém o layout ). */}
+      <fieldset
+        disabled={somenteAprovacao}
+        style={{ display: 'contents', border: 0, margin: 0, padding: 0 }}
+      >
+        <div>
+          <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Equipamento</h4>
+          <FormSecao>
+            <FormCampo label="Equipamento" colunas={6} htmlFor="equipamento">
+              <input
+                id="equipamento"
+                value={equipamento.equipamento}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ equipamento: evento.target.value })
+                }
+                maxLength={80}
+              />
+            </FormCampo>
+
+            <FormCampo label="Grupo de usuários (rede)" colunas={6} htmlFor="grupoUser">
+              <input
+                id="grupoUser"
+                value={equipamento.grupoUser ?? ''}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ grupoUser: evento.target.value })
+                }
+                maxLength={40}
+              />
+            </FormCampo>
+
+            <FormCampo label="Sistema operacional" colunas={3} htmlFor="soEq">
+              <input
+                id="soEq"
+                value={equipamento.soEq}
+                onChange={(evento) => HandleAtualizarEquipamento({ soEq: evento.target.value })}
+                maxLength={8}
+              />
+            </FormCampo>
+
+            <FormCampo label="Socket" colunas={3} htmlFor="socketEq">
+              <input
+                id="socketEq"
+                value={equipamento.socketEq}
+                onChange={(evento) => HandleAtualizarEquipamento({ socketEq: evento.target.value })}
+                maxLength={15}
+              />
+            </FormCampo>
+
+            <FormCampo label="Memória RAM" colunas={3} htmlFor="memoriaRam">
+              <input
+                id="memoriaRam"
+                value={equipamento.memoriaRam}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ memoriaRam: evento.target.value })
+                }
+                maxLength={15}
+              />
+            </FormCampo>
+
+            <FormCampo label="Office" colunas={3} htmlFor="tipoOffice">
+              <input
+                id="tipoOffice"
+                value={equipamento.tipoOffice}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ tipoOffice: evento.target.value })
+                }
+                maxLength={15}
+              />
+            </FormCampo>
+
+            <FormCampo label="Placa-mãe" colunas={4} htmlFor="placaMae">
+              <input
+                id="placaMae"
+                value={equipamento.placaMae}
+                onChange={(evento) => HandleAtualizarEquipamento({ placaMae: evento.target.value })}
+                maxLength={20}
+              />
+            </FormCampo>
+
+            <FormCampo label="BIOS" colunas={4} htmlFor="bios">
+              <input
+                id="bios"
+                value={equipamento.bios}
+                onChange={(evento) => HandleAtualizarEquipamento({ bios: evento.target.value })}
+                maxLength={15}
+              />
+            </FormCampo>
+
+            <FormCampo label="Capacidade de RAM" colunas={4} htmlFor="capacidadeRam">
+              <input
+                id="capacidadeRam"
+                value={equipamento.capacidadeRam}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ capacidadeRam: evento.target.value })
+                }
+                maxLength={10}
+              />
+            </FormCampo>
+
+            <FormCampo label="Capacidade de armazenamento" colunas={4} htmlFor="capacidadeArmz">
+              <input
+                id="capacidadeArmz"
+                value={equipamento.capacidadeArmz}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ capacidadeArmz: evento.target.value })
+                }
+                maxLength={8}
+              />
+            </FormCampo>
+
+            <FormCampo label="Uso de armazenamento" colunas={4} htmlFor="usoArmz">
+              <input
+                id="usoArmz"
+                value={equipamento.usoArmz}
+                onChange={(evento) => HandleAtualizarEquipamento({ usoArmz: evento.target.value })}
+                maxLength={8}
+                placeholder="Ex.: 50%"
+              />
+            </FormCampo>
+
+            <FormCampo label="Possui SSD" colunas={2}>
+              <CaixaSelecao
+                value={equipamento.possuiSSD}
+                onChange={(novoValor) => HandleAtualizarEquipamento({ possuiSSD: novoValor })}
+              />
+            </FormCampo>
+
+            <FormCampo label="Possui HD" colunas={2}>
+              <CaixaSelecao
+                value={equipamento.possuiHD}
+                onChange={(novoValor) => HandleAtualizarEquipamento({ possuiHD: novoValor })}
+              />
+            </FormCampo>
+          </FormSecao>
+          {errosCampo.equipamento && <ErroCampo>{errosCampo.equipamento}</ErroCampo>}
+        </div>
+
+        <div>
+          <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Checklist de procedimentos</h4>
+          {!carregando && procedimentos.length === 0 && (
+            <p style={{ fontSize: '0.875rem' }}>Nenhum procedimento definido para esta OS.</p>
+          )}
+          {procedimentos.length > 0 && (
+            <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '320px' }}>
+              <Tabela>
+                <thead>
+                  <tr>
+                    <th>Procedimento</th>
+                    <th>Data de finalização</th>
+                    <th>Posição</th>
+                    <th>Checagem confirmada?</th>
+                    <th>Observação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {procedimentos.map((item) => (
+                    <tr key={item.codProcedimento}>
+                      <td>
+                        <InfoBlock>{item.nomeProcedimento}</InfoBlock>
+                      </td>
+                      <td>
+                        <input
+                          type="datetime-local"
+                          value={item.dthFim}
+                          onChange={(evento) =>
+                            HandleAtualizarProcedimento(item.codProcedimento, {
+                              dthFim: evento.target.value,
+                            })
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          value={item.posicao}
+                          onChange={(evento) =>
+                            HandleAtualizarProcedimento(item.codProcedimento, {
+                              posicao: evento.target.value,
+                            })
+                          }
+                          maxLength={8}
+                        />
+                      </td>
+                      <td>
+                        <CaixaSelecao
+                          value={item.checagem}
+                          onChange={(novoValor) =>
+                            HandleAtualizarProcedimento(item.codProcedimento, {
+                              checagem: novoValor,
+                            })
+                          }
+                        />
+                      </td>
+                      <td style={{ display: 'table-cell' }}>
+                        <input
+                          value={item.obsProcedimento}
+                          onChange={(evento) =>
+                            HandleAtualizarProcedimento(item.codProcedimento, {
+                              obsProcedimento: evento.target.value,
+                            })
+                          }
+                          maxLength={244}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabela>
+            </TabelaWrapper>
+          )}
+        </div>
+
         <FormSecao>
-          <FormCampo label="Equipamento" colunas={6} htmlFor="equipamento">
-            <input
-              id="equipamento"
-              value={equipamento.equipamento}
-              onChange={(evento) =>
-                HandleAtualizarEquipamento({ equipamento: evento.target.value })
-              }
-              maxLength={80}
-            />
-          </FormCampo>
-
-          <FormCampo label="Grupo de usuários (rede)" colunas={6} htmlFor="grupoUser">
-            <input
-              id="grupoUser"
-              value={equipamento.grupoUser ?? ''}
-              onChange={(evento) => HandleAtualizarEquipamento({ grupoUser: evento.target.value })}
-              maxLength={40}
-            />
-          </FormCampo>
-
-          <FormCampo label="Sistema operacional" colunas={3} htmlFor="soEq">
-            <input
-              id="soEq"
-              value={equipamento.soEq}
-              onChange={(evento) => HandleAtualizarEquipamento({ soEq: evento.target.value })}
-              maxLength={8}
-            />
-          </FormCampo>
-
-          <FormCampo label="Socket" colunas={3} htmlFor="socketEq">
-            <input
-              id="socketEq"
-              value={equipamento.socketEq}
-              onChange={(evento) => HandleAtualizarEquipamento({ socketEq: evento.target.value })}
-              maxLength={15}
-            />
-          </FormCampo>
-
-          <FormCampo label="Memória RAM" colunas={3} htmlFor="memoriaRam">
-            <input
-              id="memoriaRam"
-              value={equipamento.memoriaRam}
-              onChange={(evento) => HandleAtualizarEquipamento({ memoriaRam: evento.target.value })}
-              maxLength={15}
-            />
-          </FormCampo>
-
-          <FormCampo label="Office" colunas={3} htmlFor="tipoOffice">
-            <input
-              id="tipoOffice"
-              value={equipamento.tipoOffice}
-              onChange={(evento) => HandleAtualizarEquipamento({ tipoOffice: evento.target.value })}
-              maxLength={15}
-            />
-          </FormCampo>
-
-          <FormCampo label="Placa-mãe" colunas={4} htmlFor="placaMae">
-            <input
-              id="placaMae"
-              value={equipamento.placaMae}
-              onChange={(evento) => HandleAtualizarEquipamento({ placaMae: evento.target.value })}
-              maxLength={20}
-            />
-          </FormCampo>
-
-          <FormCampo label="BIOS" colunas={4} htmlFor="bios">
-            <input
-              id="bios"
-              value={equipamento.bios}
-              onChange={(evento) => HandleAtualizarEquipamento({ bios: evento.target.value })}
-              maxLength={15}
-            />
-          </FormCampo>
-
-          <FormCampo label="Capacidade de RAM" colunas={4} htmlFor="capacidadeRam">
-            <input
-              id="capacidadeRam"
-              value={equipamento.capacidadeRam}
-              onChange={(evento) =>
-                HandleAtualizarEquipamento({ capacidadeRam: evento.target.value })
-              }
-              maxLength={10}
-            />
-          </FormCampo>
-
-          <FormCampo label="Capacidade de armazenamento" colunas={4} htmlFor="capacidadeArmz">
-            <input
-              id="capacidadeArmz"
-              value={equipamento.capacidadeArmz}
-              onChange={(evento) =>
-                HandleAtualizarEquipamento({ capacidadeArmz: evento.target.value })
-              }
-              maxLength={8}
-            />
-          </FormCampo>
-
-          <FormCampo label="Uso de armazenamento" colunas={4} htmlFor="usoArmz">
-            <input
-              id="usoArmz"
-              value={equipamento.usoArmz}
-              onChange={(evento) => HandleAtualizarEquipamento({ usoArmz: evento.target.value })}
-              maxLength={8}
-              placeholder="Ex.: 50%"
-            />
-          </FormCampo>
-
-          <FormCampo label="Possui SSD" colunas={2}>
-            <CaixaSelecao
-              value={equipamento.possuiSSD}
-              onChange={(novoValor) => HandleAtualizarEquipamento({ possuiSSD: novoValor })}
-            />
-          </FormCampo>
-
-          <FormCampo label="Possui HD" colunas={2}>
-            <CaixaSelecao
-              value={equipamento.possuiHD}
-              onChange={(novoValor) => HandleAtualizarEquipamento({ possuiHD: novoValor })}
+          <FormCampo
+            label="Histórico de manutenção"
+            colunas={12}
+            htmlFor="historicoManutencao"
+            erro={errosCampo.historicoManutencao}
+          >
+            <textarea
+              id="historicoManutencao"
+              value={historicoManutencao}
+              onChange={(evento) => setHistoricoManutencao(evento.target.value)}
+              maxLength={2000}
             />
           </FormCampo>
         </FormSecao>
-        {errosCampo.equipamento && <ErroCampo>{errosCampo.equipamento}</ErroCampo>}
-      </div>
-
-      <div>
-        <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Checklist de procedimentos</h4>
-        {!carregando && procedimentos.length === 0 && (
-          <p style={{ fontSize: '0.875rem' }}>Nenhum procedimento definido para esta OS.</p>
-        )}
-        {procedimentos.length > 0 && (
-          <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '320px' }}>
-            <Tabela>
-              <thead>
-                <tr>
-                  <th>Procedimento</th>
-                  <th>Data de finalização</th>
-                  <th>Posição</th>
-                  <th>Checagem confirmada?</th>
-                  <th>Observação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {procedimentos.map((item) => (
-                  <tr key={item.codProcedimento}>
-                    <td>
-                      <InfoBlock>{item.nomeProcedimento}</InfoBlock>
-                    </td>
-                    <td>
-                      <input
-                        type="datetime-local"
-                        value={item.dthFim}
-                        onChange={(evento) =>
-                          HandleAtualizarProcedimento(item.codProcedimento, {
-                            dthFim: evento.target.value,
-                          })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        value={item.posicao}
-                        onChange={(evento) =>
-                          HandleAtualizarProcedimento(item.codProcedimento, {
-                            posicao: evento.target.value,
-                          })
-                        }
-                        maxLength={8}
-                      />
-                    </td>
-                    <td>
-                      <CaixaSelecao
-                        value={item.checagem}
-                        onChange={(novoValor) =>
-                          HandleAtualizarProcedimento(item.codProcedimento, { checagem: novoValor })
-                        }
-                      />
-                    </td>
-                    <td style={{ display: 'table-cell' }}>
-                      <input
-                        value={item.obsProcedimento}
-                        onChange={(evento) =>
-                          HandleAtualizarProcedimento(item.codProcedimento, {
-                            obsProcedimento: evento.target.value,
-                          })
-                        }
-                        maxLength={244}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Tabela>
-          </TabelaWrapper>
-        )}
-      </div>
-
-      <FormSecao>
-        <FormCampo
-          label="Histórico de manutenção"
-          colunas={12}
-          htmlFor="historicoManutencao"
-          erro={errosCampo.historicoManutencao}
-        >
-          <textarea
-            id="historicoManutencao"
-            value={historicoManutencao}
-            onChange={(evento) => setHistoricoManutencao(evento.target.value)}
-            maxLength={2000}
-          />
-        </FormCampo>
-      </FormSecao>
+      </fieldset>
 
       <div>
         <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Orçamento de peças</h4>
-        <OrcamentoPecaOdSForm onAdicionar={HandleAdicionarPeca} />
+        {!somenteAprovacao && <OrcamentoPecaOdSForm onAdicionar={HandleAdicionarPeca} />}
         {orcamentoPecas.length > 0 && (
           <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '200px' }}>
             <Tabela>
@@ -447,8 +481,8 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                   <th className="numerico">Código da Peça</th>
                   <th>Peça</th>
                   <th className="numerico">Valor de Venda</th>
-                  <th>Aprovado?</th>
-                  <th>Ações</th>
+                  <th>Aprovada pelo cliente?</th>
+                  {!somenteAprovacao && <th>Ações</th>}
                 </tr>
               </thead>
               <tbody>
@@ -457,24 +491,36 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                     <td className="numerico">{item.codPeca}</td>
                     <td>{item.nomePeca}</td>
                     <td className="numerico">{item.vlrPv}</td>
-                    <td>{item.aprovado ? 'Sim' : 'Não'}</td>
                     <td>
-                      <GrupoBotoes>
-                        <Botao
-                          type="button"
-                          $variante="perigo"
-                          onClick={() => HandleRemoverPeca(item._uid)}
-                        >
-                          Excluir
-                        </Botao>
-                      </GrupoBotoes>
+                      <CaixaSelecao
+                        value={item.aprovado}
+                        // Na edição, só a decisão das peças ainda pendentes pode ser marcada.
+                        desabilitado={
+                          somenteAprovacao && !codigosPendentesAoAbrir.has(item.codPeca)
+                        }
+                        onChange={(novoValor) => HandleAprovarPeca(item._uid, novoValor)}
+                      />
                     </td>
+                    {!somenteAprovacao && (
+                      <td>
+                        <GrupoBotoes>
+                          <Botao
+                            type="button"
+                            $variante="perigo"
+                            onClick={() => HandleRemoverPeca(item._uid)}
+                          >
+                            Excluir
+                          </Botao>
+                        </GrupoBotoes>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
             </Tabela>
           </TabelaWrapper>
         )}
+        <ResumoOrcamentoPecas pecas={orcamentoPecas} />
       </div>
 
       <FormAcoes>

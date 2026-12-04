@@ -1157,11 +1157,11 @@ async function seedOrdensServico(codProcedimentoMap: Record<string, number>): Pr
     const [ordemServico1] = await sql`
       INSERT INTO "OrdemDeServicos"
         ( "codCliente", "atendente", "codAparelho", "acessorio", "defeito",
-         "obsBalcao", "tipoOdS", "solicitante", "dtAtendimento" )
+         "obsBalcao", "tipoOdS", "solicitante" )
       VALUES
         ( ${ana.codCliente}, 'JULIANA PEREIRA DIAS', ${aparelho1.codAparelho}, 'CARREGADOR',
          'NÃO LIGA', 'CLIENTE RELATA QUE PAROU DE FUNCIONAR APÓS QUEDA DE ENERGIA', 'MANUTENÇÃO',
-         'ANA PAULA LIMA', now() )
+         'ANA PAULA LIMA' )
       RETURNING "numOdS"
     `;
 

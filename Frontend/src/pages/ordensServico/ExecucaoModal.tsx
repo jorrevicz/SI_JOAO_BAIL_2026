@@ -26,6 +26,10 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
   'use no memo';
   const [servicos, setServicos] = useState<ServicoOdSLocal[]>([]);
   const [substituicaoPecas, setSubstituicaoPecas] = useState<SubstituirPecaOdSLocal[]>([]);
+  // A substituição é opcional: só peças com orçamento aprovado no diagnóstico podem ser
+  // substituídas, e nem toda OS tem alguma.
+  const [codigosPecasAprovadas, setCodigosPecasAprovadas] = useState<Set<number>>(new Set());
+  const [haviaSubstituicoes, setHaviaSubstituicoes] = useState(false);
   const [obsTecnica, setObsTecnica] = useState('');
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -79,6 +83,10 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
           vlrUnitarioPeca: item.vlrUnitarioPeca,
         }))
       );
+      setHaviaSubstituicoes(detalhe.substituicaoPecas.length > 0);
+      setCodigosPecasAprovadas(
+        new Set(detalhe.orcamentoPecas.filter((item) => item.aprovado).map((item) => item.codPeca))
+      );
 
       setCarregando(false);
     }
@@ -129,13 +137,16 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
         obsTecnica: obsTecnica || null,
       });
 
-      await ordensServicoService.registrarSubstituicaoPecas(os.numOdS, {
-        pecas: substituicaoPecas.map((item) => ({
-          codPeca: item.codPeca,
-          qtdPeca: item.qtdPeca,
-          vlrUnitarioPeca: item.vlrUnitarioPeca,
-        })),
-      });
+      // Sem substituição antes nem agora, não há o que reconciliar.
+      if (haviaSubstituicoes || substituicaoPecas.length > 0) {
+        await ordensServicoService.registrarSubstituicaoPecas(os.numOdS, {
+          pecas: substituicaoPecas.map((item) => ({
+            codPeca: item.codPeca,
+            qtdPeca: item.qtdPeca,
+            vlrUnitarioPeca: item.vlrUnitarioPeca,
+          })),
+        });
+      }
 
       onSalvo();
     } catch (err) {
@@ -201,7 +212,18 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
 
       <div>
         <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Peças substituídas</h4>
-        <SubstituirPecaOdSForm onAdicionar={HandleAdicionarPecaSubstituida} />
+        {codigosPecasAprovadas.size > 0 ? (
+          <SubstituirPecaOdSForm
+            codigosPecasAprovadas={codigosPecasAprovadas}
+            onAdicionar={HandleAdicionarPecaSubstituida}
+          />
+        ) : (
+          !carregando && (
+            <p style={{ fontSize: '0.875rem' }}>
+              Nenhuma peça aprovada no orçamento desta OS — não há substituição a registrar.
+            </p>
+          )
+        )}
         {substituicaoPecas.length > 0 && (
           <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '200px' }}>
             <Tabela>

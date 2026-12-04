@@ -6,6 +6,7 @@ import { servicosService, type Servico } from '../../services/servicos';
 import { pecasService } from '../../services/pecas';
 import { CaixaSelecao } from '../../components/caixaSelecao';
 import { formatarDataHora } from '../../utils/formatters';
+import { ResumoOrcamentoPecas } from './ResumoOrcamentoPecas';
 import {
   FormModal,
   FormSecao,
@@ -299,7 +300,7 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
         <Titulo>Orçamento de peças</Titulo>
         <TabelaSomenteLeitura
           vazio="Nenhuma peça orçada."
-          colunas={['Código da Peça', 'Peça', 'Valor de Venda', 'Aprovado?']}
+          colunas={['Código da Peça', 'Peça', 'Valor de Venda', 'Aprovada pelo cliente?']}
           linhas={os.orcamentoPecas.map((item) => [
             item.codPeca,
             pecas[item.codPeca] ?? item.codPeca,
@@ -307,6 +308,7 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
             simOuNao(item.aprovado),
           ])}
         />
+        <ResumoOrcamentoPecas pecas={os.orcamentoPecas} />
       </>
     );
   };
