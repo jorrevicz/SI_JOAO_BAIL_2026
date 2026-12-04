@@ -223,97 +223,6 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
       onSubmit={submit}
     >
       <div>
-        <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Checklist de procedimentos</h4>
-        {!carregando && procedimentos.length === 0 && (
-          <p style={{ fontSize: '0.875rem' }}>
-            Nenhum procedimento definido para esta OS — use o botão Procedimentos na listagem para
-            montar a checklist antes de registrar o diagnóstico.
-          </p>
-        )}
-        {procedimentos.length > 0 && (
-          <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '320px' }}>
-            <Tabela>
-              <thead>
-                <tr>
-                  <th>Procedimento</th>
-                  <th>Data de finalização</th>
-                  <th>Posição</th>
-                  <th>Checagem confirmada?</th>
-                  <th>Observação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {procedimentos.map((item) => (
-                  <tr key={item.codProcedimento}>
-                    <td>
-                      <InfoBlock>{item.nomeProcedimento}</InfoBlock>
-                    </td>
-                    <td>
-                      <input
-                        type="datetime-local"
-                        value={item.dthFim}
-                        onChange={(evento) =>
-                          HandleAtualizarProcedimento(item.codProcedimento, {
-                            dthFim: evento.target.value,
-                          })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        value={item.posicao}
-                        onChange={(evento) =>
-                          HandleAtualizarProcedimento(item.codProcedimento, {
-                            posicao: evento.target.value,
-                          })
-                        }
-                        maxLength={8}
-                      />
-                    </td>
-                    <td>
-                      <CaixaSelecao
-                        value={item.checagem}
-                        onChange={(novoValor) =>
-                          HandleAtualizarProcedimento(item.codProcedimento, { checagem: novoValor })
-                        }
-                      />
-                    </td>
-                    <td style={{ display: 'table-cell' }}>
-                      <input
-                        value={item.obsProcedimento}
-                        onChange={(evento) =>
-                          HandleAtualizarProcedimento(item.codProcedimento, {
-                            obsProcedimento: evento.target.value,
-                          })
-                        }
-                        maxLength={244}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Tabela>
-          </TabelaWrapper>
-        )}
-      </div>
-
-      <FormSecao>
-        <FormCampo
-          label="Histórico de manutenção"
-          colunas={12}
-          htmlFor="historicoManutencao"
-          erro={errosCampo.historicoManutencao}
-        >
-          <textarea
-            id="historicoManutencao"
-            value={historicoManutencao}
-            onChange={(evento) => setHistoricoManutencao(evento.target.value)}
-            maxLength={2000}
-          />
-        </FormCampo>
-      </FormSecao>
-
-      <div>
         <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Equipamento</h4>
         <FormSecao>
           <FormCampo label="Equipamento" colunas={6} htmlFor="equipamento">
@@ -438,6 +347,94 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
         </FormSecao>
         {errosCampo.equipamento && <ErroCampo>{errosCampo.equipamento}</ErroCampo>}
       </div>
+
+      <div>
+        <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Checklist de procedimentos</h4>
+        {!carregando && procedimentos.length === 0 && (
+          <p style={{ fontSize: '0.875rem' }}>Nenhum procedimento definido para esta OS.</p>
+        )}
+        {procedimentos.length > 0 && (
+          <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '320px' }}>
+            <Tabela>
+              <thead>
+                <tr>
+                  <th>Procedimento</th>
+                  <th>Data de finalização</th>
+                  <th>Posição</th>
+                  <th>Checagem confirmada?</th>
+                  <th>Observação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {procedimentos.map((item) => (
+                  <tr key={item.codProcedimento}>
+                    <td>
+                      <InfoBlock>{item.nomeProcedimento}</InfoBlock>
+                    </td>
+                    <td>
+                      <input
+                        type="datetime-local"
+                        value={item.dthFim}
+                        onChange={(evento) =>
+                          HandleAtualizarProcedimento(item.codProcedimento, {
+                            dthFim: evento.target.value,
+                          })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <input
+                        value={item.posicao}
+                        onChange={(evento) =>
+                          HandleAtualizarProcedimento(item.codProcedimento, {
+                            posicao: evento.target.value,
+                          })
+                        }
+                        maxLength={8}
+                      />
+                    </td>
+                    <td>
+                      <CaixaSelecao
+                        value={item.checagem}
+                        onChange={(novoValor) =>
+                          HandleAtualizarProcedimento(item.codProcedimento, { checagem: novoValor })
+                        }
+                      />
+                    </td>
+                    <td style={{ display: 'table-cell' }}>
+                      <input
+                        value={item.obsProcedimento}
+                        onChange={(evento) =>
+                          HandleAtualizarProcedimento(item.codProcedimento, {
+                            obsProcedimento: evento.target.value,
+                          })
+                        }
+                        maxLength={244}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabela>
+          </TabelaWrapper>
+        )}
+      </div>
+
+      <FormSecao>
+        <FormCampo
+          label="Histórico de manutenção"
+          colunas={12}
+          htmlFor="historicoManutencao"
+          erro={errosCampo.historicoManutencao}
+        >
+          <textarea
+            id="historicoManutencao"
+            value={historicoManutencao}
+            onChange={(evento) => setHistoricoManutencao(evento.target.value)}
+            maxLength={2000}
+          />
+        </FormCampo>
+      </FormSecao>
 
       <div>
         <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Orçamento de peças</h4>

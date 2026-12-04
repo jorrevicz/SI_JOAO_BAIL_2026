@@ -150,20 +150,20 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
     return (
       <>
         <FormSecao>
-          <Texto rotulo="Número" valor={os.numOdS} colunas={2} />
-          <Texto rotulo="Situação" valor={os.situacao} colunas={4} />
-          <Texto rotulo="Tipo da OS" valor={os.tipoOdS} colunas={3} />
-          <Texto rotulo="Status" valor={os.isActive ? 'Ativo' : 'Inativo'} colunas={2} />
+          <Texto rotulo="Código da OS" valor={os.numOdS} colunas={1} />
+          <Texto rotulo="Situação" valor={os.situacao} colunas={3} />
+          <Texto rotulo="Tipo da OS" valor={os.tipoOdS} colunas={2.5} />
+          <Texto rotulo="Status" valor={os.isActive ? 'Ativo' : 'Inativo'} colunas={1} />
         </FormSecao>
 
         <FormSecao>
-          <Texto rotulo="Código do cliente" valor={os.codCliente} colunas={2} />
-          <Texto rotulo="Cliente" valor={cliente.cliente} colunas={5} />
-          <Texto rotulo="Fone" valor={cliente.foneCl} colunas={3} />
+          <Texto rotulo="Código do cliente" valor={os.codCliente} colunas={1} />
+          <Texto rotulo="Cliente" valor={cliente.cliente} colunas={4} />
+          <Texto rotulo="Fone" valor={cliente.foneCl} colunas={1.8} />
         </FormSecao>
 
         <FormSecao>
-          <Texto rotulo="Endereço" valor={cliente.enderecoCl} colunas={12} />
+          <Texto rotulo="Endereço" valor={cliente.enderecoCl} colunas={6} />
         </FormSecao>
 
         <FormSecao>
@@ -176,21 +176,21 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
           <Texto
             rotulo="Data de atendimento"
             valor={dataHoraOuVazio(os.dtAtendimento)}
-            colunas={3}
+            colunas={2}
           />
-          <Texto rotulo="Data de execução" valor={dataHoraOuVazio(os.dtExecucao)} colunas={3} />
-          <Texto rotulo="Criação" valor={formatarDataHora(os.dtCriacao)} colunas={3} />
-          <Texto rotulo="Edição" valor={formatarDataHora(os.dtEdicao)} colunas={3} />
+          <Texto rotulo="Data de execução" valor={dataHoraOuVazio(os.dtExecucao)} colunas={2} />
+          <Texto rotulo="Criação" valor={formatarDataHora(os.dtCriacao)} colunas={2} />
+          <Texto rotulo="Edição" valor={formatarDataHora(os.dtEdicao)} colunas={2} />
         </FormSecao>
 
         <Titulo>Aparelho</Titulo>
         <FormSecao>
-          <Texto rotulo="Código do aparelho" valor={os.codAparelho} colunas={2} />
-          <Texto rotulo="Nome do aparelho" valor={os.aparelho.aparelho} colunas={6} />
-          <Texto rotulo="Série" valor={os.aparelho.serie} colunas={4} />
-          <Texto rotulo="Modelo" valor={os.aparelho.modelo} colunas={4} />
-          <Texto rotulo="Voltagem" valor={os.aparelho.voltagem} colunas={4} />
-          <Texto rotulo="Garantia" valor={os.aparelho.garantia} colunas={4} />
+          <Texto rotulo="Código do aparelho" valor={os.codAparelho} colunas={1} />
+          <Texto rotulo="Nome do aparelho" valor={os.aparelho.aparelho} colunas={4} />
+          <Texto rotulo="Série" valor={os.aparelho.serie} colunas={2.5} />
+          <Texto rotulo="Modelo" valor={os.aparelho.modelo} colunas={4.5} />
+          <Texto rotulo="Voltagem" valor={os.aparelho.voltagem} colunas={1.5} />
+          <Texto rotulo="Garantia" valor={os.aparelho.garantia} colunas={3.5} />
         </FormSecao>
 
         <FormSecao>
@@ -199,31 +199,32 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
           <TextoLongo rotulo="Observações de balcão" valor={os.obsBalcao} />
         </FormSecao>
 
-        <Titulo>Checklist de procedimentos</Titulo>
+        <Titulo>Serviços executados</Titulo>
         <TabelaSomenteLeitura
-          vazio="Nenhum procedimento definido."
-          colunas={[
-            'Ordem',
-            'Procedimento',
-            'Data de finalização',
-            'Posição',
-            'Checagem confirmada?',
-            'Observação',
-          ]}
-          linhas={[...os.procedimentos]
-            .sort((a, b) => a.ordem - b.ordem)
-            .map((item) => [
-              item.ordem,
-              procedimentos[item.codProcedimento] ?? item.codProcedimento,
-              dataHoraOuVazio(item.dthFim) || '—',
-              item.posicao ?? '—',
-              simOuNao(item.checagem),
-              item.obsProcedimento ?? '—',
-            ])}
+          vazio="Nenhum serviço registrado."
+          colunas={['Código do Serviço', 'Descrição', 'Quantidade', 'Valor Total']}
+          linhas={os.servicos.map((item) => [
+            item.codServico,
+            servicos[item.codServico]?.servico ?? item.codServico,
+            item.qtdServico,
+            (Number(servicos[item.codServico]?.valor ?? 0) * item.qtdServico).toFixed(2),
+          ])}
+        />
+
+        <Titulo>Peças substituídas</Titulo>
+        <TabelaSomenteLeitura
+          vazio="Nenhuma peça substituída."
+          colunas={['Código da Peça', 'Peça', 'Quantidade', 'Valor Unitário']}
+          linhas={os.substituicaoPecas.map((item) => [
+            item.codPeca,
+            pecas[item.codPeca] ?? item.codPeca,
+            item.qtdPeca,
+            item.vlrUnitarioPeca,
+          ])}
         />
 
         <FormSecao>
-          <TextoLongo rotulo="Histórico de manutenção" valor={os.historicoManutencao} />
+          <TextoLongo rotulo="Observações técnicas" valor={os.obsTecnica} />
         </FormSecao>
 
         <Titulo>Equipamento</Titulo>
@@ -267,6 +268,33 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
           </FormCampo>
         </FormSecao>
 
+        <Titulo>Checklist de procedimentos</Titulo>
+        <TabelaSomenteLeitura
+          vazio="Nenhum procedimento definido."
+          colunas={[
+            'Ordem',
+            'Procedimento',
+            'Data de finalização',
+            'Posição',
+            'Checagem confirmada?',
+            'Observação',
+          ]}
+          linhas={[...os.procedimentos]
+            .sort((a, b) => a.ordem - b.ordem)
+            .map((item) => [
+              item.ordem,
+              procedimentos[item.codProcedimento] ?? item.codProcedimento,
+              dataHoraOuVazio(item.dthFim) || '—',
+              item.posicao ?? '—',
+              simOuNao(item.checagem),
+              item.obsProcedimento ?? '—',
+            ])}
+        />
+
+        <FormSecao>
+          <TextoLongo rotulo="Histórico de manutenção" valor={os.historicoManutencao} />
+        </FormSecao>
+
         <Titulo>Orçamento de peças</Titulo>
         <TabelaSomenteLeitura
           vazio="Nenhuma peça orçada."
@@ -278,41 +306,13 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
             simOuNao(item.aprovado),
           ])}
         />
-
-        <Titulo>Serviços executados</Titulo>
-        <TabelaSomenteLeitura
-          vazio="Nenhum serviço registrado."
-          colunas={['Código do Serviço', 'Descrição', 'Quantidade', 'Valor Total']}
-          linhas={os.servicos.map((item) => [
-            item.codServico,
-            servicos[item.codServico]?.servico ?? item.codServico,
-            item.qtdServico,
-            (Number(servicos[item.codServico]?.valor ?? 0) * item.qtdServico).toFixed(2),
-          ])}
-        />
-
-        <Titulo>Peças substituídas</Titulo>
-        <TabelaSomenteLeitura
-          vazio="Nenhuma peça substituída."
-          colunas={['Código da Peça', 'Peça', 'Quantidade', 'Valor Unitário']}
-          linhas={os.substituicaoPecas.map((item) => [
-            item.codPeca,
-            pecas[item.codPeca] ?? item.codPeca,
-            item.qtdPeca,
-            item.vlrUnitarioPeca,
-          ])}
-        />
-
-        <FormSecao>
-          <TextoLongo rotulo="Observações técnicas" valor={os.obsTecnica} />
-        </FormSecao>
       </>
     );
   };
 
   return (
     <FormModal
-      titulo={`Consulta da OS ${numOdS}`}
+      titulo={`Consultar ordem de serviço`}
       erro={erro}
       onFechar={onFechar}
       onSubmit={(evento) => evento.preventDefault()}

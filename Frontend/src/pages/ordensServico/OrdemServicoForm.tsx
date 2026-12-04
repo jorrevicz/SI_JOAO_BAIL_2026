@@ -84,7 +84,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
           rotuloNome="Cliente"
           obrigatorio
           erroApi={errosCampo.codCliente}
-          colunas={[2, 1, 5]}
+          colunas={[2, 1, 4]}
         />
       </FormSecao>
 
@@ -155,7 +155,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
         <FormCampo
           label="Tipo da OS"
           obrigatorio
-          colunas={4}
+          colunas={2}
           htmlFor="tipoOdS"
           erro={errosCampo.tipoOdS}
         >
@@ -190,7 +190,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Série" colunas={4} htmlFor="serie">
+            <FormCampo label="Série" colunas={2.5} htmlFor="serie">
               <input
                 id="serie"
                 value={form.aparelho.serie ?? ''}
@@ -201,7 +201,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Modelo" obrigatorio colunas={4} htmlFor="modelo">
+            <FormCampo label="Modelo" obrigatorio colunas={4.5} htmlFor="modelo">
               <input
                 id="modelo"
                 value={form.aparelho.modelo}
@@ -213,7 +213,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Voltagem" obrigatorio colunas={4} htmlFor="voltagem">
+            <FormCampo label="Voltagem" obrigatorio colunas={1.5} htmlFor="voltagem">
               <input
                 id="voltagem"
                 value={form.aparelho.voltagem}
@@ -229,7 +229,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Garantia" obrigatorio colunas={4} htmlFor="garantia">
+            <FormCampo label="Garantia" obrigatorio colunas={3.5} htmlFor="garantia">
               <input
                 id="garantia"
                 value={form.aparelho.garantia}
@@ -248,7 +248,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
         </div>
 
         <FormSecao>
-          <FormCampo label="Acessório" colunas={8} htmlFor="acessorio" erro={errosCampo.acessorio}>
+          <FormCampo label="Acessório" colunas={6} htmlFor="acessorio" erro={errosCampo.acessorio}>
             <input
               id="acessorio"
               value={form.acessorio ?? ''}
@@ -260,7 +260,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
           <FormCampo
             label="Defeito relatado"
             obrigatorio
-            colunas={8}
+            colunas={6}
             htmlFor="defeito"
             erro={errosCampo.defeito}
           >
