@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   documentoFiscalSchema,
   CampoDataDia,
-  vencimentoDocumentoFiscalSchema,
+  HojeLocalDia,
 } from '../../shared/documento-fiscal/documentoFiscal.schema';
 
 // Chave natural da conta: o documento (número, modelo, série) mais o cliente e a parcela.
@@ -17,22 +17,9 @@ export const chaveContaAReceberSchema = z.object({
 
 export type ChaveContaAReceber = z.infer<typeof chaveContaAReceberSchema>;
 
-const camposContaAReceber = {
-  ...chaveContaAReceberSchema.shape,
-  ...vencimentoDocumentoFiscalSchema.shape,
-  codFormaDePag: z.coerce
-    .number({ message: 'O código da forma de pagamento deve ser um número.' })
-    .int()
-    .positive(),
-  juro: z.coerce
-    .string({ message: 'O valor do juro deve ser uma string decimal.' })
-    .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor do juro deve ser um decimal e positivo.'),
-  desconto: z.coerce
-    .string({ message: 'O valor do desconto deve ser uma string decimal.' })
-    .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor do desconto deve ser um decimal e positivo.'),
-  multa: z.coerce
-    .string({ message: 'O valor da multa deve ser uma string decimal.' })
-    .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor da multa deve ser um decimal e positivo.'),
+// A conta não é cadastrada nem cancelada pela API: nasce em aberto pela origem e só recebe a baixa.
+// Prévia do valor total (valor + juro + multa − desconto): só os campos que entram na conta.
+export const calcularTotalContaSchema = z.object({
   valor: z.coerce
     .string({ message: 'O valor da conta deve ser uma string decimal.' })
     .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor da conta deve ser um decimal e positivo.')
@@ -40,34 +27,21 @@ const camposContaAReceber = {
       (valor) => !/^[0-9]+\.[0-9]{2}$/.test(valor) || Number(valor) > 0,
       'O valor da conta deve ser maior que zero.'
     ),
-  valorBaixa: z.coerce
-    .string({ message: 'O valor da baixa deve ser uma string decimal.' })
-    .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor da baixa deve ser um decimal e positivo.')
-    .refine(
-      (valor) => !/^[0-9]+\.[0-9]{2}$/.test(valor) || Number(valor) > 0,
-      'O valor da baixa deve ser maior que zero.'
-    ),
-  dtBaixa: CampoDataDia('A data da baixa é inválida'),
-  isActive: z.boolean().default(true),
-};
-
-export const createContasAReceberSchema = z.object(camposContaAReceber);
-
-export const cancelarContaReceberSchema = z.object({
-  justificativaCancelamento: z
-    .string({ message: 'A justificativa deve ser uma string' })
-    .trim()
-    .min(1, 'Informe a justificativa do cancelamento.')
-    .max(255),
+  juro: z.coerce
+    .string({ message: 'O valor do juro deve ser uma string decimal.' })
+    .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor do juro deve ser um decimal e positivo.'),
+  multa: z.coerce
+    .string({ message: 'O valor da multa deve ser uma string decimal.' })
+    .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor da multa deve ser um decimal e positivo.'),
+  desconto: z.coerce
+    .string({ message: 'O valor do desconto deve ser uma string decimal.' })
+    .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor do desconto deve ser um decimal e positivo.'),
 });
 
-// Prévia do valor total (valor + juro + multa − desconto): só os campos que entram na conta.
-export const calcularTotalContaSchema = z.object({
-  valor: camposContaAReceber.valor,
-  juro: camposContaAReceber.juro,
-  multa: camposContaAReceber.multa,
-  desconto: camposContaAReceber.desconto,
+// A baixa registra um recebimento já feito: a data não pode ser posterior a hoje.
+export const baixarContaAReceberSchema = z.object({
+  dtBaixa: CampoDataDia('A data da baixa é inválida').refine(
+    (dtBaixa) => dtBaixa <= HojeLocalDia(),
+    'A data da baixa não pode ser futura.'
+  ),
 });
-
-export type CreateContasAReceberInput = z.infer<typeof createContasAReceberSchema>;
-export type CancelarContaReceberInput = z.infer<typeof cancelarContaReceberSchema>;

@@ -80,25 +80,19 @@ export class ContasReceberController {
     }
   };
 
-  CreateContaController = async (req: Request, res: Response, next: NextFunction) => {
+  PreviaBaixaController = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      res.status(201).json(await this.service.CreateConta(req.body, req.codUser!));
+      res.status(200).json(await this.service.PreviaBaixa(ExtrairId(req), req.body.dtBaixa));
     } catch (err) {
       next(err);
     }
   };
 
-  CancelarContaController = async (req: Request, res: Response, next: NextFunction) => {
+  BaixarContaController = async (req: Request, res: Response, next: NextFunction) => {
     try {
       res
         .status(200)
-        .json(
-          await this.service.CancelarConta(
-            ExtrairId(req),
-            req.body.justificativaCancelamento,
-            req.codUser!
-          )
-        );
+        .json(await this.service.BaixarConta(ExtrairId(req), req.body.dtBaixa, req.codUser!));
     } catch (err) {
       next(err);
     }

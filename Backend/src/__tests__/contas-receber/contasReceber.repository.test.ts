@@ -30,16 +30,14 @@ describe('ContasReceberRepository (rollback)', () => {
           juro: '0.00',
           desconto: '0.00',
           multa: '0.00',
-          valorBaixa: '100.00',
-          dtBaixa: '2026-01-15',
-        } as never,
+        },
         1,
         transaction
       );
 
       expect(nova.numero).toBe('000000001');
       expect(parseFloat(nova.valor!)).toBe(150.0);
-      expect(parseFloat(nova.valorBaixa)).toBe(100.0);
+      expect(nova.valorBaixa).toBeNull();
       expect(nova.justificativaCancelamento).toBeNull();
 
       const achada = await repo.FindById(
@@ -69,9 +67,7 @@ describe('ContasReceberRepository (rollback)', () => {
           juro: '0.00',
           desconto: '0.00',
           multa: '0.00',
-          valorBaixa: '100.00',
-          dtBaixa: '2026-01-15',
-        } as never,
+        },
         1,
         transaction
       );
@@ -102,9 +98,7 @@ describe('ContasReceberRepository (rollback)', () => {
           juro: '0.00',
           desconto: '0.00',
           multa: '0.00',
-          valorBaixa: '100.00',
-          dtBaixa: '2026-01-15',
-        } as never,
+        },
         1,
         transaction
       );
@@ -150,9 +144,7 @@ describe('ContasReceberRepository (rollback)', () => {
           juro: '0.00',
           desconto: '0.00',
           multa: '0.00',
-          valorBaixa: '100.00',
-          dtBaixa: '2026-01-15',
-        } as never,
+        },
         1,
         transaction
       );
@@ -182,9 +174,7 @@ describe('ContasReceberRepository (rollback)', () => {
           juro: '0.00',
           desconto: '0.00',
           multa: '0.00',
-          valorBaixa: '100.00',
-          dtBaixa: '2026-01-15',
-        } as never,
+        },
         1,
         transaction
       );
@@ -198,9 +188,7 @@ describe('ContasReceberRepository (rollback)', () => {
           juro: '0.00',
           desconto: '0.00',
           multa: '0.00',
-          valorBaixa: '100.00',
-          dtBaixa: '2026-01-15',
-        } as never,
+        },
         1,
         transaction
       );
@@ -230,9 +218,7 @@ describe('ContasReceberRepository (rollback)', () => {
           juro: '0.00',
           desconto: '0.00',
           multa: '0.00',
-          valorBaixa: '100.00',
-          dtBaixa: '2026-01-15',
-        } as never,
+        },
         1,
         transaction
       );
@@ -246,6 +232,41 @@ describe('ContasReceberRepository (rollback)', () => {
       expect(listada.codCliente).toBe(codCliente);
       expect(listada.cliente).toBe('CLIENTE DE TESTE');
       expect(listada.formaDePag).toBe('FORMA DE TESTE');
+    });
+  });
+
+  it('Baixar grava a baixa de uma conta em aberto uma única vez', async () => {
+    await withTestTransaction(async (transaction) => {
+      const codCliente = await criarClienteDeTeste(transaction);
+      const codFormaDePag = await criarFormaDePagamentoDeTeste(transaction);
+      const id = { numero: '000000030', modelo: '01', serie: '01', codCliente, parcela: 1 };
+
+      const criada = await repo.Create(
+        {
+          ...id,
+          codFormaDePag,
+          dtVencimento: '2026-01-10',
+          valor: '100.00',
+          juro: '0.00',
+          desconto: '0.00',
+          multa: '0.00',
+        },
+        1,
+        transaction
+      );
+      expect(criada.dtBaixa).toBeNull();
+      expect(criada.valorBaixa).toBeNull();
+
+      const baixa = {
+        dtBaixa: '2026-01-12',
+        multa: '2.00',
+        desconto: '0.00',
+        valorBaixa: '102.00',
+      };
+      const baixada = await repo.Baixar(id, baixa, 1, transaction);
+
+      expect(baixada).toMatchObject(baixa);
+      expect(await repo.Baixar(id, baixa, 1, transaction)).toBeNull();
     });
   });
 });

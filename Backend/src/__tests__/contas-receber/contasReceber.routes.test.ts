@@ -4,37 +4,9 @@ import app from '../../app';
 import sql from '../../lib/db';
 import { ClientesRepository } from '../../modules/clientes/clientes.repository';
 import { FormasPagamentoRepository } from '../../modules/formas-pagamento/formasPagamento.repository';
+import { ContasReceberRepository } from '../../modules/contas-receber/contasReceber.repository';
 
 const BASE = '/api/contas-receber';
-
-// Datas válidas padrão usadas nos payloads .
-const DT_VENCIMENTO_ENVIO = '2026-01-10';
-const DT_VENCIMENTO_ISO = '2026-01-10';
-
-function EsperarConta(overrides: Record<string, unknown>) {
-  return {
-    numero: '000000000',
-    modelo: '01',
-    serie: '01',
-    parcela: 1,
-    codCliente: expect.any(Number),
-    codFormaDePag: expect.any(Number),
-    dtVencimento: null,
-    valor: null,
-    juro: '0.00',
-    desconto: '0.00',
-    multa: '0.00',
-    vlrTotal: expect.any(String),
-    valorBaixa: '10.00',
-    dtBaixa: '2026-01-11',
-    justificativaCancelamento: null,
-    codUser: 1,
-    isActive: true,
-    dtCriacao: expect.any(String),
-    dtEdicao: expect.any(String),
-    ...overrides,
-  };
-}
 
 describe('ContasReceber routes', () => {
   let codPais: number;
@@ -42,7 +14,6 @@ describe('ContasReceber routes', () => {
   let codCidade: number;
   let codCliente: number;
   let codFormaDePag: number;
-  let outraFormaDePag: number;
 
   beforeAll(async () => {
     const [pais] = await sql<{ codPais: number }[]>`
@@ -83,18 +54,12 @@ describe('ContasReceber routes', () => {
       1
     );
     codFormaDePag = forma.codFormaDePag;
-
-    const outraForma = await new FormasPagamentoRepository().Create(
-      { formaDePag: 'Outra Forma Rota Contas Receber', prazoCompensacao: 0 },
-      1
-    );
-    outraFormaDePag = outraForma.codFormaDePag;
   });
 
   afterAll(async () => {
     await sql`DELETE FROM "ContasAReceber"    WHERE "codCliente"    = ${codCliente}`;
     await sql`DELETE FROM "Clientes"          WHERE "codCliente"    = ${codCliente}`;
-    await sql`DELETE FROM "FormaDePagamento"  WHERE "codFormaDePag" IN ( ${codFormaDePag}, ${outraFormaDePag} )`;
+    await sql`DELETE FROM "FormaDePagamento"  WHERE "codFormaDePag" = ${codFormaDePag}`;
     await sql`DELETE FROM "Cidades"           WHERE "codCidade"     = ${codCidade}`;
     await sql`DELETE FROM "Estados"           WHERE "codEstado"     = ${codEstado}`;
     await sql`DELETE FROM "Paises"            WHERE "codPais"       = ${codPais}`;
@@ -135,258 +100,68 @@ describe('ContasReceber routes', () => {
     expect(res.body).toEqual({ valido: true });
   });
 
+  // A conta não é cadastrada pela API: nasce da origem. Nos testes, vem do repository.
+  async function CriarContaEmAberto(numero: string) {
+    await new ContasReceberRepository().Create(
+      {
+        numero,
+        modelo: '01',
+        serie: '01',
+        parcela: 1,
+        codCliente,
+        codFormaDePag,
+        dtVencimento: '2026-01-10',
+        valor: '100.00',
+        juro: '0.00',
+        desconto: '0.00',
+        multa: '0.00',
+      },
+      1
+    );
+
+    return `${BASE}/${numero}/01/01/${codCliente}/1`;
+  }
+
   it('GET /api/contas-receber/validar com documento já cadastrado retorna 409', async () => {
-    await request(app).post(BASE).send({
-      numero: '000000210',
-      modelo: '01',
-      serie: '01',
-      parcela: 1,
-      codCliente,
-      codFormaDePag,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '10.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
+    await CriarContaEmAberto('000000210');
 
     const res = await request(app)
       .get(`${BASE}/validar`)
       .query({ numero: '000000210', modelo: '01', serie: '01', codCliente, parcela: 1 });
 
     expect(res.status).toBe(409);
-    expect(res.body).toEqual({
-      mensagem: 'Já existe um documento cadastrado com este número, modelo e série.',
-    });
   });
 
-  it('POST /api/contas-receber com número zero-preenchido retorna 400', async () => {
-    const res = await request(app).post(BASE).send({
-      numero: '000000000',
-      modelo: '01',
-      serie: '01',
-      parcela: 1,
-      codCliente,
-      codFormaDePag,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '100.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
+  it('PATCH .../baixar registra a baixa uma única vez', async () => {
+    const id = await CriarContaEmAberto('000000220');
 
-    expect(res.status).toBe(400);
-    expect(res.body.erros).toHaveProperty('numero');
-  });
+    const previa = await request(app).post(`${id}/baixar/previa`).send({ dtBaixa: '2026-01-10' });
+    expect(previa.status).toBe(200);
+    expect(previa.body.vlrTotal).toBe('100.00');
 
-  it('POST /api/contas-receber com modelo e série zero-preenchidos retorna 400', async () => {
-    const res = await request(app).post(BASE).send({
-      numero: '000000211',
-      modelo: '00',
-      serie: '00',
-      parcela: 1,
-      codCliente,
-      codFormaDePag,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '100.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
-
-    expect(res.status).toBe(400);
-    expect(res.body.erros).toHaveProperty('modelo');
-    expect(res.body.erros).toHaveProperty('serie');
-  });
-
-  it('POST /api/contas-receber com valor zero-preenchido retorna 400', async () => {
-    const res = await request(app).post(BASE).send({
-      numero: '000000212',
-      modelo: '01',
-      serie: '01',
-      parcela: 1,
-      codCliente,
-      codFormaDePag,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '0.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
-
-    expect(res.status).toBe(400);
-    expect(res.body.erros).toHaveProperty('valor');
-  });
-
-  it('POST /api/contas-receber com cliente inexistente retorna 400', async () => {
-    const res = await request(app).post(BASE).send({
-      numero: '000000201',
-      modelo: '01',
-      serie: '01',
-      parcela: 1,
-      codCliente: 999999,
-      codFormaDePag: codFormaDePag,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '100.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
-
-    expect(res.status).toBe(400);
-    expect(res.body).toEqual({ mensagem: 'Cliente informado não existe.' });
-  });
-
-  it('POST /api/contas-receber com forma de pagamento inexistente retorna 400', async () => {
-    const res = await request(app).post(BASE).send({
-      numero: '000000202',
-      modelo: '01',
-      serie: '01',
-      parcela: 1,
-      codCliente,
-      codFormaDePag: 999999,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '100.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
-
-    expect(res.status).toBe(400);
-    expect(res.body).toEqual({ mensagem: 'Forma de pagamento informada não existe.' });
-  });
-
-  it('POST /api/contas-receber cria e retorna 201 com a conta completa', async () => {
-    const res = await request(app).post(BASE).send({
-      numero: '000000203',
-      modelo: '01',
-      serie: '01',
-      parcela: 1,
-      codCliente,
-      codFormaDePag: codFormaDePag,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '150.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
-
-    expect(res.status).toBe(201);
-    expect(res.body).toEqual(
-      EsperarConta({
-        numero: '000000203',
-        codCliente,
-        codFormaDePag,
-        dtVencimento: DT_VENCIMENTO_ISO,
-        valor: '150.00',
-        juro: '0.00',
-        desconto: '0.00',
-        multa: '0.00',
-      })
-    );
-  });
-
-  it('POST /api/contas-receber com a mesma chave (número, modelo, série, cliente e parcela) retorna 409', async () => {
-    const res = await request(app).post(BASE).send({
-      numero: '000000203',
-      modelo: '01',
-      serie: '01',
-      parcela: 1,
-      codCliente,
-      codFormaDePag: codFormaDePag,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '150.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
-
-    expect(res.status).toBe(409);
-    expect(res.body).toEqual({
-      mensagem: 'Já existe um documento cadastrado com este número, modelo e série.',
-    });
-  });
-
-  it('POST /api/contas-receber aceita outra parcela do mesmo documento e do mesmo cliente', async () => {
-    const res = await request(app).post(BASE).send({
-      numero: '000000203',
-      modelo: '01',
-      serie: '01',
-      parcela: 2,
-      codCliente,
-      codFormaDePag: codFormaDePag,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '150.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
-
-    expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ numero: '000000203', codCliente, parcela: 2 });
-  });
-
-  it('PATCH /api/contas-receber/:.../cancelar cancela a conta e retorna a conta completa', async () => {
-    await request(app).post(BASE).send({
-      numero: '000000206',
-      modelo: '01',
-      serie: '01',
-      parcela: 1,
-      codCliente,
-      codFormaDePag: codFormaDePag,
-      dtVencimento: DT_VENCIMENTO_ENVIO,
-      valor: '80.00',
-      juro: '0.00',
-      desconto: '0.00',
-      multa: '0.00',
-      valorBaixa: '10.00',
-      dtBaixa: '2026-01-11',
-    });
-
-    const res = await request(app)
-      .patch(`${BASE}/000000206/01/01/${codCliente}/1/cancelar`)
-      .send({ justificativaCancelamento: 'Venda desfeita pelo cliente' });
-
+    const res = await request(app).patch(`${id}/baixar`).send({ dtBaixa: '2026-01-10' });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual(
-      EsperarConta({
-        numero: '000000206',
-        codCliente,
-        codFormaDePag,
-        dtVencimento: DT_VENCIMENTO_ISO,
-        valor: '80.00',
-        juro: '0.00',
-        desconto: '0.00',
-        multa: '0.00',
-        justificativaCancelamento: 'Venda desfeita pelo cliente',
-        isActive: false,
-      })
-    );
+    expect(res.body).toMatchObject({ dtBaixa: '2026-01-10', valorBaixa: '100.00' });
+
+    const repetida = await request(app).patch(`${id}/baixar`).send({ dtBaixa: '2026-01-10' });
+    expect(repetida.status).toBe(409);
   });
 
-  it('Sem edição, baixa nem exclusão: PUT, PATCH .../baixa e DELETE retornam 404', async () => {
-    const id = `${BASE}/000000999/01/01/${codCliente}/1`;
+  it('PATCH .../baixar com data futura retorna 400', async () => {
+    const id = await CriarContaEmAberto('000000221');
 
+    const res = await request(app).patch(`${id}/baixar`).send({ dtBaixa: '2999-01-01' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.erros).toHaveProperty('dtBaixa');
+  });
+
+  it('Sem cadastro, edição, cancelamento nem exclusão avulsos (404)', async () => {
+    const id = await CriarContaEmAberto('000000222');
+
+    expect((await request(app).post(BASE).send({})).status).toBe(404);
+    expect((await request(app).patch(`${id}/cancelar`).send({})).status).toBe(404);
     expect((await request(app).put(id).send({})).status).toBe(404);
-    expect((await request(app).patch(`${id}/baixa`).send({})).status).toBe(404);
     expect((await request(app).delete(id)).status).toBe(404);
   });
 });

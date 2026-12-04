@@ -48,9 +48,9 @@ export default interface ContasAReceber {
 
   multa: string;
 
-  valorBaixa: string;
+  valorBaixa: string | null;
 
-  dtBaixa: string;
+  dtBaixa: string | null;
 
   justificativaCancelamento: string | null;
 }
@@ -90,9 +90,9 @@ export interface ContasAReceberInitializer {
 
   multa: string;
 
-  valorBaixa: string;
+  valorBaixa?: string | null;
 
-  dtBaixa: string;
+  dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
 }
@@ -129,9 +129,9 @@ export interface ContasAReceberMutator {
 
   multa?: string;
 
-  valorBaixa?: string;
+  valorBaixa?: string | null;
 
-  dtBaixa?: string;
+  dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
 }

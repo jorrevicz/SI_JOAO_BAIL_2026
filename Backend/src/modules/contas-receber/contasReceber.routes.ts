@@ -1,10 +1,6 @@
 import { Router } from 'express';
 import { Validate } from '../../shared/validation/validate';
-import {
-  calcularTotalContaSchema,
-  createContasAReceberSchema,
-  cancelarContaReceberSchema,
-} from './contasReceber.schema';
+import { calcularTotalContaSchema, baixarContaAReceberSchema } from './contasReceber.schema';
 import { ContasReceberController } from './contasReceber.controller';
 
 const ContasReceberRouter = Router();
@@ -21,14 +17,16 @@ ContasReceberRouter.post(
 );
 ContasReceberRouter.get(ID_PATH, controller.GetByIdContasController);
 ContasReceberRouter.post(
-  '/',
-  Validate(createContasAReceberSchema),
-  controller.CreateContaController
+  `${ID_PATH}/baixar/previa`,
+  Validate(baixarContaAReceberSchema),
+  controller.PreviaBaixaController
 );
 ContasReceberRouter.patch(
-  `${ID_PATH}/cancelar`,
-  Validate(cancelarContaReceberSchema),
-  controller.CancelarContaController
+  `${ID_PATH}/baixar`,
+  Validate(baixarContaAReceberSchema),
+  controller.BaixarContaController
 );
+
+// Sem cadastro nem cancelamento por aqui: a conta é gerada e cancelada só pela origem.
 
 export default ContasReceberRouter;
