@@ -17,8 +17,8 @@ referem-se ao [Modelo de Domínio](05-modelo-de-dominio.md) e os requisitos ao
    consultas.
 5. **Login** completo: decisão e detalhamento **adiados** ([Fase 6](#fase-6--acesso-e-fluxos-adiados)).
    **Compras** teve prioridade sobre as Ordens de Serviço (ver [Fase 4](#fase-4--compras-e-nf-e--prioridade-sobre-a-fase-os));
-   o encerramento da OS ([Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega))
-   e as **Vendas** ([Fase 5](#fase-5--vendas-e-nf-e-de-saída)) seguem o mesmo modelo de Compras:
+   o encerramento da OS ([Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega),
+   **pendente, adiado**) e as **Vendas** ([Fase 5](#fase-5--vendas-e-nf-e-de-saída)) seguem o mesmo modelo de Compras:
    lançamento atômico que gera a nota e uma conta por parcela.
 6. **TDD obrigatório para services:** ao criar ou modificar qualquer *service* de
    backend, aplicar o ciclo Red → Green → Refactor antes de avançar para o próximo
@@ -230,10 +230,9 @@ ou despesa e apenas exibe o resultado; o repository só lê o produto com trava 
 > ([Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega)) e pelas Vendas
 > ([Fase 5](#fase-5--vendas-e-nf-e-de-saída)).
 >
-> **▶ Próximo passo:** pendências do frontend do [Lote OS-B](#lote-os-b--execução-serviços-e-peças-e-aprovação)
-> → [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) (NFS-e + Contas a
-> Receber geradas) → [Fase 5 — Vendas](#fase-5--vendas-e-nf-e-de-saída). T-093/T-094 (EP-09)
-> seguem pendentes, sem prioridade.
+> **▶ Próximo passo:** [Fase 5 — Vendas](#fase-5--vendas-e-nf-e-de-saída). O restante do
+> [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) ficou **pendente para
+> depois**. T-093/T-094 (EP-09) seguem pendentes, sem prioridade.
 
 ## Fase OS — Ordem de Serviço ⭐ módulo central da Kaneko Informática
 
@@ -369,9 +368,13 @@ de backend + frontend, consultas antes de escrita:
 > documentado como classificação livre da OS, não status — ver
 > [Modelo de Domínio § Atendimento](05-modelo-de-dominio.md#8-atendimento-ordem-de-serviço).
 >
-> **▶ Próximo passo:** Lote OS-B concluído — seguir para o [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega).
+> **▶ Próximo passo:** Lote OS-B concluído — o [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) ficou adiado; seguir para a [Fase 5](#fase-5--vendas-e-nf-e-de-saída).
 
 ### Lote OS-C — Encerramento (NFS-e + Contas a Receber) e Entrega
+
+> ⏸ **Pendente para depois (decisão de 04/12/2026):** o desenvolvimento passa à
+> [Fase 5 — Vendas](#fase-5--vendas-e-nf-e-de-saída). Os itens 1 e 3 estão concluídos; 2, 4 e 5
+> aguardam a retomada. Em aberto: decidir se as peças substituídas entram como itens da NFS-e.
 
 Segue o modelo do lançamento de Compras: uma única transação (RNF06) encerra a OS, gera a
 nota e **uma Conta a Receber por parcela**; cancelar a OS cancela tudo junto. A OS emite
@@ -406,18 +409,20 @@ nota e **uma Conta a Receber por parcela**; cancelar a OS cancela tudo junto. A 
 
 Operação de **venda** de produtos ao cliente, espelhando Compras: sem rascunho, o
 lançamento baixa o estoque e gera a **NF-e de saída** e **uma Conta a Receber por
-parcela** numa única transação (RNF06); o cancelamento estorna e cancela tudo junto. Começa
-depois do [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega), que já
-deixa Contas a Receber no modelo "gerada pela origem". Backend-first, consultas primeiro,
-TDD em todo *service*:
+parcela** numa única transação (RNF06); o cancelamento estorna e cancela tudo junto. É a
+**fase atual**, à frente do restante do
+[Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega). Contas a Receber já está
+no modelo "gerada pela origem" (T-143); como Vendas passa a ser a primeira origem, entram aqui a
+geração das contas e a multa/desconto pela condição na baixa (V-2) e o cancelamento pela origem
+(V-3). Backend-first, consultas primeiro, TDD em todo *service*:
 
 | Lote | Conteúdo |
 |------|----------|
-| **V-0** | **Generalização da NF-e com herança:** `NotasFiscaisEletronicas` vira supertipo, com os subtipos `NFeEntradas` (as notas atuais, da compra — FK para `Compras`, parceiro = `codFornecedor`) e `NFeSaidas` (da venda — parceiro = `codCliente`); `ProdutoNfe`/`VeiculoNfe` presos ao supertipo. A chave do supertipo é a primeira decisão do lote (o `codNfe` gerado foi removido no C-5). O módulo `notas-fiscais` segue consultando as notas de entrada sem mudar o contrato. |
+| **V-0** | **NF-e de entrada separada (sem herança):** renomear `NotasFiscaisEletronicas`, `ProdutoNfe` e `VeiculoNfe` para `NFeEntradas`, `ProdutoNfeEntradas` e `VeiculoNfeEntradas`, mantendo a chave (`modelo`, `numero`, `serie`, `codFornecedor`) e a FK para `Compras`. O contrato da API não muda. A NF-e de saída ganha tabelas próprias (V-2), sem supertipo: origem e parceiro são diferentes e o que há de comum não paga o custo (decisão de 04/12/2026). |
 | **V-1** | Migration de `Vendas`/`VendaProduto`/`VendaParcelas` com chave (`numero`, `modelo`, `serie`, `codCliente`) — o cliente na chave, como o fornecedor em `Compras`; seed; consultas `GET` e `/validar`. |
-| **V-2** | `POST /api/vendas` lança direto: baixa de estoque (409 se insuficiente), preço a partir de `precoVenda`, totais e parcelas calculados no Backend (`vendas.calculo.ts`, reaproveitando o cálculo de Compras); gera a NF-e de saída e as Contas a Receber na mesma transação. |
+| **V-2** | `POST /api/vendas` lança direto: baixa de estoque (409 se insuficiente), preço a partir de `precoVenda`, totais e parcelas calculados no Backend (`vendas.calculo.ts`, reaproveitando o cálculo de Compras); gera a NF-e de saída (`NFeSaidas` e itens, chave (`modelo`, `numero`, `serie`, `codCliente`), FK para `Vendas`, sem repetir (`modelo`, `serie`, `numero`) entre clientes) e as Contas a Receber (em aberto) na mesma transação; a baixa passa a calcular multa/desconto pela condição da venda. |
 | **V-3** | `PATCH .../cancelar`: estorna o estoque e cancela a NF-e de saída e as contas a receber (409 se alguma parcela já foi recebida). |
-| **V-4** | Frontend: página **Vendas** (Consultar pela nota, Cancelar), `VendaForm` no padrão de `CompraForm` (cliente ao lado de "Validar chave", travado depois de validado; parcelas ajustáveis); página Notas Fiscais com filtro entrada/saída. |
+| **V-4** | Frontend: página **Vendas** (Consultar pela nota, Cancelar), `VendaForm` no padrão de `CompraForm` (cliente ao lado de "Validar chave", travado depois de validado; parcelas ajustáveis); página Notas Fiscais com filtro entrada/saída (consulta às duas tabelas). |
 
 ## Fase 6 — Acesso e fluxos adiados
 

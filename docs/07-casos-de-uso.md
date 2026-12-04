@@ -235,7 +235,7 @@ Ativação comum: **clicar no item de menu** correspondente.
 ### Gerenciar Contas a Receber
 - **Ator:** Usuário · **RF:** RF12
 - **RN004 — Gerada pela origem:** não há cadastro, edição, exclusão nem cancelamento avulso.
-  A conta nasce **em aberto**, gerada pelo encerramento da OS (T-144) e, depois, pelas Vendas;
+  A conta nasce **em aberto**, gerada pelas Vendas (T-152) e, quando retomado, pelo encerramento da OS;
   só a origem a cancela.
 - **RN005 — Data da baixa no lugar da emissão:** mesma regra de Contas a Pagar (sem
   `dtEmissao`; `dtVencimento` e `dtBaixa` obrigatórios, sem checagem cruzada) — ver RN005 de [Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar).
@@ -243,9 +243,9 @@ Ativação comum: **clicar no item de menu** correspondente.
   **número da nota** (`numero`) e, por fim, por **número da parcela** (`parcela`).
 - **Baixa:** uma única vez, com data não futura (409 se cancelada ou já baixada);
   `valorBaixa` = `vlrTotal`.
-- **Multa/desconto automáticos (pendente, T-144):** enquanto a origem não existe, a baixa
-  mantém a `multa` e o `desconto` gravados. Os percentuais da condição de pagamento da OS
-  entram junto com a NFS-e.
+- **Multa/desconto automáticos (pendente, T-152):** enquanto a origem não existe, a baixa
+  mantém a `multa` e o `desconto` gravados. Os percentuais da condição de pagamento da origem
+  entram junto com as Vendas (primeira origem; a OS está adiada).
 - **Pós-condição:** consultar e **registrar a baixa** de contas a receber.
 
 ### Gerenciar Ordem de Serviço

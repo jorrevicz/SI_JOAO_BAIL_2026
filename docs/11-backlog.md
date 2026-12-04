@@ -11,9 +11,8 @@ Passo-a-passo de desenvolvimento do sistema, organizado em **épicos** (`EP-NN`)
   **Concluídos até aqui:** EP-00→EP-07, EP-11 e EP-13 (cadastros, financeiro e Contas
   a Pagar/Receber com telas). **Fase 4 (Compras) e Lote C-5:** T-079 a T-083 e T-090
   a T-092 concluídas (NF-e de entrada da compra); T-093/T-094 pendentes, sem prioridade.
-  **Próximo:** EP-14 — T-140/T-141 concluídas; segue o encerramento da OS (T-142 em
-  diante: NFS-e + Contas a Receber geradas) e depois EP-15 (Vendas e NF-e de saída) — ver
-  [Roadmap](09-roadmap.md).
+  **Próximo:** EP-15 (Vendas e NF-e de saída). O restante do EP-14 (T-144 a T-146) está
+  **pendente para depois** — ver [Roadmap](09-roadmap.md).
 - Dentro de um CRUD, siga sempre **consultas (Read) primeiro**, depois Create/Update/Delete.
 - Marque `[x]` ao concluir. Uma task só está "pronta" quando seus **critérios de aceite**
   passam (inclui testes Vitest quando aplicável).
@@ -445,6 +444,8 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
 
 ### Lote OS-C — backend
 
+> ⏸ **T-144 a T-146 pendentes para depois:** o desenvolvimento passa ao EP-15 (Vendas).
+
 - [x] **T-142 — Migration de encerramento** — `codCondDePag` na OS, parcelas próprias da OS
       (padrão `CompraParcelas`), estados finais `Concluída`/`Entregue`/`Cancelada`; valor
       total calculado a cada leitura (3FN). **Dep:** EP-07
@@ -461,7 +462,7 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
   - **Aceite:** igual a Contas a Pagar — sem rota de cadastro/cancelamento avulso (404). **Dep:** T-142
   - **Feito:** migration `contas-a-receber-em-aberto`; rotas `POST` e `.../cancelar` removidas;
     `.../baixar` e `.../baixar/previa`; tela só com Consultar/Registrar baixa. Passam para a
-    T-144, que cria a origem: geração das contas, cancelamento pela origem e multa/desconto
+    primeira origem implementada (Vendas, T-152/T-153): geração das contas, cancelamento pela origem e multa/desconto
     pela condição (hoje a baixa mantém os valores gravados).
 - [ ] **T-144 — `encerrarOS()` com NFS-e** — tabela de NFS-e própria (separada da NF-e de
       produtos) com os serviços da OS como itens; na mesma transação gera a nota e uma Conta
@@ -484,18 +485,22 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
 **Objetivo:** venda de produtos ao cliente no modelo de Compras: lançamento atômico que baixa
 o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
 
-- [ ] **T-150 — Generalização da NF-e (Lote V-0)** — `NotasFiscaisEletronicas` como supertipo
-      com subtipos `NFeEntradas` (notas atuais, da compra) e `NFeSaidas` (da venda); itens e
-      veículo presos ao supertipo; definir a chave do supertipo no início da task.
+- [ ] **T-150 — NF-e de entrada separada (Lote V-0)** — renomear `NotasFiscaisEletronicas`,
+      `ProdutoNfe` e `VeiculoNfe` para `NFeEntradas`, `ProdutoNfeEntradas` e
+      `VeiculoNfeEntradas` (migration, tipos e repository), mantendo chaves e FKs. Sem supertipo:
+      a NF-e de saída tem tabelas próprias (T-152).
   - **Aceite:** consultas das notas de entrada sem mudança de contrato. **Dep:** EP-09
 - [ ] **T-151 — Vendas: consultas (Lote V-1)** — migration `Vendas`/`VendaProduto`/
       `VendaParcelas` com chave (`numero`, `modelo`, `serie`, `codCliente`); `GET` e
       `/validar`; seed. **Dep:** T-150
 - [ ] **T-152 — Lançar venda (Lote V-2)** — `POST /api/vendas`: baixa de estoque (409 se
       insuficiente), totais e parcelas calculados no Backend, NF-e de saída e Contas a
-      Receber na mesma transação. **Dep:** T-151, T-143
+      Receber na mesma transação; a baixa de Contas a Receber passa a calcular multa/desconto
+      pela condição da venda. A NF-e de saída ganha tabelas próprias
+      (`NFeSaidas` e itens), chave (`modelo`, `numero`, `serie`, `codCliente`), FK para `Vendas`,
+      sem repetir (`modelo`, `serie`, `numero`) entre clientes. **Dep:** T-151, T-143
 - [ ] **T-153 — Cancelar venda (Lote V-3)** — estorno de estoque e cancelamento da nota e
-      das contas (409 se parcela recebida). **Dep:** T-152
+      das contas (409 se parcela recebida) — contas canceladas só pela origem. **Dep:** T-152
 
 ### Frontend
 
@@ -554,7 +559,8 @@ EP-00 → EP-01 → EP-02
                                 EP-06 ─────┤
                                   ↓        │
                                 EP-07 ─────┘
-EP-09 + EP-07 ──→ EP-14 (encerramento da OS) ──→ EP-15 (Vendas e NF-e de saída)
+EP-09 + EP-07 ──→ EP-15 (Vendas e NF-e de saída)
+EP-07 ──→ EP-14 (encerramento da OS — adiado)
 EP-13 (Prisma → postgres.js) ──→ habilita o padrão de repository de EP-04+
 EP-10 (após decisão de auth) ──→ ativa segurança em todos
 EP-11 (bootstrap frontend) ────→ habilita telas em EP-04 a EP-10

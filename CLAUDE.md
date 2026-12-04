@@ -499,12 +499,14 @@ compra e financeiro. Web API REST + SPA.
 > **Contas a Receber geradas pela origem (T-143):** sem `POST` nem cancelamento avulso; a conta
 > nasce em aberto (migration `contas-a-receber-em-aberto`) e só recebe a baixa. Supersede, para
 > Contas a Receber, a nota "nascem já baixadas". Geração, cancelamento pela origem e
-> multa/desconto pela condição da OS chegam com a T-144.
+> multa/desconto pela condição da origem chegam com a primeira origem (Vendas).
 >
-> **Próximo passo:** Lote OS-C (encerramento da OS gerando NFS-e própria e
-> uma Conta a Receber por parcela; Contas a Receber passam a ser só geradas, como Contas a
-> Pagar) → Fase 5 — Vendas (cliente na chave, NF-e generalizada em entrada/saída). Ver
-> [roadmap](docs/09-roadmap.md) e EP-14/EP-15 do [backlog](docs/11-backlog.md).
+> **Próximo passo:** Fase 5 — Vendas (cliente na chave, NF-e de entrada e de saída em tabelas
+> separadas, sem supertipo);
+> por ser a primeira origem de Contas a Receber, leva a geração, o cancelamento pela origem e a
+> multa/desconto na baixa. O restante do Lote OS-C (T-144 a T-146: encerramento da OS com NFS-e,
+> entrega e cancelamento) está **pendente para depois**. Ver [roadmap](docs/09-roadmap.md) e
+> EP-14/EP-15 do [backlog](docs/11-backlog.md).
 
 ## Fonte de verdade: leia `docs/` primeiro
 

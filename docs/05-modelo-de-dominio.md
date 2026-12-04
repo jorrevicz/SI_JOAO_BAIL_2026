@@ -240,7 +240,7 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
   registram o valor e a data da quitação — **nulos enquanto a conta está em aberto**.
   `justificativaCancelamento` é preenchida no cancelamento pela origem.
 - **Geração, baixa e cancelamento:** não há cadastro nem cancelamento avulso. A conta é gerada
-  em aberto pela origem (encerramento da OS, T-144) e cancelada só por ela; a única operação
+  em aberto pela origem (Vendas, T-152; encerramento da OS, adiado) e cancelada só por ela; a única operação
   do usuário é a baixa, uma vez, que grava `valorBaixa` = `vlrTotal`.
 - **Ordenação da listagem:** cliente → número da nota (`numero`) → número da parcela (`parcela`).
 - `vlrTotal` *(calculado, não persistido — 3FN)* — `valor + juro + multa − desconto`, calculado pelo Backend a cada leitura (`shared/conta/contaTotal.ts`) e devolvido junto da conta; `POST .../calcular` dá a prévia ao formulário, que o exibe sob os campos de valor e encargos.
