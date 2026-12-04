@@ -12,6 +12,12 @@ export interface Funcionario {
   isActive: boolean;
 }
 
+// Linha da listagem: o funcionário com o nome da cidade e do cargo ao lado dos códigos.
+export interface FuncionarioListagem extends Funcionario {
+  cidade: string | null;
+  cargo: string | null;
+}
+
 export interface CreateFuncionarioInput {
   codCidade: number;
   codCargo: number;
@@ -24,7 +30,9 @@ export type UpdateFuncionarioInput = CreateFuncionarioInput;
 
 export const funcionariosService = {
   listar: (params?: { limit?: number; after?: number }) =>
-    api.get<Funcionario[]>('/api/funcionarios', { params }).then((resposta) => resposta.data),
+    api
+      .get<FuncionarioListagem[]>('/api/funcionarios', { params })
+      .then((resposta) => resposta.data),
 
   obter: (id: number) =>
     api.get<Funcionario>(`/api/funcionarios/${id}`).then((resposta) => resposta.data),

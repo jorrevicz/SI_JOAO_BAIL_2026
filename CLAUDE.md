@@ -169,9 +169,12 @@ compra e financeiro. Web API REST + SPA.
 > `OrdemServicoForm` e entrou no `DiagnosticoModal` (a mensagem de erro do Zod chega
 > pelo campo `equipamento`, já que o `validate` usa só o primeiro segmento do caminho).
 >
-> **Ainda fora deste lote:** telas de cadastro (CRUD completo) de `Cargos`,
-> `Funcionarios`, `Servicos` e `Pecas` — só existem no backend; o frontend só tem o
-> picker `TecnicoConsulta` (somente leitura) necessário para a Execução. A UI de
+> **Telas de Cargos e Funcionários (T-140, parte 1):** páginas **Cargos** e **Funcionários**
+> (menu Atendimento) no padrão tabela + modal; o `FuncionarioForm` escolhe cargo
+> (`CargoConsulta`, com cadastro embutido) e cidade (`CidadeConsulta`) pelo `CampoConsulta`.
+>
+> **Ainda fora deste lote:** telas de cadastro (CRUD completo) de `Servicos` e `Pecas` —
+> só existem no backend. A UI de
 > aprovação/reprovação de orçamento de peças (`aprovarOrcamentoPeca()`/
 > `reprovarOrcamentoPeca()`) também ainda não tem tela própria.
 >
@@ -457,7 +460,7 @@ compra e financeiro. Web API REST + SPA.
 > (`OrdemServicoConsulta`), que mostra o formulário completo da ordem com todos os campos
 > bloqueados, a partir de `GET /api/ordens-servico/:numOdS`.
 >
-> **Próximo passo:** telas pendentes do Lote OS-B (Cargos/Funcionarios/Servicos/Pecas e
+> **Próximo passo:** telas pendentes do Lote OS-B (Servicos/Pecas e
 > aprovação de orçamento de peças) → Lote OS-C (encerramento da OS gerando NFS-e própria e
 > uma Conta a Receber por parcela; Contas a Receber passam a ser só geradas, como Contas a
 > Pagar) → Fase 5 — Vendas (cliente na chave, NF-e generalizada em entrada/saída). Ver

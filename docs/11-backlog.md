@@ -426,6 +426,9 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
 
 - [ ] **T-140 — Telas dos catálogos de apoio da OS** — CRUD de Cargos, Funcionários,
       Serviços e Peças (mesmo padrão de tabela + modal dos demais cadastros). **Dep:** backend do OS-B
+  - **Feito (parte 1):** páginas **Cargos** e **Funcionários**; `CargoConsulta` com cadastro
+    embutido; `GET /api/funcionarios` passou a trazer `cidade` e `cargo` (LEFT JOIN).
+    Faltam Serviços e Peças.
 - [ ] **T-141 — Aprovação do orçamento de peças** — aprovar/reprovar por item
       (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`), refletindo a `situacao` da OS. **Dep:** backend do OS-B
 

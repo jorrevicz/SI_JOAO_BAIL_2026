@@ -23,6 +23,8 @@ import ComprasPage from './pages/compras';
 import NotasFiscaisPage from './pages/notasFiscais';
 import ProcedimentosPage from './pages/procedimentos';
 import OrdensServicoPage from './pages/ordensServico';
+import CargosPage from './pages/cargos';
+import FuncionariosPage from './pages/funcionarios';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -49,6 +51,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="/notas-fiscais" element={<NotasFiscaisPage />} />
             <Route path="/procedimentos" element={<ProcedimentosPage />} />
             <Route path="/ordens-servico" element={<OrdensServicoPage />} />
+            <Route path="/cargos" element={<CargosPage />} />
+            <Route path="/funcionarios" element={<FuncionariosPage />} />
           </Routes>
         </Layout>
       </BrowserRouter>

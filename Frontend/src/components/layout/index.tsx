@@ -74,6 +74,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <NavSubLink as={NavLink} to="/procedimentos">
               Procedimentos
             </NavSubLink>
+            <NavSubLink as={NavLink} to="/cargos">
+              Cargos
+            </NavSubLink>
+            <NavSubLink as={NavLink} to="/funcionarios">
+              Funcionários
+            </NavSubLink>
           </NavGrupo>
         </nav>
       </Sidebar>

@@ -347,7 +347,9 @@ de backend + frontend, consultas antes de escrita:
 3. [x] **Frontend:** execução da OS (`ExecucaoModal`) — serviços efetuados (com consulta
        de técnico, `TecnicoConsulta`), peças substituídas e observações técnicas.
 4. [ ] **Frontend:** telas de cadastro (CRUD) de `Cargos`, `Funcionarios`, `Servicos` e
-       `Pecas` — hoje só há o picker `TecnicoConsulta` (somente leitura).
+       `Pecas` — ✓ Cargos e Funcionários (listagem de funcionários com cidade e cargo ao
+       lado dos códigos; cargo e cidade escolhidos por consulta no formulário); faltam
+       Serviços e Peças.
 5. [ ] **Frontend:** aprovação/reprovação do orçamento de peças por item
        (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`, já no backend).
 
