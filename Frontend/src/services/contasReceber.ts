@@ -21,9 +21,9 @@ export interface ContaAReceber {
   juro: string;
   desconto: string;
   multa: string;
-  valorBaixa: string;
+  valorBaixa: string | null;
   vlrTotal: string;
-  dtBaixa: string;
+  dtBaixa: string | null;
   justificativaCancelamento: string | null;
   dtCriacao: string;
   dtEdicao: string;
@@ -38,28 +38,6 @@ export interface ContaAReceberListagem extends ContaAReceber {
   formaDePag: string | null;
 }
 
-export interface CreateContaAReceberInput {
-  numero: string;
-  modelo: string;
-  serie: string;
-  parcela: number;
-  codCliente: number;
-  codFormaDePag: number;
-  dtVencimento: string;
-  valor: string;
-  juro: string;
-  desconto: string;
-  multa: string;
-  // A conta nasce já baixada: não há edição nem baixa posterior, só cancelamento.
-  valorBaixa: string;
-  dtBaixa: string;
-  isActive: boolean;
-}
-
-export interface CancelarContaAReceberInput {
-  justificativaCancelamento: string;
-}
-
 function montarPath(id: ContaAReceberId) {
   return `${id.numero}/${id.modelo}/${id.serie}/${id.codCliente}/${id.parcela}`;
 }
@@ -69,6 +47,15 @@ export interface CalcularTotalContaInput {
   juro: string;
   multa: string;
   desconto: string;
+}
+
+// Prévia da baixa calculada pelo Backend (nada é gravado).
+export interface PreviaBaixa {
+  multa: string;
+  desconto: string;
+  vlrTotal: string;
+  diferenca: string;
+  situacao: 'antecipada' | 'no vencimento' | 'atrasada';
 }
 
 export const contasReceberService = {
@@ -88,16 +75,13 @@ export const contasReceberService = {
       .get<ContaAReceber>(`/api/contas-receber/${montarPath(id)}`)
       .then((resposta) => resposta.data),
 
-  criar: (dados: CreateContaAReceberInput) =>
-    api.post<ContaAReceber>('/api/contas-receber', dados).then((resposta) => resposta.data),
-
-  cancelar: (id: ContaAReceberId, dados: CancelarContaAReceberInput) =>
+  previaBaixa: (id: ContaAReceberId, dtBaixa: string) =>
     api
-      .patch<ContaAReceber>(`/api/contas-receber/${montarPath(id)}/cancelar`, dados)
+      .post<PreviaBaixa>(`/api/contas-receber/${montarPath(id)}/baixar/previa`, { dtBaixa })
       .then((resposta) => resposta.data),
 
-  validarChave: (chave: ContaAReceberId) =>
+  baixar: (id: ContaAReceberId, dtBaixa: string) =>
     api
-      .get<{ valido: true }>('/api/contas-receber/validar', { params: chave })
+      .patch<ContaAReceber>(`/api/contas-receber/${montarPath(id)}/baixar`, { dtBaixa })
       .then((resposta) => resposta.data),
 };

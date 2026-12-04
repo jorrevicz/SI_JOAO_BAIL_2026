@@ -123,7 +123,7 @@ export default function ContasReceberPage() {
     columnHelper.accessor('multa', { meta: { numerico: true }, header: 'Multa' }),
     columnHelper.accessor('valorBaixa', {
       meta: { numerico: true },
-      header: 'Valor Recebido',
+      header: 'Valor da Baixa',
       cell: (info) => info.getValue() ?? '—',
     }),
     columnHelper.accessor('justificativaCancelamento', {
@@ -150,30 +150,30 @@ export default function ContasReceberPage() {
     columnHelper.display({
       id: 'acoes',
       header: 'Ações',
+      // Consulta e baixa: a conta a receber não é cadastrada nem cancelada por esta tela.
       cell: ({ row }) => {
-        const conta = row.original;
-        const cancelada = conta.justificativaCancelamento !== null;
+        const estaAberta = row.original.isActive && !row.original.dtBaixa;
 
         return (
           <GrupoBotoes>
-            <Botao
-              $variante="secundario"
-              onClick={(evento) => {
-                evento.stopPropagation();
-                abrirForm(conta, 'consulta');
-              }}
-            >
-              Consultar
-            </Botao>
-            {!cancelada && (
+            {estaAberta ? (
               <Botao
-                $variante="perigo"
                 onClick={(evento) => {
                   evento.stopPropagation();
-                  abrirForm(conta, 'cancelar');
+                  abrirForm(row.original, 'baixar');
                 }}
               >
-                Cancelar
+                <InfoBlock>Registrar baixa</InfoBlock>
+              </Botao>
+            ) : (
+              <Botao
+                $variante="secundario"
+                onClick={(evento) => {
+                  evento.stopPropagation();
+                  abrirForm(row.original, 'consulta');
+                }}
+              >
+                Consultar
               </Botao>
             )}
           </GrupoBotoes>
@@ -200,9 +200,6 @@ export default function ContasReceberPage() {
     <section>
       <Toolbar>
         <h2>Contas a Receber</h2>
-        {/* <GrupoBotoes> */}
-        {/*   <Botao onClick={ () => abrirForm ( {} ) }>Nova Conta a Receber</Botao> */}
-        {/* </GrupoBotoes> */}
       </Toolbar>
 
       <InputBusca
