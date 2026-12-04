@@ -2,6 +2,7 @@ import type postgres from 'postgres';
 import { AppError } from '../../shared/errors/AppError';
 import { WithTransaction } from '../../shared/transaction/withTransaction';
 import { OrdensServicoRepository } from './ordensServico.repository';
+import { CalcularValorTotalOS } from './ordensServico.calculo';
 import { AparelhosRepository } from '../aparelhos/aparelhos.repository';
 import { EquipamentosRepository } from '../equipamentos/equipamentos.repository';
 import { ProcedimentosRepository } from '../procedimentos/procedimentos.repository';
@@ -85,6 +86,7 @@ export class OrdensServicoService {
       servicos,
       orcamentoPecas,
       substituicaoPecas,
+      valorTotal: CalcularValorTotalOS(servicos, substituicaoPecas),
     };
   }
 

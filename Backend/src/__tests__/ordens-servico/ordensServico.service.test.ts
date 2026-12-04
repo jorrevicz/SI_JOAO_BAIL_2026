@@ -154,6 +154,30 @@ describe('OrdensServicoService', () => {
     expect(equipamentosRepo.FindById).not.toHaveBeenCalled();
   });
 
+  it('FindOrdemServico calcula o valor total com serviços e peças substituídas', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, codAparelho: 1, codEquipamento: null });
+    servicosOdSRepo.ListByOS.mockResolvedValue([
+      { codServico: 1, qtdServico: 3, vlrUnitario: '19.90' },
+      { codServico: 2, qtdServico: 1, vlrUnitario: '0.10' },
+    ]);
+    substituirPecasOdSRepo.ListByOS.mockResolvedValue([
+      { codPeca: 1, qtdPeca: 2, vlrUnitarioPeca: '45.00' },
+    ]);
+
+    const resultado = await service.FindOrdemServico(1);
+
+    expect(resultado.valorTotal).toBe('149.80');
+  });
+
+  it('FindOrdemServico devolve valor total zerado sem serviços nem peças', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, codAparelho: 1, codEquipamento: null });
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+
+    const resultado = await service.FindOrdemServico(1);
+
+    expect(resultado.valorTotal).toBe('0.00');
+  });
+
   it('DeleteOrdemServico lança 404 quando a OS não existe ou já está inativa', async () => {
     repo.Delete.mockResolvedValue(null);
 
