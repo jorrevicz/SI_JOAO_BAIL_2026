@@ -141,12 +141,12 @@ removida do escopo do MVP — ver [Modelo de Dados](06-modelo-de-dados.md#princ�
 ### Veiculos
 - **Atributos:** `codVeiculo`, `codEstado`, `modeloVeiculo`, `marca`, `placaVeiculo`, `placaMercoSul`, `codAntt`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Operações:** `consultarVeiculos()`, `adicionarVeiculo()`, `editarVeiculo()`, `removerVeiculo()`, `consultarEstados()`
-- **Liga-se a:** [Transportadoras](#transportadoras), [NF-e](#7-fiscal-nf-e) (via [VeiculoNfe](#veiculonfe)).
+- **Liga-se a:** [Transportadoras](#transportadoras), [NF-e](#7-fiscal-nf-e) (via [VeiculoNfeEntradas](#veiculonfeentradas)).
 
-### VeiculoNfe *(associativa Veículo × NF-e — FK puras)*
+### VeiculoNfeEntradas *(associativa Veículo × NF-e — FK puras)*
 - **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`
 - Chave composta (`modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`): a chave da
-  [NF-e](#notasfiscaiseletronicas-nf-e-de-entrada-gerada-com-o-lançamento-da-compra) mais o veículo.
+  [NF-e](#nfeentradas-nf-e-de-entrada-gerada-com-o-lançamento-da-compra) mais o veículo.
 - **Operações:** `vincularVeiculoNfe()`, `desvincularVeiculoNfe()`
 
 ---
@@ -321,7 +321,7 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
   devem ser validados (formato e inexistência prévia no banco, via
   `validarDocumentoCompra()`) antes de liberar os demais campos do formulário.
 - Compra **não referencia NF-e diretamente** (sem coluna de nota em `Compras`): é a
-  [NF-e](#notasfiscaiseletronicas-nf-e-de-entrada-gerada-com-o-lançamento-da-compra) que
+  [NF-e](#nfeentradas-nf-e-de-entrada-gerada-com-o-lançamento-da-compra) que
   usa **a mesma chave da compra** como chave primária (relação 1:1). **Lançar a compra gera
   a nota** na mesma transação (RN002 de Compras); `fretePorConta` e `infoCompl` são
   informados no formulário da compra, mas gravados só na nota. A API da compra devolve
@@ -374,7 +374,7 @@ atual — termos fiscais explicados no [Glossário](10-glossario.md). Suporte à
 - **Atributos:** `numero`, `modelo`, `serie`, `codForn`, `numParcela`, `codFormaDePag`, `valor`, `dtVencimento`, `dtCriacao`, `dtEdicao`, `codUser`
 - Chave composta (`numero`, `modelo`, `serie`, `codForn`, `numParcela`); FK composta para [Compras](#compras) e FK para `FormaDePagamento`. Filha embutida da compra (sem `isActive`; remoção física na reconciliação), como `CompraProduto`.
 - Nasce da condição de pagamento (`valor = vlrTotal × percentual` arredondado ao centavo, com a diferença de centavos na última parcela — parcelas de mesmo percentual têm sempre o mesmo valor; `dtVencimento = dtEmissao + numDias`), mas é **independente** dela: ajustar uma parcela da compra nunca altera `CondicaoDePagamento`/`Parcelas`.
-### NotasFiscaisEletronicas *(NF-e de entrada gerada com o lançamento da compra)*
+### NFeEntradas *(NF-e de entrada gerada com o lançamento da compra)*
 - **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `dhEmiNfe`, `dhSaiNfe`, `fretePorConta`, `infoCompl`, `dtReciboNfe`, `dtAcessoProduto`, `justificativaCancelamento`
 - **Geração automática:** criada por `adicionarCompra()` na mesma transação do lançamento
   (sem geração manual). `fretePorConta` e `infoCompl` vêm do formulário da compra; as datas
@@ -389,15 +389,15 @@ atual — termos fiscais explicados no [Glossário](10-glossario.md). Suporte à
 - **Atributos (controle):** `dtCriacao`, `dtEdicao`, `codUser`, `isActive` — o cancelamento da compra grava a mesma justificativa na nota e `isActive = false`.
 - **Operações (implementadas):** `consultarNotaFiscal()` (é também a consulta da compra lançada: traz itens, totais, condição de pagamento e parcelas), `gerarNotaDaCompra()` (interna, chamada por `adicionarCompra()`), `cancelarNotaDaCompra()` (interna, chamada por `cancelarCompra()`). Sem endpoints de geração, prévia de impostos ou cancelamento avulsos. **Pendentes (T-093/T-094):** `editarNotaFiscal()`, `solicitarNotaFiscal()`, `confirmarEntregaProduto()` (preenche `dtReciboNfe`/`dtAcessoProduto`), emissão junto à SEFAZ.
 
-### ProdutoNfe *(itens da NF-e — associativa Produto × NF-e)*
+### ProdutoNfeEntradas *(itens da NF-e — associativa Produto × NF-e)*
 - **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`, `prodQtdNfe`, `prodVlrUnNfe`, `prodVlrDescNfe`, `dtCriacao`, `dtEdicao`, `codUser`
 - Chave composta (`modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`): a chave da nota mais o produto.
 - Os itens são **exatamente** os produtos da compra: quantidade, valor unitário e desconto são copiados de `CompraProduto` na geração. Sem tributação: `prodCfopNfe`, `prodCsosnNfe`, `prodAliqIcmsNfe` e `prodAliqIpiNfe` foram removidos.
 - **Calculado a cada leitura (não persistido):** valor do produto (`quantidade × valorUnitario − desconto`), em centavos.
 - **Operações:** `adicionarProdutoNfe()` (na geração da nota), `listarProdutosNfe()`
 
-### VeiculoNfe
-Documentada em [Logística e Veículos](#veiculonfe) — vincula o veículo de transporte à nota.
+### VeiculoNfeEntradas
+Documentada em [Logística e Veículos](#veiculonfeentradas) — vincula o veículo de transporte à nota.
 
 ---
 

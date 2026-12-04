@@ -501,6 +501,10 @@ compra e financeiro. Web API REST + SPA.
 > Contas a Receber, a nota "nascem já baixadas". Geração, cancelamento pela origem e
 > multa/desconto pela condição da origem chegam com a primeira origem (Vendas).
 >
+> **NF-e de entrada renomeada (T-150):** `NotasFiscaisEletronicas`/`ProdutoNfe`/`VeiculoNfe` agora
+> são `NFeEntradas`/`ProdutoNfeEntradas`/`VeiculoNfeEntradas` (migration `renomear-nfe-entrada`);
+> as notas anteriores deste arquivo usam os nomes antigos. Módulo e rotas não mudaram.
+>
 > **Próximo passo:** Fase 5 — Vendas (cliente na chave, NF-e de entrada e de saída em tabelas
 > separadas, sem supertipo);
 > por ser a primeira origem de Contas a Receber, leva a geração, o cancelamento pela origem e a

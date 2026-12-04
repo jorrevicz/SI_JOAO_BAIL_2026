@@ -15,7 +15,7 @@ conforme DER) e ao requisito de **formas normais**.
 - **Formas normais (até 3FN):** sem grupos repetitivos (1FN); todos os atributos não-chave
   dependem da chave inteira (2FN); sem dependências transitivas (3FN).
 - **Relações N:N via tabelas associativas com FK puras:** `ProdutoFornecedor`,
-  `ProdutoCategoria`, `CompraProduto`, `ProdutoNfe`, `VeiculoNfe` — nenhuma carrega
+  `ProdutoCategoria`, `CompraProduto`, `ProdutoNfeEntradas`, `VeiculoNfeEntradas` — nenhuma carrega
   atributos redundantes copiados da entidade-pai nem valores calculados. Valores
   derivados — `Compras.vlrTotal` e, em `CompraProduto`, `percentualRateio`/`valorRateio`/
   `custoMedioProduto` — **não são colunas**: o Backend os calcula a cada leitura
@@ -48,17 +48,17 @@ conforme DER) e ao requisito de **formas normais**.
   `hrSaidaNfe` que existiam no diagrama original. O nome `dh…` foi mantido.
 - **NF-e normalizada (migration `nfe-entrada-da-compra`):** o cabeçalho da nota perdeu os
   campos de item (`codProduto`, `cfopNfe`, `qtdProdNfe`, alíquotas e valores de ICMS/IPI —
-  já vivem em `ProdutoNfe`), o `codVeiculo` (vive em `VeiculoNfe`), a transportadora e os
+  já vivem em `ProdutoNfeEntradas`), o `codVeiculo` (vive em `VeiculoNfeEntradas`), a transportadora e os
   documentos do emitente (vêm da compra e do fornecedor) e `modelo`/`numSerie` (substituídos
-  pela chave da compra). Os valores calculados de `ProdutoNfe` (`prodBcIcms`,
+  pela chave da compra). Os valores calculados de `ProdutoNfeEntradas` (`prodBcIcms`,
   `prodVlrIcmsNfe`, `prodVlrIpiNfe`) também saíram — mesma decisão de Compras.
 - **NF-e com a chave da compra (migration `nfe-chave-da-compra`):** o código gerado
-  `codNfe` foi removido; a PK de `NotasFiscaisEletronicas` é a chave natural da compra
-  (`modelo`, `numero`, `serie`, `codFornecedor`), e `ProdutoNfe`/`VeiculoNfe` passaram a
+  `codNfe` foi removido; a PK de `NFeEntradas` é a chave natural da compra
+  (`modelo`, `numero`, `serie`, `codFornecedor`), e `ProdutoNfeEntradas`/`VeiculoNfeEntradas` passaram a
   referenciá-la por FK composta — mesmo padrão de `CompraProduto`/`CompraParcelas`.
 - **NF-e gerada com a compra (migration `nfe-gerada-com-a-compra`):** a nota nasce no
   lançamento da compra e perdeu os campos que eram informados à mão — `chaveAcessoNfe` (e o
-  índice único) e a tributação de `ProdutoNfe` (`prodCfopNfe`, `prodCsosnNfe`,
+  índice único) e a tributação de `ProdutoNfeEntradas` (`prodCfopNfe`, `prodCsosnNfe`,
   `prodAliqIcmsNfe`, `prodAliqIpiNfe`). As datas das notas existentes foram alinhadas às da
   compra, e cada compra que ainda não tinha nota recebeu uma (itens copiados de
   `CompraProduto`; frete por conta "Destinatário" com transportadora e "Sem frete" sem ela;
@@ -76,7 +76,7 @@ conforme DER) e ao requisito de **formas normais**.
 - **Datas de negócio são `Date` (só dia, mês e ano), sem horário nem fuso:** a exceção ao
   princípio acima — `Compras.dtEmissao`/`dtChegada`, `CompraParcelas.dtVencimento`,
   `ContasAPagar`/`ContasAReceber` (`dtVencimento`, `dtBaixa`) e
-  `NotasFiscaisEletronicas.dhEmiNfe`/`dhSaiNfe` (migration `datas-de-negocio-somente-dia`;
+  `NFeEntradas.dhEmiNfe`/`dhSaiNfe` (migration `datas-de-negocio-somente-dia`;
   a conversão usou o dia UTC já gravado). `dtEntrada` (instante da operação) e a auditoria
   continuam `TimestampTz`. Na API essas datas trafegam como texto `AAAA-MM-DD` (o cliente
   postgres.js devolve `DATE` como string — `types.dateOnly` em `Backend/src/lib/db.ts` — e o
@@ -113,7 +113,7 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 | Tabela | PK | FKs | Campos notáveis |
 |--------|----|-----|-----------------|
 | `Veiculos` | `codVeiculo` | `codEstado` → `Estados` | `modeloVeiculo`, `marca`, `placaVeiculo` VarChar(7), `placaMercoSul`, `codAntt` |
-| `VeiculoNfe` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`) | → `NotasFiscaisEletronicas` (composta de 4 colunas), → `Veiculos` | associativa N:N — herda a chave composta da NF-e (`codForn` virou `codFornecedor`, parte da FK) |
+| `VeiculoNfeEntradas` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`) | → `NFeEntradas` (composta de 4 colunas), → `Veiculos` | associativa N:N — herda a chave composta da NF-e (`codForn` virou `codFornecedor`, parte da FK) |
 
 ### Financeiro
 | Tabela | PK | FKs | Campos notáveis |
@@ -151,8 +151,8 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 ### Fiscal
 | Tabela | PK | FKs | Campos notáveis |
 |--------|----|-----|-----------------|
-| `NotasFiscaisEletronicas` | (`modelo`, `numero`, `serie`, `codFornecedor`) | a própria PK → `Compras` (composta), `codFornecedor` → `Fornecedores` | NF-e de entrada **gerada com o lançamento da compra** (mesma transação), com **as mesmas chaves da compra** — exatamente uma NF-e por compra, inclusive depois de cancelada. Obrigatórios: `dhEmiNfe` (= `Compras.dtEmissao`), `fretePorConta` VarChar(20) (informado no formulário da compra); opcionais: `dhSaiNfe` (= `Compras.dtChegada`), `infoCompl` (informado no formulário da compra), `dtReciboNfe`, `dtAcessoProduto`; `justificativaCancelamento` VarChar(255) (a mesma da compra cancelada). Sem chave de acesso (`chaveAcessoNfe` removida). Transportadora, CPF/CNPJ e IE do emitente, condição e parcelas vêm da compra/fornecedor (sem colunas próprias — 3FN) |
-| `ProdutoNfe` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`) | → `NotasFiscaisEletronicas` (composta de 4 colunas), → `Produtos` | itens da nota, todos obrigatórios: `prodQtdNfe`/`prodVlrUnNfe`/`prodVlrDescNfe` (copiados da compra). Sem tributação (`prodCfopNfe`, `prodCsosnNfe`, `prodAliqIcmsNfe`, `prodAliqIpiNfe` removidos); o valor do item é calculado pelo Backend a cada leitura |
+| `NFeEntradas` | (`modelo`, `numero`, `serie`, `codFornecedor`) | a própria PK → `Compras` (composta), `codFornecedor` → `Fornecedores` | NF-e de entrada **gerada com o lançamento da compra** (mesma transação), com **as mesmas chaves da compra** — exatamente uma NF-e por compra, inclusive depois de cancelada. Obrigatórios: `dhEmiNfe` (= `Compras.dtEmissao`), `fretePorConta` VarChar(20) (informado no formulário da compra); opcionais: `dhSaiNfe` (= `Compras.dtChegada`), `infoCompl` (informado no formulário da compra), `dtReciboNfe`, `dtAcessoProduto`; `justificativaCancelamento` VarChar(255) (a mesma da compra cancelada). Sem chave de acesso (`chaveAcessoNfe` removida). Transportadora, CPF/CNPJ e IE do emitente, condição e parcelas vêm da compra/fornecedor (sem colunas próprias — 3FN) |
+| `ProdutoNfeEntradas` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`) | → `NFeEntradas` (composta de 4 colunas), → `Produtos` | itens da nota, todos obrigatórios: `prodQtdNfe`/`prodVlrUnNfe`/`prodVlrDescNfe` (copiados da compra). Sem tributação (`prodCfopNfe`, `prodCsosnNfe`, `prodAliqIcmsNfe`, `prodAliqIpiNfe` removidos); o valor do item é calculado pelo Backend a cada leitura |
 
 ### Acesso
 | Tabela | PK | FKs | Campos notáveis |
@@ -178,8 +178,8 @@ As regras de negócio (RN002 dos [Casos de Uso](07-casos-de-uso.md)) determinam 
 | Produto ↔ Fornecedor | `ProdutoFornecedor` | ✓ |
 | Produto ↔ Categoria | `ProdutoCategoria` | ✓ — produto tem ao menos uma categoria; lista gerenciada embutida no formulário de produto |
 | Compra ↔ Produto | `CompraProduto` | ✓ (FK composta `numero`/`modelo`/`serie`/`codForn`) |
-| NF-e ↔ Produto | `ProdutoNfe` | ✓ + quantidade/valor/desconto copiados da compra |
-| NF-e ↔ Veículo | `VeiculoNfe` | ✓ |
+| NF-e ↔ Produto | `ProdutoNfeEntradas` | ✓ + quantidade/valor/desconto copiados da compra |
+| NF-e ↔ Veículo | `VeiculoNfeEntradas` | ✓ |
 
 ## Scripts de seed
 

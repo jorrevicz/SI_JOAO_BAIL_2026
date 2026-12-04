@@ -485,11 +485,13 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
 **Objetivo:** venda de produtos ao cliente no modelo de Compras: lançamento atômico que baixa
 o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
 
-- [ ] **T-150 — NF-e de entrada separada (Lote V-0)** — renomear `NotasFiscaisEletronicas`,
+- [x] **T-150 — NF-e de entrada separada (Lote V-0)** — renomear `NotasFiscaisEletronicas`,
       `ProdutoNfe` e `VeiculoNfe` para `NFeEntradas`, `ProdutoNfeEntradas` e
       `VeiculoNfeEntradas` (migration, tipos e repository), mantendo chaves e FKs. Sem supertipo:
       a NF-e de saída tem tabelas próprias (T-152).
   - **Aceite:** consultas das notas de entrada sem mudança de contrato. **Dep:** EP-09
+  - **Feito:** migration `renomear-nfe-entrada` (tabelas, constraints e índices), tipos,
+    repositórios, `errorHandler`, seed e docs 05/06. Módulo e rotas `notas-fiscais` inalterados.
 - [ ] **T-151 — Vendas: consultas (Lote V-1)** — migration `Vendas`/`VendaProduto`/
       `VendaParcelas` com chave (`numero`, `modelo`, `serie`, `codCliente`); `GET` e
       `/validar`; seed. **Dep:** T-150
