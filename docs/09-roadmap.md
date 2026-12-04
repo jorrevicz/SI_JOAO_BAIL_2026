@@ -352,8 +352,11 @@ de backend + frontend, consultas antes de escrita:
        execução passaram a ser escolhidos por consulta. O serviço do catálogo tem só
        descrição e valor: o técnico responsável é definido a cada execução
        (`ServicosOdS.codFuncionario`).
-5. [ ] **Frontend:** aprovação/reprovação do orçamento de peças por item
-       (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`, já no backend).
+5. [x] **Frontend:** aprovação do orçamento de peças por item — checkbox na tabela do
+       orçamento do diagnóstico (gravado com ele), com peças pendentes e total aprovado
+       abaixo da tabela no diagnóstico e na consulta; coluna Situação na listagem. Peça
+       removida pode ser orçada de novo (a linha é reativada); peça já substituída não pode
+       ser desmarcada. Na execução, a substituição só é oferecida para peças aprovadas.
 
 > **Backend concluído:** CRUDs em 4 camadas com testes TDD para `Cargos`, `Funcionarios`,
 > `Servicos` e `Pecas` (mesmo padrão dos demais cadastros de apoio). `registrarExecucaoOS()`
@@ -366,7 +369,7 @@ de backend + frontend, consultas antes de escrita:
 > documentado como classificação livre da OS, não status — ver
 > [Modelo de Domínio § Atendimento](05-modelo-de-dominio.md#8-atendimento-ordem-de-serviço).
 >
-> **▶ Próximo passo:** item 5 (aprovação de peças, T-141) e, em seguida, o [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega).
+> **▶ Próximo passo:** Lote OS-B concluído — seguir para o [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega).
 
 ### Lote OS-C — Encerramento (NFS-e + Contas a Receber) e Entrega
 
@@ -391,7 +394,8 @@ nota e **uma Conta a Receber por parcela**; cancelar a OS cancela tudo junto. A 
        baixa (`PATCH .../baixar` + `POST .../baixar/previa`) com multa/desconto pela
        condição da origem (`CalcularEncargosBaixa`); cancelamento só pela origem
        (padrão de `CancelarContasDaCompra`).
-4. [ ] **Backend:** entrega (`entreguePara`, `dtExecucao`) e cancelamento da OS — cancela
+4. [ ] **Backend:** entrega (`entreguePara`; `dtExecucao` já é preenchida pela execução) e
+       cancelamento da OS — cancela
        NFS-e e contas a receber; 409 se alguma parcela já foi recebida; reautenticação só
        visual até o EP-10.
 5. [ ] **Frontend:** encerramento (condição + parcelas ajustáveis, como em `CompraParcelas`),

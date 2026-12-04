@@ -546,12 +546,19 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   (opcional: cria e vincula a `codEquipamento` na primeira vez, atualiza nas seguintes).
   Na primeira chamada (enquanto `situacao = 'Aberta'`), avança a
   OS para `Em execução`; ao final, recalcula `situacao` (`Aguardando aprovação` se restar
-  peça orçada não decidida, `Em execução` caso contrário).
+  peça orçada não decidida, `Em execução` caso contrário). **Depois da execução registrada
+  (`dtExecucao` preenchida) o diagnóstico é recusado (409)** e só pode ser consultado.
+- **Edição do diagnóstico (Frontend):** com o diagnóstico já registrado (`dtAtendimento`
+  preenchida), a ação vira **Editar Diagnóstico** e só aparece enquanto houver peça
+  pendente de aprovação (`situacao = 'Aguardando aprovação'`) e não houver execução; nela,
+  só o checkbox de aprovação das peças pendentes é editável. A ação **Execução** só aparece
+  depois do primeiro diagnóstico.
 - **Execução (`registrarExecucaoOS()` — Lote OS-B):** operação dedicada que reconcilia,
   por diferença de conjuntos (mesmo padrão de `ProcedimentosOdS`/Parcelas), os serviços
   prestados ([ServicosOdS](#servicosods-associativa-os--servico), chave `codServico`) e
   atualiza `obsTecnica` — as observações técnicas finais do atendimento, registradas ao
-  fim da execução, depois que o trabalho foi concluído (não mais no diagnóstico).
+  fim da execução, depois que o trabalho foi concluído (não mais no diagnóstico). Preenche
+  também `dtExecucao` (data da primeira execução, se ainda nula), que fecha o diagnóstico.
 - **Aprovação por item (Lote OS-B):** `aprovarOrcamentoPeca()` marca
   `OrcamentoPecasOdS.aprovado = true` para aquela peça; `reprovarOrcamentoPeca()` remove
   (soft delete) a linha — o cliente recusou aquele item. As duas recalculam `situacao` em
@@ -644,6 +651,14 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`) — não passa pelo `Update`
   genérico nem por uma aprovação em bloco. Reprovar remove (soft delete) a linha: o
   vocabulário de remoção já usado no resto do sistema representa a recusa do item.
+- **Aprovação no diagnóstico:** cada item de `orcamentoPecas` de `registrarDiagnosticoOS()`
+  leva `aprovado` (checkbox na tabela do orçamento; ausente = `false`), gravado na criação
+  e na atualização da linha; a `situacao` é recalculada em seguida. As operações dedicadas
+  `aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()` seguem no backend, sem uso pela tela.
+- **Peça substituída:** enquanto houver substituição ativa da peça na execução, ela não pode
+  ser desmarcada nem retirada do orçamento (409) — a substituição exige orçamento aprovado.
+- **Peça removida orçada de novo:** a linha removida mantém a chave; incluí-la outra vez no
+  diagnóstico reativa essa linha com o novo `vlrPv` e a aprovação informada.
 - **Liga-se a:** [Pecas](#pecas-catálogo-de-peças-da-os), [OrdemDeServico](#ordemdeservico).
 
 ### SubstituirPecasOdS *(associativa OS × Peca — substituição efetiva)*

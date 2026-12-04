@@ -11,8 +11,9 @@ Passo-a-passo de desenvolvimento do sistema, organizado em **épicos** (`EP-NN`)
   **Concluídos até aqui:** EP-00→EP-07, EP-11 e EP-13 (cadastros, financeiro e Contas
   a Pagar/Receber com telas). **Fase 4 (Compras) e Lote C-5:** T-079 a T-083 e T-090
   a T-092 concluídas (NF-e de entrada da compra); T-093/T-094 pendentes, sem prioridade.
-  **Próximo:** EP-14 (telas pendentes da OS e encerramento com NFS-e + Contas a Receber
-  geradas) e depois EP-15 (Vendas e NF-e de saída) — ver [Roadmap](09-roadmap.md).
+  **Próximo:** EP-14 — T-140/T-141 concluídas; segue o encerramento da OS (T-142 em
+  diante: NFS-e + Contas a Receber geradas) e depois EP-15 (Vendas e NF-e de saída) — ver
+  [Roadmap](09-roadmap.md).
 - Dentro de um CRUD, siga sempre **consultas (Read) primeiro**, depois Create/Update/Delete.
 - Marque `[x]` ao concluir. Uma task só está "pronta" quando seus **critérios de aceite**
   passam (inclui testes Vitest quando aplicável).
@@ -434,8 +435,13 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
   - **Revisto:** o responsável saiu do catálogo de serviços e passou a ser definido a cada
     execução (`ServicosOdS.codFuncionario`, migration `responsavel-do-servico-na-execucao`);
     o serviço tem só descrição e valor.
-- [ ] **T-141 — Aprovação do orçamento de peças** — aprovar/reprovar por item
+- [x] **T-141 — Aprovação do orçamento de peças** — aprovar/reprovar por item
       (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`), refletindo a `situacao` da OS. **Dep:** backend do OS-B
+  - **Feito:** checkbox de aprovação na tabela do orçamento do diagnóstico (`aprovado` em
+    cada item de `PATCH .../diagnostico`), resumo de pendentes/total aprovado no diagnóstico
+    e na consulta, coluna Situação na listagem; 409 ao desmarcar ou retirar peça já
+    substituída; substituição na execução restrita a peças aprovadas. Corrigida a
+    reativação de peça removida orçada de novo (antes, violação de PK).
 
 ### Lote OS-C — backend
 
@@ -451,7 +457,8 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
       produtos) com os serviços da OS como itens; na mesma transação gera a nota e uma Conta
       a Receber por parcela (chave `numero`, `modelo`, `serie`, `codCliente`, `parcela`).
   - **Aceite:** falha em qualquer etapa faz rollback total. **Dep:** T-142, T-143
-- [ ] **T-145 — Entrega e cancelamento da OS** — `entreguePara`/`dtExecucao`; cancelar a OS
+- [ ] **T-145 — Entrega e cancelamento da OS** — `entreguePara` (a `dtExecucao` já é
+      preenchida no registro da execução); cancelar a OS
       cancela NFS-e e contas (409 se alguma parcela já foi recebida). **Dep:** T-144
 
 ### Lote OS-C — frontend

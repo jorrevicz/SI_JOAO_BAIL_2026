@@ -187,8 +187,30 @@ compra e financeiro. Web API REST + SPA.
 > responsável; `ExecucaoModal` envia e recarrega o técnico de cada serviço (antes o tirava do
 > catálogo) e, como a consulta da OS, mostra a coluna Técnico.
 >
-> **Ainda fora deste lote:** a UI de aprovação/reprovação de orçamento de peças
-> (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`) ainda não tem tela própria (T-141).
+> **Aprovação do orçamento de peças (T-141 — Lote OS-B concluído):** a decisão do cliente é
+> marcada por **checkbox** na tabela do orçamento do `DiagnosticoModal` e gravada com o
+> diagnóstico: cada item de `orcamentoPecas` em `PATCH .../diagnostico` leva `aprovado`
+> (ausente = `false`), gravado na criação e na atualização da linha, e a `situacao` é
+> recalculada em seguida. Peça já substituída na execução não pode ser desmarcada nem
+> retirada do orçamento (409). Abaixo da tabela, no diagnóstico e na consulta da OS, o
+> `ResumoOrcamentoPecas` mostra peças pendentes e total aprovado (só com peça orçada). A
+> listagem de OS ganhou a coluna **Situação**. Os endpoints `.../orcamento-pecas/:codPeca/
+> aprovar|reprovar` continuam no backend, sem uso pela tela. No `ExecucaoModal`, a
+> substituição é opcional: o formulário só aparece com peça aprovada, a consulta de peças
+> lista só as aprovadas da OS (`PecaConsulta` com `codigosPermitidos`, sem cadastro
+> embutido) e a substituição só é enviada se houver algo a reconciliar.
+>
+> **Fluxo de ações da OS na listagem:** **Diagnóstico** enquanto não houver diagnóstico
+> (`dtAtendimento` nula); depois vira **Editar Diagnóstico** — só o checkbox das peças
+> pendentes é editável (equipamento, checklist e histórico num `fieldset` desabilitado) — e
+> só aparece com peça pendente (`situacao = 'Aguardando aprovação'`) e sem execução;
+> **Execução** só depois do primeiro diagnóstico. `registrarExecucaoOS()` passou a
+> preencher `dtExecucao` (primeira vez; método `RegistrarExecucao` do repository, antes
+> `AtualizarObsTecnica`) e, com ela preenchida, `registrarDiagnosticoOS()` responde 409 — o
+> diagnóstico fica só na consulta. Corrigido no
+> `OrcamentoPecasOdSRepository.Create`: orçar de novo uma peça removida (soft delete, chave
+> ainda ocupada) dava violação de PK — agora reativa a linha (`ON CONFLICT ... WHERE
+> isActive = false`) com o novo valor e a aprovação informada.
 >
 > **Datas de Contas a Pagar/Receber obrigatórias, com hora e fuso:** `dtEmissao` e
 > `dtVencimento` de `ContasAPagar`/`ContasAReceber` eram opcionais e passaram a ser
@@ -474,7 +496,7 @@ compra e financeiro. Web API REST + SPA.
 > (`OrdemServicoConsulta`), que mostra o formulário completo da ordem com todos os campos
 > bloqueados, a partir de `GET /api/ordens-servico/:numOdS`.
 >
-> **Próximo passo:** aprovação de orçamento de peças (T-141, último item do Lote OS-B) → Lote OS-C (encerramento da OS gerando NFS-e própria e
+> **Próximo passo:** Lote OS-C (encerramento da OS gerando NFS-e própria e
 > uma Conta a Receber por parcela; Contas a Receber passam a ser só geradas, como Contas a
 > Pagar) → Fase 5 — Vendas (cliente na chave, NF-e generalizada em entrada/saída). Ver
 > [roadmap](docs/09-roadmap.md) e EP-14/EP-15 do [backlog](docs/11-backlog.md).
