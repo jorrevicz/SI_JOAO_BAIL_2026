@@ -1223,8 +1223,11 @@ async function seedOrdensServico(codProcedimentoMap: Record<string, number>): Pr
     `;
 
     await sql`
-      INSERT INTO "ServicosOdS" ( "codServico", "numOdS", "qtdServico", "codFuncionario" )
-      VALUES ( ${servicoLimpeza.codServico}, ${ordemServico2.numOdS}, 1, ${tecnicaMariana.codFuncionario} )
+      INSERT INTO "ServicosOdS"
+        ( "codServico", "numOdS", "qtdServico", "codFuncionario", "vlrUnitario" )
+      SELECT "codServico", ${ordemServico2.numOdS}, 1, ${tecnicaMariana.codFuncionario}, "valor"
+      FROM   "Servicos"
+      WHERE  "codServico" = ${servicoLimpeza.codServico}
     `;
 
     await sql`
