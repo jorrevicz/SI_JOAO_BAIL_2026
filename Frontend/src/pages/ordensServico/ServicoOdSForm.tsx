@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { type ServicoOdSInput } from '../../services/ordensServico';
 import { funcionariosService } from '../../services/funcionarios';
+import { servicosService } from '../../services/servicos';
+import { ServicoConsulta } from '../servicos/ServicoConsulta';
 import { cargosService } from '../../services/cargos';
 import { TecnicoConsulta, NomeCargoNormalizado } from '../funcionarios/TecnicoConsulta';
 import { CampoConsulta } from '../../components/campoConsulta';
 import { useCampoConsulta } from '../../hooks/campoConsulta';
 import { FormSecao, FormCampo, Botao } from './style';
-import { validarDecimal } from '../../utils/validators';
 
 export interface ServicoOdSLocal extends ServicoOdSInput {
   _uid: string;
@@ -21,10 +22,12 @@ interface Props {
 }
 
 export function ServicoOdSForm({ onAdicionar }: Props) {
-  const [codServico, setCodServico] = useState(0);
-  const [nomeServico, setNomeServico] = useState('');
-  const [valorUnitario, setValorUnitario] = useState('');
-  const [erroValor, setErroValor] = useState('');
+  const campoServico = useCampoConsulta({
+    codigoInicial: null,
+    buscar: servicosService.obter,
+    codigoDe: (servico) => servico.codServico,
+    descricaoDe: (servico) => servico.servico,
+  });
   const campoTecnico = useCampoConsulta({
     codigoInicial: null,
     // Digitado à mão, o código precisa ser de um funcionário com cargo Técnico, como na consulta
@@ -43,28 +46,23 @@ export function ServicoOdSForm({ onAdicionar }: Props) {
   });
   const [qtdServico, setQtdServico] = useState(1);
   const [erroServico, setErroServico] = useState('');
-  const [erroDescricao, setErroDescricao] = useState('');
   const [erroQuantidade, setErroQuantidade] = useState('');
   const [erroFuncionario, setErroFuncionario] = useState('');
 
   const HandleAdicionar = async () => {
     let valido = true;
 
-    // Confere no banco o código do técnico digitado à mão antes de incluir o serviço na lista
-    const tecnicoEncontrado = await campoTecnico.resolver();
+    // Confere no banco os códigos digitados à mão antes de incluir o serviço na lista
+    const [servicoEncontrado, tecnicoEncontrado] = await Promise.all([
+      campoServico.resolver(),
+      campoTecnico.resolver(),
+    ]);
 
-    if (!codServico) {
+    if (!campoServico.codigo) {
       setErroServico('Informe o código do serviço.');
       valido = false;
     } else {
       setErroServico('');
-    }
-
-    if (!nomeServico.trim()) {
-      setErroDescricao('Informe a descrição do serviço.');
-      valido = false;
-    } else {
-      setErroDescricao('');
     }
 
     if (!qtdServico || qtdServico <= 0) {
@@ -85,23 +83,21 @@ export function ServicoOdSForm({ onAdicionar }: Props) {
       }
     }
 
-    if (!valido || !tecnicoEncontrado) {
+    if (!valido || !servicoEncontrado || !tecnicoEncontrado) {
       return;
     }
 
     onAdicionar({
       _uid: crypto.randomUUID(),
-      codServico,
-      nomeServico,
-      valorUnitario: Number(valorUnitario || 0).toFixed(2),
+      codServico: servicoEncontrado.codServico,
+      nomeServico: servicoEncontrado.servico,
+      valorUnitario: Number(servicoEncontrado.valor).toFixed(2),
       codFuncionario: tecnicoEncontrado.codFuncionario,
       nomeFuncionario: tecnicoEncontrado.funcionario,
       qtdServico,
     });
 
-    setCodServico(0);
-    setNomeServico('');
-    setValorUnitario('');
+    campoServico.digitar('');
     campoTecnico.digitar('');
     setQtdServico(1);
   };
@@ -109,42 +105,21 @@ export function ServicoOdSForm({ onAdicionar }: Props) {
   return (
     <>
       <FormSecao>
-        <FormCampo
-          label="Código do Serviço"
+        <CampoConsulta
+          campo={campoServico}
+          Consulta={ServicoConsulta}
+          rotulo="Serviços"
+          rotuloCodigo="Código do Serviço"
+          rotuloNome="Descrição"
           obrigatorio
-          colunas={2}
-          htmlFor="codServico"
-          erro={erroServico}
-        >
-          <input
-            id="codServico"
-            type="number"
-            min={1}
-            step={1}
-            value={codServico || ''}
-            onChange={(evento) => setCodServico(Number(evento.target.value))}
-          />
-        </FormCampo>
-
-        <FormCampo
-          label="Descrição"
-          obrigatorio
-          colunas={5}
-          htmlFor="nomeServico"
-          erro={erroDescricao}
-        >
-          <input
-            id="nomeServico"
-            value={nomeServico}
-            onChange={(evento) => setNomeServico(evento.target.value)}
-            maxLength={80}
-          />
-        </FormCampo>
+          erroApi={erroServico}
+          colunas={[2, 1, 3]}
+        />
 
         <FormCampo
           label="Quantidade"
           obrigatorio
-          colunas={2}
+          colunas={1.5}
           htmlFor="qtdServico"
           erro={erroQuantidade}
         >
@@ -158,16 +133,12 @@ export function ServicoOdSForm({ onAdicionar }: Props) {
           />
         </FormCampo>
 
-        <FormCampo label="Valor Unitário" colunas={3} htmlFor="valorUnitario" erro={erroValor}>
+        <FormCampo label="Valor Unitário" colunas={2}>
           <input
             className="numerico"
-            id="valorUnitario"
-            value={valorUnitario}
-            onChange={(evento) => {
-              setValorUnitario(evento.target.value);
-              setErroValor(validarDecimal(evento.target.value, 2, 'O valor unitário'));
-            }}
-            placeholder="150.00"
+            disabled
+            readOnly
+            value={campoServico.entidade ? Number(campoServico.entidade.valor).toFixed(2) : ''}
           />
         </FormCampo>
       </FormSecao>
@@ -181,7 +152,7 @@ export function ServicoOdSForm({ onAdicionar }: Props) {
           rotuloNome="Nome do Técnico"
           obrigatorio
           erroApi={erroFuncionario}
-          colunas={[3, 2, 4]}
+          colunas={[4, 1, 4]}
         />
 
         <FormCampo colunas={3}>

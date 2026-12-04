@@ -25,6 +25,8 @@ import ProcedimentosPage from './pages/procedimentos';
 import OrdensServicoPage from './pages/ordensServico';
 import CargosPage from './pages/cargos';
 import FuncionariosPage from './pages/funcionarios';
+import ServicosPage from './pages/servicos';
+import PecasPage from './pages/pecas';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -53,6 +55,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="/ordens-servico" element={<OrdensServicoPage />} />
             <Route path="/cargos" element={<CargosPage />} />
             <Route path="/funcionarios" element={<FuncionariosPage />} />
+            <Route path="/servicos" element={<ServicosPage />} />
+            <Route path="/pecas" element={<PecasPage />} />
           </Routes>
         </Layout>
       </BrowserRouter>

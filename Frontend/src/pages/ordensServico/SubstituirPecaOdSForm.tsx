@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { type SubstituirPecaOdSInput } from '../../services/ordensServico';
+import { pecasService } from '../../services/pecas';
+import { PecaConsulta } from '../pecas/PecaConsulta';
+import { CampoConsulta } from '../../components/campoConsulta';
+import { useCampoConsulta } from '../../hooks/campoConsulta';
 import { FormSecao, FormCampo, Botao } from './style';
 
 export interface SubstituirPecaOdSLocal extends SubstituirPecaOdSInput {
@@ -12,30 +16,29 @@ interface Props {
 }
 
 export function SubstituirPecaOdSForm({ onAdicionar }: Props) {
-  const [codPeca, setCodPeca] = useState(0);
-  const [nomePeca, setNomePeca] = useState('');
+  const campoPeca = useCampoConsulta({
+    codigoInicial: null,
+    buscar: pecasService.obter,
+    codigoDe: (peca) => peca.codPeca,
+    descricaoDe: (peca) => peca.peca,
+  });
   const [qtdPeca, setQtdPeca] = useState(1);
   const [vlrUnitarioPeca, setVlrUnitarioPeca] = useState('');
   const [erroPeca, setErroPeca] = useState('');
-  const [erroDescricao, setErroDescricao] = useState('');
   const [erroQuantidade, setErroQuantidade] = useState('');
   const [erroValor, setErroValor] = useState('');
 
-  const HandleAdicionar = () => {
+  const HandleAdicionar = async () => {
     let valido = true;
 
-    if (!codPeca) {
+    // Confere no banco o código digitado à mão; se a peça foi orçada e aprovada, o Backend confere
+    const pecaEncontrada = await campoPeca.resolver();
+
+    if (!campoPeca.codigo) {
       setErroPeca('Informe o código da peça.');
       valido = false;
     } else {
       setErroPeca('');
-    }
-
-    if (!nomePeca.trim()) {
-      setErroDescricao('Informe a descrição da peça.');
-      valido = false;
-    } else {
-      setErroDescricao('');
     }
 
     if (!qtdPeca || qtdPeca <= 0) {
@@ -56,62 +59,40 @@ export function SubstituirPecaOdSForm({ onAdicionar }: Props) {
       setErroValor('');
     }
 
-    if (!valido) {
+    if (!valido || !pecaEncontrada) {
       return;
     }
 
     onAdicionar({
       _uid: crypto.randomUUID(),
-      codPeca,
-      nomePeca,
+      codPeca: pecaEncontrada.codPeca,
+      nomePeca: pecaEncontrada.peca,
       qtdPeca,
       vlrUnitarioPeca: Number(vlrUnitarioPeca),
     });
 
-    setCodPeca(0);
-    setNomePeca('');
+    campoPeca.digitar('');
     setQtdPeca(1);
     setVlrUnitarioPeca('');
   };
 
   return (
     <FormSecao>
-      <FormCampo
-        label="Código da Peça"
+      <CampoConsulta
+        campo={campoPeca}
+        Consulta={PecaConsulta}
+        rotulo="Peças"
+        rotuloCodigo="Código da Peça"
+        rotuloNome="Descrição"
         obrigatorio
-        colunas={2}
-        htmlFor="codPecaSubstituida"
-        erro={erroPeca}
-      >
-        <input
-          id="codPecaSubstituida"
-          type="number"
-          min={1}
-          step={1}
-          value={codPeca || ''}
-          onChange={(evento) => setCodPeca(Number(evento.target.value))}
-        />
-      </FormCampo>
-
-      <FormCampo
-        label="Descrição"
-        obrigatorio
-        colunas={4}
-        htmlFor="nomePecaSubstituida"
-        erro={erroDescricao}
-      >
-        <input
-          id="nomePecaSubstituida"
-          value={nomePeca}
-          onChange={(evento) => setNomePeca(evento.target.value)}
-          maxLength={20}
-        />
-      </FormCampo>
+        erroApi={erroPeca}
+        colunas={[1.5, 1, 4]}
+      />
 
       <FormCampo
         label="Quantidade"
         obrigatorio
-        colunas={2}
+        colunas={1.5}
         htmlFor="qtdPecaSubstituida"
         erro={erroQuantidade}
       >
@@ -143,7 +124,12 @@ export function SubstituirPecaOdSForm({ onAdicionar }: Props) {
 
       <FormCampo colunas={2}>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Botao type="button" onClick={HandleAdicionar}>
+          <Botao
+            type="button"
+            onClick={() => {
+              void HandleAdicionar();
+            }}
+          >
             Adicionar
           </Botao>
         </div>
