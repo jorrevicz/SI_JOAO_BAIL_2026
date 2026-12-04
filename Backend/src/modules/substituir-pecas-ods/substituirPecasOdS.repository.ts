@@ -42,6 +42,13 @@ export class SubstituirPecasOdSRepository {
                 ${item.vlrUnitarioPeca},
                 ${codUser}
             )
+            ON CONFLICT ( "codPeca", "numOdS" ) DO UPDATE
+            SET "qtdPeca" = EXCLUDED."qtdPeca",
+                "vlrUnitarioPeca" = EXCLUDED."vlrUnitarioPeca",
+                "codUser" = EXCLUDED."codUser",
+                "isActive" = true,
+                "dtEdicao" = CURRENT_TIMESTAMP
+            WHERE "SubstituirPecasOdS"."isActive" = false
             RETURNING *
         `;
 

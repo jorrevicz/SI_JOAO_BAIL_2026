@@ -122,4 +122,20 @@ describe('SubstituirPecasOdSRepository (rollback)', () => {
       expect(lista).toHaveLength(0);
     });
   });
+
+  it('Create reativa a peça removida, com os novos valores', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { os, peca } = await CriarOSEPecaDeTeste(transaction);
+      const item = { codPeca: peca.codPeca, qtdPeca: 1, vlrUnitarioPeca: 95.9 };
+
+      await repo.Create(os.numOdS, item, 1, transaction);
+      await repo.Delete(os.numOdS, peca.codPeca, 1, transaction);
+      await repo.Create(os.numOdS, { ...item, qtdPeca: 3, vlrUnitarioPeca: 70.5 }, 1, transaction);
+
+      const lista = await repo.ListByOS(os.numOdS, transaction);
+      expect(lista).toHaveLength(1);
+      expect(lista[0].qtdPeca).toBe(3);
+      expect(lista[0].vlrUnitarioPeca).toBe('70.50');
+    });
+  });
 });

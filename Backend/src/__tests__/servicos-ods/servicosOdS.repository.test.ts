@@ -217,4 +217,34 @@ describe('ServicosOdSRepository (rollback)', () => {
       expect(lista).toHaveLength(0);
     });
   });
+
+  it('Create reativa o serviço removido, com o preço atual do catálogo', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { os, servico, funcionario, outroFuncionario } =
+        await CriarOSEServicoDeTeste(transaction);
+      const item = {
+        codServico: servico.codServico,
+        qtdServico: 1,
+        codFuncionario: funcionario.codFuncionario,
+      };
+
+      await repo.Create(os.numOdS, item, 1, transaction);
+      await repo.Delete(os.numOdS, servico.codServico, 1, transaction);
+      await transaction`
+        UPDATE "Servicos" SET "valor" = 200 WHERE "codServico" = ${servico.codServico}
+      `;
+      await repo.Create(
+        os.numOdS,
+        { ...item, qtdServico: 2, codFuncionario: outroFuncionario.codFuncionario },
+        1,
+        transaction
+      );
+
+      const lista = await repo.ListByOS(os.numOdS, transaction);
+      expect(lista).toHaveLength(1);
+      expect(lista[0].qtdServico).toBe(2);
+      expect(lista[0].codFuncionario).toBe(outroFuncionario.codFuncionario);
+      expect(lista[0].vlrUnitario).toBe('200.00');
+    });
+  });
 });

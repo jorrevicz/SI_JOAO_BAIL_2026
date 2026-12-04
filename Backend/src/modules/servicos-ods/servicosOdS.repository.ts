@@ -53,6 +53,14 @@ export class ServicosOdSRepository {
                 (SELECT "valor" FROM "Servicos" WHERE "codServico" = ${item.codServico}),
                 ${codUser}
             )
+            ON CONFLICT ( "codServico", "numOdS" ) DO UPDATE
+            SET "qtdServico" = EXCLUDED."qtdServico",
+                "codFuncionario" = EXCLUDED."codFuncionario",
+                "vlrUnitario" = EXCLUDED."vlrUnitario",
+                "codUser" = EXCLUDED."codUser",
+                "isActive" = true,
+                "dtEdicao" = CURRENT_TIMESTAMP
+            WHERE "ServicosOdS"."isActive" = false
             RETURNING *
         `;
 
