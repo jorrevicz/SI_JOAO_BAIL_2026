@@ -5,8 +5,8 @@ import type { VeiculosCodVeiculo } from './Veiculos';
 import type { FornecedoresCodForn } from './Fornecedores';
 import type { ComprasModelo, ComprasNumero, ComprasSerie } from './Compras';
 
-/** Represents the table public.VeiculoNfe */
-export default interface VeiculoNfe {
+/** Represents the table public.VeiculoNfeEntradas */
+export default interface VeiculoNfeEntradas {
   codVeiculo: VeiculosCodVeiculo;
 
   codFornecedor: FornecedoresCodForn;
@@ -18,8 +18,8 @@ export default interface VeiculoNfe {
   serie: ComprasSerie;
 }
 
-/** Represents the initializer for the table public.VeiculoNfe */
-export interface VeiculoNfeInitializer {
+/** Represents the initializer for the table public.VeiculoNfeEntradas */
+export interface VeiculoNfeEntradasInitializer {
   codVeiculo: VeiculosCodVeiculo;
 
   codFornecedor: FornecedoresCodForn;
@@ -31,8 +31,8 @@ export interface VeiculoNfeInitializer {
   serie: ComprasSerie;
 }
 
-/** Represents the mutator for the table public.VeiculoNfe */
-export interface VeiculoNfeMutator {
+/** Represents the mutator for the table public.VeiculoNfeEntradas */
+export interface VeiculoNfeEntradasMutator {
   codVeiculo?: VeiculosCodVeiculo;
 
   codFornecedor?: FornecedoresCodForn;

@@ -1,6 +1,6 @@
 import type postgres from 'postgres';
 import sql from '../../lib/db';
-import type NotasFiscaisEletronicas from '../../db/types/public/NotasFiscaisEletronicas';
+import type NFeEntradas from '../../db/types/public/NFeEntradas';
 
 // Chave da NF-e: as mesmas chaves da compra de origem (documento + fornecedor), que são a
 // chave primária da nota e a FK composta para "Compras".
@@ -17,7 +17,7 @@ export interface FiltrosNotaFiscal {
 
 // Linha da listagem: a nota com o nome do fornecedor e as despesas da compra de origem,
 // que entram no total da nota (calculado no service — nenhum total é coluna do banco).
-export interface NotaFiscalResumo extends NotasFiscaisEletronicas {
+export interface NotaFiscalResumo extends NFeEntradas {
   fornecedor: string;
   frete: string;
   seguro: string;
@@ -38,7 +38,7 @@ export interface NotaFiscalDetalhe extends NotaFiscalResumo {
   dtChegada: string;
 }
 
-// Item com nomes de API (as colunas de "ProdutoNfe" levam o prefixo `prod…Nfe`): quantidade,
+// Item com nomes de API (as colunas de "ProdutoNfeEntradas" levam o prefixo `prod…Nfe`): quantidade,
 // valor unitário e desconto copiados do item da compra.
 export interface NotaFiscalItem {
   codProduto: number;
@@ -77,7 +77,7 @@ export class NotasFiscaisRepository {
                    compra."frete",
                    compra."seguro",
                    compra."despesas"
-            FROM   "NotasFiscaisEletronicas" nota
+            FROM   "NFeEntradas" nota
             INNER JOIN "Fornecedores" fornecedor
                     ON fornecedor."codForn" = nota."codFornecedor"
             INNER JOIN "Compras" compra
@@ -125,7 +125,7 @@ export class NotasFiscaisRepository {
                    condicao."descricao" AS "condicaoPagamento",
                    compra."dtEmissao" AS "dtEmissaoCompra",
                    compra."dtChegada"
-            FROM   "NotasFiscaisEletronicas" nota
+            FROM   "NFeEntradas" nota
             INNER JOIN "Fornecedores" fornecedor
                     ON fornecedor."codForn" = nota."codFornecedor"
             INNER JOIN "Compras" compra
@@ -159,7 +159,7 @@ export class NotasFiscaisRepository {
                    item."prodQtdNfe"::float8     AS "quantidade",
                    item."prodVlrUnNfe"           AS "valorUnitario",
                    item."prodVlrDescNfe"         AS "desconto"
-            FROM   "ProdutoNfe" item
+            FROM   "ProdutoNfeEntradas" item
             INNER JOIN "Produtos" produto
                     ON produto."codProd" = item."codProduto"
             WHERE  item."modelo"        = ${id.modelo}
@@ -175,10 +175,10 @@ export class NotasFiscaisRepository {
     nota: CabecalhoNotaFiscalGravacao,
     codUser: number,
     transaction?: postgres.TransactionSql
-  ): Promise<NotasFiscaisEletronicas> {
+  ): Promise<NFeEntradas> {
     const client = transaction ?? sql;
-    const [row] = await client<NotasFiscaisEletronicas[]>`
-            INSERT INTO "NotasFiscaisEletronicas"
+    const [row] = await client<NFeEntradas[]>`
+            INSERT INTO "NFeEntradas"
             (
                 "modelo",
                 "numero",
@@ -216,7 +216,7 @@ export class NotasFiscaisRepository {
   ): Promise<void> {
     const client = transaction ?? sql;
     await client`
-            INSERT INTO "ProdutoNfe"
+            INSERT INTO "ProdutoNfeEntradas"
             (
                 "modelo",
                 "numero",
@@ -252,10 +252,10 @@ export class NotasFiscaisRepository {
     justificativaCancelamento: string,
     codUser: number,
     transaction?: postgres.TransactionSql
-  ): Promise<NotasFiscaisEletronicas | null> {
+  ): Promise<NFeEntradas | null> {
     const client = transaction ?? sql;
-    const [row] = await client<NotasFiscaisEletronicas[]>`
-            UPDATE "NotasFiscaisEletronicas"
+    const [row] = await client<NFeEntradas[]>`
+            UPDATE "NFeEntradas"
             SET "justificativaCancelamento" = ${justificativaCancelamento},
                 "isActive"                  = false,
                 "codUser"                   = ${codUser},

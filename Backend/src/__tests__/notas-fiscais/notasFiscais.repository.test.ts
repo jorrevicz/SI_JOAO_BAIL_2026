@@ -185,7 +185,7 @@ describe('NotasFiscaisRepository (rollback)', () => {
 
       await expect(criarNotaDeTeste(transaction, compra)).rejects.toMatchObject({
         code: '23505',
-        constraint_name: 'NotasFiscaisEletronicas_pkey',
+        constraint_name: 'NFeEntradas_pkey',
       });
     });
   });

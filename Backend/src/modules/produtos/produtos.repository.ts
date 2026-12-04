@@ -180,7 +180,7 @@ export class ProdutosRepository {
 
     const [rowNfe] = await client`
             SELECT 1
-            FROM "ProdutoNfe"
+            FROM "ProdutoNfeEntradas"
             WHERE "codProduto" = ${id}
             LIMIT 1
         `;

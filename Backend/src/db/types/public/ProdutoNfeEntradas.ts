@@ -5,8 +5,8 @@ import type { ProdutosCodProd } from './Produtos';
 import type { ComprasModelo, ComprasNumero, ComprasSerie } from './Compras';
 import type { FornecedoresCodForn } from './Fornecedores';
 
-/** Represents the table public.ProdutoNfe */
-export default interface ProdutoNfe {
+/** Represents the table public.ProdutoNfeEntradas */
+export default interface ProdutoNfeEntradas {
   codProduto: ProdutosCodProd;
 
   modelo: ComprasModelo;
@@ -30,8 +30,8 @@ export default interface ProdutoNfe {
   codUser: number | null;
 }
 
-/** Represents the initializer for the table public.ProdutoNfe */
-export interface ProdutoNfeInitializer {
+/** Represents the initializer for the table public.ProdutoNfeEntradas */
+export interface ProdutoNfeEntradasInitializer {
   codProduto: ProdutosCodProd;
 
   modelo: ComprasModelo;
@@ -57,8 +57,8 @@ export interface ProdutoNfeInitializer {
   codUser?: number | null;
 }
 
-/** Represents the mutator for the table public.ProdutoNfe */
-export interface ProdutoNfeMutator {
+/** Represents the mutator for the table public.ProdutoNfeEntradas */
+export interface ProdutoNfeEntradasMutator {
   codProduto?: ProdutosCodProd;
 
   modelo?: ComprasModelo;

@@ -85,7 +85,7 @@ export class ComprasRepository {
                    transportadora."transportadora",
                    condicao."descricao" AS "condicaoPagamento",
                    ( SELECT CASE WHEN nota."isActive" THEN 'Gerada' ELSE 'Cancelada' END
-                     FROM   "NotasFiscaisEletronicas" nota
+                     FROM   "NFeEntradas" nota
                      WHERE  nota."modelo"        = compra."modelo"
                      AND    nota."numero"        = compra."numero"
                      AND    nota."serie"         = compra."serie"
@@ -124,7 +124,7 @@ export class ComprasRepository {
                    transportadora."transportadora",
                    condicao."descricao" AS "condicaoPagamento",
                    ( SELECT CASE WHEN nota."isActive" THEN 'Gerada' ELSE 'Cancelada' END
-                     FROM   "NotasFiscaisEletronicas" nota
+                     FROM   "NFeEntradas" nota
                      WHERE  nota."modelo"        = compra."modelo"
                      AND    nota."numero"        = compra."numero"
                      AND    nota."serie"         = compra."serie"

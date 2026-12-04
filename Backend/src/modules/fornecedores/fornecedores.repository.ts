@@ -170,9 +170,9 @@ export class FornecedoresRepository {
                 OR
                 EXISTS ( SELECT 1 FROM "ContasAPagar"            WHERE "codFornecedor" = ${id} AND "isActive" = true )
                 OR
-                EXISTS ( SELECT 1 FROM "NotasFiscaisEletronicas" WHERE "codFornecedor" = ${id} AND "isActive" = true )
+                EXISTS ( SELECT 1 FROM "NFeEntradas" WHERE "codFornecedor" = ${id} AND "isActive" = true )
                 OR
-                EXISTS ( SELECT 1 FROM "VeiculoNfe"              WHERE "codFornecedor" = ${id} )
+                EXISTS ( SELECT 1 FROM "VeiculoNfeEntradas"              WHERE "codFornecedor" = ${id} )
                 AS "temDependentes"
         `;
 

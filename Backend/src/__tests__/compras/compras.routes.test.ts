@@ -29,8 +29,8 @@ describe('Compras routes', () => {
         `;
 
     // NF-e e contas a pagar geradas pelo lançamento das compras do fornecedor de teste.
-    await sql`DELETE FROM "ProdutoNfe"              WHERE "codFornecedor" = ${compra.codForn}`;
-    await sql`DELETE FROM "NotasFiscaisEletronicas" WHERE "codFornecedor" = ${compra.codForn}`;
+    await sql`DELETE FROM "ProdutoNfeEntradas"              WHERE "codFornecedor" = ${compra.codForn}`;
+    await sql`DELETE FROM "NFeEntradas" WHERE "codFornecedor" = ${compra.codForn}`;
     await sql`
             DELETE FROM "ContasAPagar"
             WHERE "codFornecedor" = ${compra.codForn}

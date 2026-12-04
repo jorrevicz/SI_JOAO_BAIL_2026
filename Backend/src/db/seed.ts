@@ -894,7 +894,7 @@ async function seedCompras(): Promise<void> {
   // mesmas chaves (chave primária composta), datas de emissão e chegada da compra e itens
   // copiados dela; sem chave de acesso nem tributação.
   const notaCriada = await sql`
-    INSERT INTO "NotasFiscaisEletronicas"
+    INSERT INTO "NFeEntradas"
       ( "modelo", "numero", "serie", "codFornecedor", "dhEmiNfe", "dhSaiNfe", "fretePorConta" )
     VALUES
       ( ${compra.modelo}, ${compra.numero}, ${compra.serie}, ${fornecedor.codForn},
@@ -906,7 +906,7 @@ async function seedCompras(): Promise<void> {
   if (notaCriada.length > 0) {
     for (const item of itens) {
       await sql`
-        INSERT INTO "ProdutoNfe"
+        INSERT INTO "ProdutoNfeEntradas"
           ( "modelo", "numero", "serie", "codFornecedor", "codProduto", "prodQtdNfe", "prodVlrUnNfe", "prodVlrDescNfe" )
         VALUES
           ( ${compra.modelo}, ${compra.numero}, ${compra.serie}, ${fornecedor.codForn}, ${item.codProduto},

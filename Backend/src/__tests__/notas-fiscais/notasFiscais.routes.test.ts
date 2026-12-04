@@ -31,8 +31,8 @@ describe('Notas fiscais routes', () => {
             SELECT "codPais" FROM "Estados" WHERE "codEstado" = ${cidade.codEstado}
         `;
 
-    await sql`DELETE FROM "ProdutoNfe"              WHERE "codFornecedor" = ${base.codForn}`;
-    await sql`DELETE FROM "NotasFiscaisEletronicas" WHERE "codFornecedor" = ${base.codForn}`;
+    await sql`DELETE FROM "ProdutoNfeEntradas"              WHERE "codFornecedor" = ${base.codForn}`;
+    await sql`DELETE FROM "NFeEntradas" WHERE "codFornecedor" = ${base.codForn}`;
     await sql`DELETE FROM "ContasAPagar"            WHERE "codFornecedor" = ${base.codForn}`;
     await sql`DELETE FROM "CompraParcelas" WHERE "codForn" = ${base.codForn}`;
     await sql`DELETE FROM "CompraProduto"  WHERE "codForn" = ${base.codForn}`;

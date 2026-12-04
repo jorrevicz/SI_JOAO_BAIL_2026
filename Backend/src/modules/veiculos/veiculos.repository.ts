@@ -123,7 +123,7 @@ export class VeiculosRepository {
             SELECT
                 EXISTS ( SELECT 1 FROM "Transportadoras" WHERE "codVeiculo" = ${id} AND "isActive" = true )
                 OR
-                EXISTS ( SELECT 1 FROM "VeiculoNfe"      WHERE "codVeiculo" = ${id} )
+                EXISTS ( SELECT 1 FROM "VeiculoNfeEntradas"      WHERE "codVeiculo" = ${id} )
                 AS "temDependentes"
         `;
 
