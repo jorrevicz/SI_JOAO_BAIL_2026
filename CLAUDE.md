@@ -505,6 +505,10 @@ compra e financeiro. Web API REST + SPA.
 > são `NFeEntradas`/`ProdutoNfeEntradas`/`VeiculoNfeEntradas` (migration `renomear-nfe-entrada`);
 > as notas anteriores deste arquivo usam os nomes antigos. Módulo e rotas não mudaram.
 >
+> **Vendas: consultas (T-151):** migration `vendas` e módulo `vendas` (`GET /api/vendas`, `/validar`,
+> `/:numero/:modelo/:serie/:codCliente`). (`modelo`, `serie`, `numero`) é único entre clientes.
+> Sem lançamento, NF-e de saída ou contas até a T-152.
+>
 > **Próximo passo:** Fase 5 — Vendas (cliente na chave, NF-e de entrada e de saída em tabelas
 > separadas, sem supertipo);
 > por ser a primeira origem de Contas a Receber, leva a geração, o cancelamento pela origem e a

@@ -492,9 +492,13 @@ o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
   - **Aceite:** consultas das notas de entrada sem mudança de contrato. **Dep:** EP-09
   - **Feito:** migration `renomear-nfe-entrada` (tabelas, constraints e índices), tipos,
     repositórios, `errorHandler`, seed e docs 05/06. Módulo e rotas `notas-fiscais` inalterados.
-- [ ] **T-151 — Vendas: consultas (Lote V-1)** — migration `Vendas`/`VendaProduto`/
+- [x] **T-151 — Vendas: consultas (Lote V-1)** — migration `Vendas`/`VendaProduto`/
       `VendaParcelas` com chave (`numero`, `modelo`, `serie`, `codCliente`); `GET` e
       `/validar`; seed. **Dep:** T-150
+  - **Feito:** migration `vendas` (com (`modelo`, `serie`, `numero`) único entre clientes),
+    módulo `vendas` (`GET` lista/chave/`validar`, `vlrTotal` calculado), RN002 em clientes,
+    produtos, transportadoras, condições e formas de pagamento; venda de exemplo no seed (sem
+    NF-e nem contas, que chegam na T-152).
 - [ ] **T-152 — Lançar venda (Lote V-2)** — `POST /api/vendas`: baixa de estoque (409 se
       insuficiente), totais e parcelas calculados no Backend, NF-e de saída e Contas a
       Receber na mesma transação; a baixa de Contas a Receber passa a calcular multa/desconto

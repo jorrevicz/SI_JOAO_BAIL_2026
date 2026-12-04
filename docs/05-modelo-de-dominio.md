@@ -248,6 +248,16 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 
 ---
 
+## Vendas *(Fase 5 — consultas implementadas)*
+
+### Vendas
+- **Atributos:** `numero`, `modelo`, `serie`, `codCliente`, `codTransp`, `codCondDePag`, `dtEmissao`, `dtSaida`, `frete`, `seguro`, `despesas`, `justificativaCancelamento` e auditoria; itens em `VendaProduto` e parcelas em `VendaParcelas`.
+- Chave (`numero`, `modelo`, `serie`, `codCliente`). O documento é emitido pela empresa: (`modelo`, `serie`, `numero`) não se repete entre clientes, nem após cancelamento.
+- `vlrTotal` não é persistido: produtos + frete + seguro + despesas, calculado a cada leitura.
+- **Operações:** `consultarVendas()`, `validarChave()`; lançamento (T-152) e cancelamento (T-153) pendentes.
+
+---
+
 ## 6. Compras
 
 Registro de compras a fornecedores e os itens comprados. Operação transacional crítica

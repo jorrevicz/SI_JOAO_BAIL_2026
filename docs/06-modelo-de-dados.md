@@ -148,6 +148,13 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 | `CompraProduto` | (`numero`, `modelo`, `serie`, `codForn`, `codProduto`) | → `Compras` (composta de 4 colunas), → `Produtos` | `quantidade` INTEGER (> 0), `valorUnitario` Decimal(10,2), `desconto` Decimal(10,2) (def. 0 — desconto só por item); `unidade` VarChar(4) obrigatória — unidade do item naquela compra (RN020), independente de `Produtos.undProduto` |
 | `CompraParcelas` | (`numero`, `modelo`, `serie`, `codForn`, `numParcela`) | → `Compras` (composta de 4 colunas), → `FormaDePagamento` | `valor` Decimal(10,2) (> 0), `dtVencimento` TimestampTz(3); parcelas próprias da compra (RN022/RN023), sem `isActive` |
 
+### Vendas
+| Tabela | PK | FKs | Campos notáveis |
+|--------|----|-----|-----------------|
+| `Vendas` | (`numero`, `modelo`, `serie`, `codCliente`) | → `Clientes`, → `Transportadoras` (anulável), → `CondicaoDePagamento` | `dtEmissao` obrigatória e `dtSaida` opcional (`DATE`), `frete`/`seguro`/`despesas` Decimal(10,2), `justificativaCancelamento`; único (`modelo`, `serie`, `numero`) |
+| `VendaProduto` | chave da venda + `codProduto` | → `Vendas` (composta), → `Produtos` | `quantidade` (> 0), `valorUnitario`, `desconto`, `unidade` |
+| `VendaParcelas` | chave da venda + `numParcela` | → `Vendas` (composta), → `FormaDePagamento` | `valor` (> 0), `dtVencimento` `DATE` |
+
 ### Fiscal
 | Tabela | PK | FKs | Campos notáveis |
 |--------|----|-----|-----------------|
