@@ -107,7 +107,7 @@ export class CondicoesPagamentoRepository {
   }
 
   /**
-   * Só considera referências externas (Clientes e Compras). "Parcelas" ficam de fora de
+   * Só considera referências externas (Clientes, Compras e OS). "Parcelas" ficam de fora de
    * propósito: são filho embutido da condição, gerenciado de forma atômica junto dela
    * (RN003–RN006) e removido em cascata quando a condição é excluída.
    */
@@ -117,6 +117,8 @@ export class CondicoesPagamentoRepository {
             SELECT 1 FROM "Clientes" WHERE "codCondDePag" = ${id} AND "isActive" = true
             UNION ALL
             SELECT 1 FROM "Compras"  WHERE "codCondDePag" = ${id} AND "isActive" = true
+            UNION ALL
+            SELECT 1 FROM "OrdemDeServicos" WHERE "codCondDePag" = ${id} AND "isActive" = true
             LIMIT 1
         `;
 
