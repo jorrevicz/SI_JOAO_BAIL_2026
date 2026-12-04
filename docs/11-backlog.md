@@ -424,11 +424,16 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
 
 ### Frontend pendente do Lote OS-B
 
-- [ ] **T-140 — Telas dos catálogos de apoio da OS** — CRUD de Cargos, Funcionários,
+- [x] **T-140 — Telas dos catálogos de apoio da OS** — CRUD de Cargos, Funcionários,
       Serviços e Peças (mesmo padrão de tabela + modal dos demais cadastros). **Dep:** backend do OS-B
-  - **Feito (parte 1):** páginas **Cargos** e **Funcionários**; `CargoConsulta` com cadastro
-    embutido; `GET /api/funcionarios` passou a trazer `cidade` e `cargo` (LEFT JOIN).
-    Faltam Serviços e Peças.
+  - **Feito:** páginas **Cargos**, **Funcionários**, **Serviços** e **Peças**; consultas com
+    cadastro embutido (`CargoConsulta`, `ServicoConsulta`, `PecaConsulta`);
+    `GET /api/funcionarios` traz `cidade`/`cargo` (LEFT JOIN). Serviço e peça dos itens
+    embutidos do diagnóstico e da execução da OS passaram a ser escolhidos por
+    `CampoConsulta`.
+  - **Revisto:** o responsável saiu do catálogo de serviços e passou a ser definido a cada
+    execução (`ServicosOdS.codFuncionario`, migration `responsavel-do-servico-na-execucao`);
+    o serviço tem só descrição e valor.
 - [ ] **T-141 — Aprovação do orçamento de peças** — aprovar/reprovar por item
       (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`), refletindo a `situacao` da OS. **Dep:** backend do OS-B
 

@@ -152,9 +152,8 @@ compra e financeiro. Web API REST + SPA.
 > (`TecnicoConsulta`, em `pages/funcionarios/`) que lista `Funcionarios` filtrados por
 > `Cargos.cargo = 'Técnico'` (comparação normalizada, sem acento/maiúsculas) — mesmo
 > padrão de `Consultar` + campos somente para verificação já usado em
-> `ProcedimentoOdSForm`/`ClienteConsulta`; o técnico não é persistido em `ServicosOdS`
-> (a tabela não tem essa coluna — ver [docs/05 §8](docs/05-modelo-de-dominio.md#servicosods-associativa-os--servico)),
-> é só conferência no ato do lançamento.
+> `ProcedimentoOdSForm`/`ClienteConsulta`. O técnico escolhido é gravado em
+> `ServicosOdS.codFuncionario` (ver nota "Responsável do serviço na execução" abaixo).
 >
 > **Equipamento no diagnóstico:** a ficha técnica da máquina (`Equipamentos`: SO, socket,
 > RAM, placa-mãe, BIOS, armazenamento…) deixou de ser preenchida na abertura e passou a
@@ -169,14 +168,27 @@ compra e financeiro. Web API REST + SPA.
 > `OrdemServicoForm` e entrou no `DiagnosticoModal` (a mensagem de erro do Zod chega
 > pelo campo `equipamento`, já que o `validate` usa só o primeiro segmento do caminho).
 >
-> **Telas de Cargos e Funcionários (T-140, parte 1):** páginas **Cargos** e **Funcionários**
-> (menu Atendimento) no padrão tabela + modal; o `FuncionarioForm` escolhe cargo
-> (`CargoConsulta`, com cadastro embutido) e cidade (`CidadeConsulta`) pelo `CampoConsulta`.
+> **Telas dos catálogos de apoio da OS (T-140):** páginas **Cargos**, **Funcionários**,
+> **Serviços** e **Peças** (menu Atendimento) no padrão tabela + modal, com consultas de
+> cadastro embutido (`CargoConsulta`, `ServicoConsulta`, `PecaConsulta`). O
+> `FuncionarioForm` escolhe cargo e cidade pelo `CampoConsulta`. Nos itens embutidos da OS,
+> serviço (`ServicoOdSForm`, na execução) e peça (`OrcamentoPecaOdSForm`, no diagnóstico;
+> `SubstituirPecaOdSForm`, na execução) deixaram de ter código e descrição digitados à mão:
+> a descrição vem da consulta e o valor unitário do serviço, do catálogo (somente leitura).
 >
-> **Ainda fora deste lote:** telas de cadastro (CRUD completo) de `Servicos` e `Pecas` —
-> só existem no backend. A UI de
-> aprovação/reprovação de orçamento de peças (`aprovarOrcamentoPeca()`/
-> `reprovarOrcamentoPeca()`) também ainda não tem tela própria.
+> **Responsável do serviço na execução:** o serviço do catálogo ficou só com descrição e
+> valor — migration `responsavel-do-servico-na-execucao` move `codFuncionario` de `Servicos`
+> para `ServicosOdS` (obrigatório, FK para `Funcionarios`; as linhas existentes herdaram o
+> responsável do catálogo). Cada item de `PATCH .../execucao` exige `codFuncionario`;
+> `RegistrarExecucao` confere que o funcionário existe e tem cargo Técnico (`EhCargoTecnico`,
+> comparação sem acento/maiúsculas, mesma regra da `TecnicoConsulta`; senão 400) e grava o
+> responsável na criação e na atualização da linha; `ListByOS` devolve também o nome (`funcionario`). O
+> `HasDependents` de Funcionários passou a contar `ServicosOdS`. Frontend: `ServicoForm` sem
+> responsável; `ExecucaoModal` envia e recarrega o técnico de cada serviço (antes o tirava do
+> catálogo) e, como a consulta da OS, mostra a coluna Técnico.
+>
+> **Ainda fora deste lote:** a UI de aprovação/reprovação de orçamento de peças
+> (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`) ainda não tem tela própria (T-141).
 >
 > **Datas de Contas a Pagar/Receber obrigatórias, com hora e fuso:** `dtEmissao` e
 > `dtVencimento` de `ContasAPagar`/`ContasAReceber` eram opcionais e passaram a ser
@@ -249,14 +261,16 @@ compra e financeiro. Web API REST + SPA.
 > (`shared/validation/dadosPessoais.schema.ts`), colunas nullable no banco.
 >
 > **Campos de consulta editáveis:** nos formulários, o código do campo de consulta (cidade,
-> estado, país, cliente, fornecedor, veículo, condição/forma de pagamento, categoria, técnico)
+> estado, país, cliente, fornecedor, veículo, condição/forma de pagamento, categoria, técnico,
+> cargo, funcionário, serviço, peça)
 > pode ser digitado à mão ou escolhido pelo botão "Consultar" (`CampoConsulta` +
 > `useCampoConsulta`, em `Frontend/src/components/campoConsulta` e `hooks/campoConsulta.ts`);
 > a descrição ao lado continua somente leitura. Ao sair do campo o código é buscado na API
 > (preenche a descrição); ao salvar (ou ao "Adicionar", nos itens embutidos de Parcela,
 > Categoria do produto e Serviço da OS) a existência é conferida de novo e um código
 > inexistente bloqueia o envio com erro no campo (404 → "Código N não encontrado.").
-> O técnico digitado também precisa ter cargo Técnico, como na consulta.
+> O técnico digitado também precisa ter cargo Técnico, como na consulta (e o Backend confere
+> de novo ao registrar a execução).
 >
 > **Fase 4 — Compras (prioridade sobre o restante da Fase OS), Lotes C-0 a C-4 concluídos:**
 > plano em lotes C-0 a C-5 no [roadmap](docs/09-roadmap.md#fase-4--compras-e-nf-e--prioridade-sobre-a-fase-os).
@@ -460,8 +474,7 @@ compra e financeiro. Web API REST + SPA.
 > (`OrdemServicoConsulta`), que mostra o formulário completo da ordem com todos os campos
 > bloqueados, a partir de `GET /api/ordens-servico/:numOdS`.
 >
-> **Próximo passo:** telas pendentes do Lote OS-B (Servicos/Pecas e
-> aprovação de orçamento de peças) → Lote OS-C (encerramento da OS gerando NFS-e própria e
+> **Próximo passo:** aprovação de orçamento de peças (T-141, último item do Lote OS-B) → Lote OS-C (encerramento da OS gerando NFS-e própria e
 > uma Conta a Receber por parcela; Contas a Receber passam a ser só geradas, como Contas a
 > Pagar) → Fase 5 — Vendas (cliente na chave, NF-e generalizada em entrada/saída). Ver
 > [roadmap](docs/09-roadmap.md) e EP-14/EP-15 do [backlog](docs/11-backlog.md).

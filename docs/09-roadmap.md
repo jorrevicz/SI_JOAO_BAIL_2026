@@ -346,10 +346,12 @@ de backend + frontend, consultas antes de escrita:
        `reprovarOrcamentoPeca()`).
 3. [x] **Frontend:** execução da OS (`ExecucaoModal`) — serviços efetuados (com consulta
        de técnico, `TecnicoConsulta`), peças substituídas e observações técnicas.
-4. [ ] **Frontend:** telas de cadastro (CRUD) de `Cargos`, `Funcionarios`, `Servicos` e
-       `Pecas` — ✓ Cargos e Funcionários (listagem de funcionários com cidade e cargo ao
-       lado dos códigos; cargo e cidade escolhidos por consulta no formulário); faltam
-       Serviços e Peças.
+4. [x] **Frontend:** telas de cadastro (CRUD) de `Cargos`, `Funcionarios`, `Servicos` e
+       `Pecas`, com consultas de cadastro embutido; a listagem de funcionários traz cidade e
+       cargo ao lado dos códigos. Serviço e peça dos itens embutidos do diagnóstico e da
+       execução passaram a ser escolhidos por consulta. O serviço do catálogo tem só
+       descrição e valor: o técnico responsável é definido a cada execução
+       (`ServicosOdS.codFuncionario`).
 5. [ ] **Frontend:** aprovação/reprovação do orçamento de peças por item
        (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`, já no backend).
 
@@ -364,8 +366,7 @@ de backend + frontend, consultas antes de escrita:
 > documentado como classificação livre da OS, não status — ver
 > [Modelo de Domínio § Atendimento](05-modelo-de-dominio.md#8-atendimento-ordem-de-serviço).
 >
-> **▶ Próximo passo:** itens 4 e 5 (telas dos catálogos de apoio e aprovação de peças) e,
-> em seguida, o [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega).
+> **▶ Próximo passo:** item 5 (aprovação de peças, T-141) e, em seguida, o [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega).
 
 ### Lote OS-C — Encerramento (NFS-e + Contas a Receber) e Entrega
 
