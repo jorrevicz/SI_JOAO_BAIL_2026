@@ -145,7 +145,7 @@ compra e financeiro. Web API REST + SPA.
 > `OrcamentoPecasOdS`; `registrarExecucaoOS()` reconcilia `ServicosOdS` e atualiza
 > `obsTecnica` (schema/service/repository e os 4 arquivos de teste do módulo
 > `ordens-servico` foram ajustados). **`DiagnosticoModal`** exibe, nessa ordem,
-> checklist de procedimentos → histórico de manutenção → equipamento → orçamento de peças;
+> equipamento → checklist de procedimentos → histórico de manutenção → orçamento de peças;
 > **`ExecucaoModal`** exibe serviços efetuados → peças substituídas (agora com tela
 > própria, ligada a `registrarSubstituicaoPecasOS()`, que já existia só no backend) →
 > observações técnicas. O registro de serviço efetuado ganhou consulta de técnico
