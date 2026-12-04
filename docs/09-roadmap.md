@@ -388,7 +388,7 @@ nota e **uma Conta a Receber por parcela**; cancelar a OS cancela tudo junto. A 
        (`numero`, `modelo`, `serie`, `codCliente`, `parcela`). Parcelas pela condição da OS
        reaproveitando `CalcularParcelasCompra`/`DecomporParcelasPrice` (extrair para
        `shared/` se preciso).
-3. [ ] **Backend:** **Contas a Receber passam a ser geradas** (igual a Contas a Pagar) —
+3. [x] **Backend:** **Contas a Receber passam a ser geradas** (igual a Contas a Pagar) —
        remover o `POST` manual e o `PATCH .../cancelar` avulso; migration para
        `valorBaixa`/`dtBaixa` voltarem a ser anuláveis (como `contas-a-pagar-em-aberto`);
        baixa (`PATCH .../baixar` + `POST .../baixar/previa`) com multa/desconto pela

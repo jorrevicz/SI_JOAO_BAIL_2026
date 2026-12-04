@@ -234,25 +234,19 @@ Ativação comum: **clicar no item de menu** correspondente.
 
 ### Gerenciar Contas a Receber
 - **Ator:** Usuário · **RF:** RF12
-- **RN003 (transversal):** `cancelarContaReceber()` exige reautenticação — ver
-  [regras transversais](#regras-de-negócio-transversais).
-- **RN004 — Conta nasce já baixada (sem estado "em aberto"):** `valorBaixa` e `dtBaixa`
-  são **obrigatórios no cadastro** (botão **Lançar conta**); não há edição,
-  exclusão nem baixa posterior — mesma regra de
-  [Contas a Pagar](#gerenciar-contas-a-pagar). Só o cancelamento
-  (`cancelarContaReceber()`, 409 se já cancelada) é permitido.
+- **RN004 — Gerada pela origem:** não há cadastro, edição, exclusão nem cancelamento avulso.
+  A conta nasce **em aberto**, gerada pelo encerramento da OS (T-144) e, depois, pelas Vendas;
+  só a origem a cancela.
 - **RN005 — Data da baixa no lugar da emissão:** mesma regra de Contas a Pagar (sem
   `dtEmissao`; `dtVencimento` e `dtBaixa` obrigatórios, sem checagem cruzada) — ver RN005 de [Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar).
 - **RN006 — Ordenação da listagem:** a listagem é ordenada por **cliente**, depois por
   **número da nota** (`numero`) e, por fim, por **número da parcela** (`parcela`).
-- **Multa/desconto automáticos (pendente):** a regra de multa por atraso e desconto por
-  antecipação de Contas a Pagar (RN009) ainda **não** se aplica a Contas a Receber — a conta
-  a receber não tem vínculo com condição de pagamento; será implementada quando a conta passar
-  a ser gerada pelo encerramento da OS e pelas **Vendas** (ver
-  [Lote OS-C](09-roadmap.md#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) e
-  [Fase 5](09-roadmap.md#fase-5--vendas-e-nf-e-de-saída) do roadmap). Até lá,
-  `juro`/`multa`/`desconto` são informados no lançamento.
-- **Pós-condição:** lançar (já baixada), consultar e **cancelar** contas a receber.
+- **Baixa:** uma única vez, com data não futura (409 se cancelada ou já baixada);
+  `valorBaixa` = `vlrTotal`.
+- **Multa/desconto automáticos (pendente, T-144):** enquanto a origem não existe, a baixa
+  mantém a `multa` e o `desconto` gravados. Os percentuais da condição de pagamento da OS
+  entram junto com a NFS-e.
+- **Pós-condição:** consultar e **registrar a baixa** de contas a receber.
 
 ### Gerenciar Ordem de Serviço
 - **Atores:** Usuário, **Técnico**, **Cliente** (cada um em fluxo próprio) · **RF:** RF16

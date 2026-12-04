@@ -496,6 +496,11 @@ compra e financeiro. Web API REST + SPA.
 > (`OrdemServicoConsulta`), que mostra o formulário completo da ordem com todos os campos
 > bloqueados, a partir de `GET /api/ordens-servico/:numOdS`.
 >
+> **Contas a Receber geradas pela origem (T-143):** sem `POST` nem cancelamento avulso; a conta
+> nasce em aberto (migration `contas-a-receber-em-aberto`) e só recebe a baixa. Supersede, para
+> Contas a Receber, a nota "nascem já baixadas". Geração, cancelamento pela origem e
+> multa/desconto pela condição da OS chegam com a T-144.
+>
 > **Próximo passo:** Lote OS-C (encerramento da OS gerando NFS-e própria e
 > uma Conta a Receber por parcela; Contas a Receber passam a ser só geradas, como Contas a
 > Pagar) → Fase 5 — Vendas (cliente na chave, NF-e generalizada em entrada/saída). Ver

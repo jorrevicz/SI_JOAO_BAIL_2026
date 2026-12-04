@@ -237,16 +237,14 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 - `dtVencimento` e `valor` são a nomenclatura unificada dos antigos `vencRecibo`/`vlrRecibo`
   — mesmo nome usado em `ContasAPagar`.
 - `juro`, `desconto` e `multa` são os encargos apurados no título. `valorBaixa` e `dtBaixa`
-  registram o valor e a data em que o título foi efetivamente quitado — **obrigatórios no
-  cadastro**: a conta nasce já baixada (sem estado "em aberto").
-  `justificativaCancelamento` é preenchida por `cancelarContaReceber()` (mesma dinâmica de
-  `Compras`/`ContasAPagar`).
-- **Cancelamento:** `cancelarContaReceber()` é a única operação após o cadastro (sem edição,
-  exclusão ou baixa) e vale mesmo para conta baixada, uma única vez; exige também **reautenticação** do usuário (RN003 transversal, ver
-  [Segurança](08-seguranca-e-autenticacao.md#reautenticação-para-cancelamento-rn003)).
+  registram o valor e a data da quitação — **nulos enquanto a conta está em aberto**.
+  `justificativaCancelamento` é preenchida no cancelamento pela origem.
+- **Geração, baixa e cancelamento:** não há cadastro nem cancelamento avulso. A conta é gerada
+  em aberto pela origem (encerramento da OS, T-144) e cancelada só por ela; a única operação
+  do usuário é a baixa, uma vez, que grava `valorBaixa` = `vlrTotal`.
 - **Ordenação da listagem:** cliente → número da nota (`numero`) → número da parcela (`parcela`).
 - `vlrTotal` *(calculado, não persistido — 3FN)* — `valor + juro + multa − desconto`, calculado pelo Backend a cada leitura (`shared/conta/contaTotal.ts`) e devolvido junto da conta; `POST .../calcular` dá a prévia ao formulário, que o exibe sob os campos de valor e encargos.
-- **Operações:** `consultarContasReceber()`, `adicionarContaReceber()` (já baixada), `cancelarContaReceber()`
+- **Operações:** `consultarContasReceber()`, `registrarBaixa()`; criação e cancelamento são internos à origem
 
 ---
 

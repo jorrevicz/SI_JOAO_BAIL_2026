@@ -454,11 +454,15 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
     `DECIMAL(10,2)` — migration `valores-unitarios-da-os`); condição e forma de pagamento usadas por OS não são excluídas. Os
     estados finais já existiam em `SITUACAO_ODS` (sem DDL). A gravação de condição e
     parcelas fica para a T-144.
-- [ ] **T-143 — Contas a Receber geradas pela origem** — remover `POST` manual e
+- [x] **T-143 — Contas a Receber geradas pela origem** — remover `POST` manual e
       `PATCH .../cancelar` avulso; `valorBaixa`/`dtBaixa` anuláveis (conta nasce em aberto);
       baixa com multa/desconto pela condição da origem (`PATCH .../baixar`,
       `POST .../baixar/previa`); cancelamento só pela origem.
   - **Aceite:** igual a Contas a Pagar — sem rota de cadastro/cancelamento avulso (404). **Dep:** T-142
+  - **Feito:** migration `contas-a-receber-em-aberto`; rotas `POST` e `.../cancelar` removidas;
+    `.../baixar` e `.../baixar/previa`; tela só com Consultar/Registrar baixa. Passam para a
+    T-144, que cria a origem: geração das contas, cancelamento pela origem e multa/desconto
+    pela condição (hoje a baixa mantém os valores gravados).
 - [ ] **T-144 — `encerrarOS()` com NFS-e** — tabela de NFS-e própria (separada da NF-e de
       produtos) com os serviços da OS como itens; na mesma transação gera a nota e uma Conta
       a Receber por parcela (chave `numero`, `modelo`, `serie`, `codCliente`, `parcela`).
