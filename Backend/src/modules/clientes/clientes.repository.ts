@@ -167,6 +167,11 @@ export class ClientesRepository {
             FROM "ContasAReceber"
             WHERE "codCliente" = ${id}
             AND "isActive" = true
+            UNION ALL
+            SELECT 1
+            FROM "Vendas"
+            WHERE "codCliente" = ${id}
+            AND "isActive" = true
             LIMIT 1
         `;
 

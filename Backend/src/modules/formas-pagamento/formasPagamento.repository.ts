@@ -115,6 +115,15 @@ export class FormasPagamentoRepository {
             FROM   "ParcelasOdS" parcela
             JOIN   "OrdemDeServicos" ordem ON ordem."numOdS" = parcela."numOdS"
             WHERE  parcela."codFormaDePag" = ${id} AND ordem."isActive" = true
+            UNION ALL
+            SELECT 1
+            FROM   "VendaParcelas" parcela
+            JOIN   "Vendas" venda
+                   ON  venda."numero"     = parcela."numero"
+                   AND venda."modelo"     = parcela."modelo"
+                   AND venda."serie"      = parcela."serie"
+                   AND venda."codCliente" = parcela."codCliente"
+            WHERE  parcela."codFormaDePag" = ${id} AND venda."isActive" = true
             LIMIT 1
         `;
 

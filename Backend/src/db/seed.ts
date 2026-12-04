@@ -1237,6 +1237,56 @@ async function seedOrdensServico(codProcedimentoMap: Record<string, number>): Pr
   }
 }
 
+// Venda de exemplo, só consultável por ora: sem NF-e de saída nem contas a receber (T-152).
+async function seedVendas(): Promise<void> {
+  const [cliente] = await sql`
+    SELECT "codCliente", "codCondDePag" FROM "Clientes" WHERE "cliente" = 'ANA PAULA LIMA' LIMIT 1
+  `;
+  const [mouse] = await sql`
+    SELECT "codProd" FROM "Produtos" WHERE "produto" = 'MOUSE LOGITECH MX MASTER 3S SEM FIO' LIMIT 1
+  `;
+  const [pix] = await sql`
+    SELECT "codFormaDePag" FROM "FormaDePagamento" WHERE "formaDePag" = 'PIX' LIMIT 1
+  `;
+
+  if (!cliente || !mouse || !pix) {
+    throw new Error('Cliente/Produto/Forma de pagamento de referência não encontrados.');
+  }
+
+  await sql.begin(async (transaction) => {
+    const criada = await transaction`
+      INSERT INTO "Vendas"
+        ( "numero", "modelo", "serie", "codCliente", "codCondDePag", "dtEmissao", "dtSaida" )
+      VALUES
+        ( '000000501', '55', '01', ${cliente.codCliente}, ${cliente.codCondDePag},
+          '2026-09-25', '2026-09-25' )
+      ON CONFLICT DO NOTHING
+      RETURNING "numero"
+    `;
+
+    if (criada.length === 0) {
+      return;
+    }
+
+    await transaction`
+      INSERT INTO "VendaProduto"
+        ( "numero", "modelo", "serie", "codCliente", "codProduto", "quantidade", "valorUnitario", "unidade" )
+      VALUES
+        ( '000000501', '55', '01', ${cliente.codCliente}, ${mouse.codProd}, 1, 520.00, 'UN' )
+    `;
+    await transaction`
+      INSERT INTO "VendaParcelas"
+        ( "numero", "modelo", "serie", "codCliente", "numParcela", "codFormaDePag", "valor", "dtVencimento" )
+      VALUES
+        ( '000000501', '55', '01', ${cliente.codCliente}, 1, ${pix.codFormaDePag}, 520.00, '2026-10-25' )
+    `;
+    await transaction`
+      UPDATE "Produtos" SET "estoque" = "estoque" - 1
+      WHERE "codProd" = ${mouse.codProd} AND "estoque" > 0
+    `;
+  });
+}
+
 async function main() {
   console.log('Iniciando seed...');
 
@@ -1283,6 +1333,10 @@ async function main() {
   console.log('  Ordens de Serviço (Aparelhos, Equipamentos, OS)...');
   await seedOrdensServico(codProcedimentoMap);
   console.log('  -> 2 ordens de serviço (uma aberta, uma com diagnóstico e execução completos).');
+
+  console.log('  Vendas...');
+  await seedVendas();
+  console.log('  -> 1 venda.');
 
   console.log('Seed concluído.');
 }

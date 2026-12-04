@@ -172,6 +172,7 @@ export class TransportadorasRepository {
     const [{ temDependentes }] = await client`
             SELECT
                 EXISTS ( SELECT 1 FROM "Compras" WHERE "codTransp" = ${id} AND "isActive" = true )
+                OR EXISTS ( SELECT 1 FROM "Vendas" WHERE "codTransp" = ${id} AND "isActive" = true )
                 AS "temDependentes"
         `;
 

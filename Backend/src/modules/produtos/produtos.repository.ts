@@ -173,6 +173,10 @@ export class ProdutosRepository {
             SELECT 1
             FROM "CompraProduto"
             WHERE "codProduto" = ${id}
+            UNION ALL
+            SELECT 1
+            FROM "VendaProduto"
+            WHERE "codProduto" = ${id}
             LIMIT 1
         `;
 
