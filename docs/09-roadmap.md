@@ -378,8 +378,8 @@ nota e **uma Conta a Receber por parcela**; cancelar a OS cancela tudo junto. A 
 **NFS-e** (nota de serviço) **própria**, separada da NF-e de produtos da
 [Fase 5](#fase-5--vendas-e-nf-e-de-saída).
 
-1. [ ] **Backend:** migration — condição de pagamento na OS (`codCondDePag`), parcelas
-       próprias da OS (padrão `CompraParcelas`, reconciliadas por `numParcela`) e estados
+1. [x] **Backend:** migration — condição de pagamento na OS (`codCondDePag`), parcelas
+       próprias da OS (`ParcelasOdS`, padrão `CompraParcelas`, reconciliadas por `numParcela`) e estados
        finais `Concluída`/`Entregue`/`Cancelada` em `situacao`. O valor total é
        **calculado, não persistido** (Σ `ServicosOdS` + Σ `SubstituirPecasOdS`, 3FN).
 2. [ ] **Backend:** `encerrarOS()` — na mesma transação gera a **NFS-e** (tabela e itens

@@ -445,9 +445,15 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
 
 ### Lote OS-C — backend
 
-- [ ] **T-142 — Migration de encerramento** — `codCondDePag` na OS, parcelas próprias da OS
+- [x] **T-142 — Migration de encerramento** — `codCondDePag` na OS, parcelas próprias da OS
       (padrão `CompraParcelas`), estados finais `Concluída`/`Entregue`/`Cancelada`; valor
       total calculado a cada leitura (3FN). **Dep:** EP-07
+  - **Feito:** migration `encerramento-da-os` (`codCondDePag` anulável e `ParcelasOdS`);
+    `GET /api/ordens-servico/:numOdS` devolve `valorTotal` (serviços ao preço gravado no
+    lançamento, `ServicosOdS.vlrUnitario`, + peças substituídas; `vlrUnitarioPeca` passou a
+    `DECIMAL(10,2)` — migration `valores-unitarios-da-os`); condição e forma de pagamento usadas por OS não são excluídas. Os
+    estados finais já existiam em `SITUACAO_ODS` (sem DDL). A gravação de condição e
+    parcelas fica para a T-144.
 - [ ] **T-143 — Contas a Receber geradas pela origem** — remover `POST` manual e
       `PATCH .../cancelar` avulso; `valorBaixa`/`dtBaixa` anuláveis (conta nasce em aberto);
       baixa com multa/desconto pela condição da origem (`PATCH .../baixar`,
