@@ -247,8 +247,10 @@ Ativação comum: **clicar no item de menu** correspondente.
   **número da nota** (`numero`) e, por fim, por **número da parcela** (`parcela`).
 - **Multa/desconto automáticos (pendente):** a regra de multa por atraso e desconto por
   antecipação de Contas a Pagar (RN009) ainda **não** se aplica a Contas a Receber — a conta
-  a receber não tem vínculo com condição de pagamento; será implementada junto da operação
-  de **Vendas** (ver [roadmap](09-roadmap.md#fase-5--acesso-e-fluxos-adiados)). Até lá,
+  a receber não tem vínculo com condição de pagamento; será implementada quando a conta passar
+  a ser gerada pelo encerramento da OS e pelas **Vendas** (ver
+  [Lote OS-C](09-roadmap.md#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) e
+  [Fase 5](09-roadmap.md#fase-5--vendas-e-nf-e-de-saída) do roadmap). Até lá,
   `juro`/`multa`/`desconto` são informados no lançamento.
 - **Pós-condição:** lançar (já baixada), consultar e **cancelar** contas a receber.
 

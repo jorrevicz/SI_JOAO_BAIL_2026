@@ -10,8 +10,9 @@ Passo-a-passo de desenvolvimento do sistema, organizado em **épicos** (`EP-NN`)
   dados), e então EP-04 → EP-09. EP-12 é contínuo/transversal; EP-10/EP-11 conforme suas notas.
   **Concluídos até aqui:** EP-00→EP-07, EP-11 e EP-13 (cadastros, financeiro e Contas
   a Pagar/Receber com telas). **Fase 4 (Compras) e Lote C-5:** T-079 a T-083 e T-090
-  a T-092 concluídas (NF-e de entrada da compra); T-093/T-094 pendentes. Próximo: retomar
-  a Fase OS (a confirmar com o responsável).
+  a T-092 concluídas (NF-e de entrada da compra); T-093/T-094 pendentes, sem prioridade.
+  **Próximo:** EP-14 (telas pendentes da OS e encerramento com NFS-e + Contas a Receber
+  geradas) e depois EP-15 (Vendas e NF-e de saída) — ver [Roadmap](09-roadmap.md).
 - Dentro de um CRUD, siga sempre **consultas (Read) primeiro**, depois Create/Update/Delete.
 - Marque `[x]` ao concluir. Uma task só está "pronta" quando seus **critérios de aceite**
   passam (inclui testes Vitest quando aplicável).
@@ -416,8 +417,71 @@ soft-delete, auditoria e paginação por cursor.
 
 ---
 
+## EP-14 — Ordem de Serviço: telas pendentes e encerramento (NFS-e + Contas a Receber)
+**Fase:** OS (Lotes OS-B/OS-C) · **Docs:** [Roadmap](09-roadmap.md#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega), [Domínio](05-modelo-de-dominio.md#8-atendimento-ordem-de-serviço)
+**Objetivo:** concluir o frontend do Lote OS-B e encerrar a OS no modelo do lançamento de
+Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF06).
+
+### Frontend pendente do Lote OS-B
+
+- [ ] **T-140 — Telas dos catálogos de apoio da OS** — CRUD de Cargos, Funcionários,
+      Serviços e Peças (mesmo padrão de tabela + modal dos demais cadastros). **Dep:** backend do OS-B
+- [ ] **T-141 — Aprovação do orçamento de peças** — aprovar/reprovar por item
+      (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`), refletindo a `situacao` da OS. **Dep:** backend do OS-B
+
+### Lote OS-C — backend
+
+- [ ] **T-142 — Migration de encerramento** — `codCondDePag` na OS, parcelas próprias da OS
+      (padrão `CompraParcelas`), estados finais `Concluída`/`Entregue`/`Cancelada`; valor
+      total calculado a cada leitura (3FN). **Dep:** EP-07
+- [ ] **T-143 — Contas a Receber geradas pela origem** — remover `POST` manual e
+      `PATCH .../cancelar` avulso; `valorBaixa`/`dtBaixa` anuláveis (conta nasce em aberto);
+      baixa com multa/desconto pela condição da origem (`PATCH .../baixar`,
+      `POST .../baixar/previa`); cancelamento só pela origem.
+  - **Aceite:** igual a Contas a Pagar — sem rota de cadastro/cancelamento avulso (404). **Dep:** T-142
+- [ ] **T-144 — `encerrarOS()` com NFS-e** — tabela de NFS-e própria (separada da NF-e de
+      produtos) com os serviços da OS como itens; na mesma transação gera a nota e uma Conta
+      a Receber por parcela (chave `numero`, `modelo`, `serie`, `codCliente`, `parcela`).
+  - **Aceite:** falha em qualquer etapa faz rollback total. **Dep:** T-142, T-143
+- [ ] **T-145 — Entrega e cancelamento da OS** — `entreguePara`/`dtExecucao`; cancelar a OS
+      cancela NFS-e e contas (409 se alguma parcela já foi recebida). **Dep:** T-144
+
+### Lote OS-C — frontend
+
+- [ ] **T-146 — Telas de encerramento, NFS-e e Contas a Receber** — encerramento com
+      condição e parcelas ajustáveis, entrega, cancelamento; página Notas de Serviço (só
+      consulta); Contas a Receber só com Consultar/Baixar. **Dep:** T-145
+
+---
+
+## EP-15 — Vendas e NF-e de saída
+**Fase:** 5 · **Docs:** [Roadmap](09-roadmap.md#fase-5--vendas-e-nf-e-de-saída)
+**Objetivo:** venda de produtos ao cliente no modelo de Compras: lançamento atômico que baixa
+o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
+
+- [ ] **T-150 — Generalização da NF-e (Lote V-0)** — `NotasFiscaisEletronicas` como supertipo
+      com subtipos `NFeEntradas` (notas atuais, da compra) e `NFeSaidas` (da venda); itens e
+      veículo presos ao supertipo; definir a chave do supertipo no início da task.
+  - **Aceite:** consultas das notas de entrada sem mudança de contrato. **Dep:** EP-09
+- [ ] **T-151 — Vendas: consultas (Lote V-1)** — migration `Vendas`/`VendaProduto`/
+      `VendaParcelas` com chave (`numero`, `modelo`, `serie`, `codCliente`); `GET` e
+      `/validar`; seed. **Dep:** T-150
+- [ ] **T-152 — Lançar venda (Lote V-2)** — `POST /api/vendas`: baixa de estoque (409 se
+      insuficiente), totais e parcelas calculados no Backend, NF-e de saída e Contas a
+      Receber na mesma transação. **Dep:** T-151, T-143
+- [ ] **T-153 — Cancelar venda (Lote V-3)** — estorno de estoque e cancelamento da nota e
+      das contas (409 se parcela recebida). **Dep:** T-152
+
+### Frontend
+
+- [ ] **T-154 — Telas de vendas (Lote V-4)** — página Vendas, `VendaForm` no padrão de
+      `CompraForm` (cliente na chave), parcelas ajustáveis; Notas Fiscais com filtro
+      entrada/saída. **Dep:** T-153
+
+---
+
 ## EP-10 — Acesso e autenticação ⚠️ decisão adiada
-**Fase:** 5 · **Docs:** [Segurança](08-seguranca-e-autenticacao.md), [Casos de Uso](07-casos-de-uso.md#gerenciamento-do-usuário-cadastro)
+**Fase:** 6 · **Docs:** [Segurança](08-seguranca-e-autenticacao.md), [Casos de Uso](07-casos-de-uso.md#gerenciamento-do-usuário-cadastro)
 **Objetivo:** `Users`, perfis e login. **Método de autenticação a decidir com o usuário antes de iniciar.**
 
 - [ ] **T-100 — Users: CRUD** — `registrarConta`, `editarConta`, `excluirConta`; perfis. **Dep:** EP-03
@@ -465,6 +529,7 @@ EP-00 → EP-01 → EP-02
                                 EP-06 ─────┤
                                   ↓        │
                                 EP-07 ─────┘
+EP-09 + EP-07 ──→ EP-14 (encerramento da OS) ──→ EP-15 (Vendas e NF-e de saída)
 EP-13 (Prisma → postgres.js) ──→ habilita o padrão de repository de EP-04+
 EP-10 (após decisão de auth) ──→ ativa segurança em todos
 EP-11 (bootstrap frontend) ────→ habilita telas em EP-04 a EP-10

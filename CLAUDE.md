@@ -457,8 +457,11 @@ compra e financeiro. Web API REST + SPA.
 > (`OrdemServicoConsulta`), que mostra o formulário completo da ordem com todos os campos
 > bloqueados, a partir de `GET /api/ordens-servico/:numOdS`.
 >
-> **Próximo passo:** retomar a Fase OS (telas de Cargos/Funcionarios/Servicos/Pecas e UI de
-> aprovação de orçamento de peças) — ou T-093/T-094, a confirmar.
+> **Próximo passo:** telas pendentes do Lote OS-B (Cargos/Funcionarios/Servicos/Pecas e
+> aprovação de orçamento de peças) → Lote OS-C (encerramento da OS gerando NFS-e própria e
+> uma Conta a Receber por parcela; Contas a Receber passam a ser só geradas, como Contas a
+> Pagar) → Fase 5 — Vendas (cliente na chave, NF-e generalizada em entrada/saída). Ver
+> [roadmap](docs/09-roadmap.md) e EP-14/EP-15 do [backlog](docs/11-backlog.md).
 
 ## Fonte de verdade: leia `docs/` primeiro
 
