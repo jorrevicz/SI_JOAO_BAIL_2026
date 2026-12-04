@@ -177,6 +177,26 @@ describe('ServicosOdSRepository (rollback)', () => {
     });
   });
 
+  it('o valor unitário é copiado do catálogo e não acompanha mudanças posteriores', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { os, servico, funcionario } = await CriarOSEServicoDeTeste(transaction);
+      const item = {
+        codServico: servico.codServico,
+        qtdServico: 1,
+        codFuncionario: funcionario.codFuncionario,
+      };
+
+      await repo.Create(os.numOdS, item, 1, transaction);
+      await transaction`
+        UPDATE "Servicos" SET "valor" = 999 WHERE "codServico" = ${servico.codServico}
+      `;
+      await repo.Update(os.numOdS, servico.codServico, { ...item, qtdServico: 2 }, 1, transaction);
+
+      const [linha] = await repo.ListByOS(os.numOdS, transaction);
+      expect(linha.vlrUnitario).toBe('150.00');
+    });
+  });
+
   it('Delete faz soft delete e a linha some de ListByOS', async () => {
     await withTestTransaction(async (transaction) => {
       const { os, servico, funcionario } = await CriarOSEServicoDeTeste(transaction);

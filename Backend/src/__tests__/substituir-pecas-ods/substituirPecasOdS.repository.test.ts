@@ -70,13 +70,13 @@ describe('SubstituirPecasOdSRepository (rollback)', () => {
 
       const linha = await repo.Create(
         os.numOdS,
-        { codPeca: peca.codPeca, qtdPeca: 1, vlrUnitarioPeca: 95 },
+        { codPeca: peca.codPeca, qtdPeca: 1, vlrUnitarioPeca: 95.9 },
         1,
         transaction
       );
 
       expect(linha.qtdPeca).toBe(1);
-      expect(linha.vlrUnitarioPeca).toBe(95);
+      expect(linha.vlrUnitarioPeca).toBe('95.90');
 
       const lista = await repo.ListByOS(os.numOdS, transaction);
       expect(lista).toHaveLength(1);
@@ -89,7 +89,7 @@ describe('SubstituirPecasOdSRepository (rollback)', () => {
 
       await repo.Create(
         os.numOdS,
-        { codPeca: peca.codPeca, qtdPeca: 1, vlrUnitarioPeca: 95 },
+        { codPeca: peca.codPeca, qtdPeca: 1, vlrUnitarioPeca: 95.9 },
         1,
         transaction
       );
@@ -102,7 +102,7 @@ describe('SubstituirPecasOdSRepository (rollback)', () => {
       );
 
       expect(atualizado?.qtdPeca).toBe(2);
-      expect(atualizado?.vlrUnitarioPeca).toBe(80);
+      expect(atualizado?.vlrUnitarioPeca).toBe('80.00');
     });
   });
 
@@ -112,7 +112,7 @@ describe('SubstituirPecasOdSRepository (rollback)', () => {
 
       await repo.Create(
         os.numOdS,
-        { codPeca: peca.codPeca, qtdPeca: 1, vlrUnitarioPeca: 95 },
+        { codPeca: peca.codPeca, qtdPeca: 1, vlrUnitarioPeca: 95.9 },
         1,
         transaction
       );

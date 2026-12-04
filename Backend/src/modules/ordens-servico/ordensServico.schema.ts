@@ -163,7 +163,8 @@ export const substituirPecaOdSSchema = z.object({
     .positive('A quantidade deve ser maior que zero.'),
   vlrUnitarioPeca: z.coerce
     .number({ message: 'O valor unitário é obrigatório.' })
-    .positive('O valor unitário deve ser maior que zero.'),
+    .positive('O valor unitário deve ser maior que zero.')
+    .multipleOf(0.01, 'O valor unitário deve ter no máximo 2 casas decimais.'),
 });
 
 export const registrarSubstituicaoPecasSchema = z.object({

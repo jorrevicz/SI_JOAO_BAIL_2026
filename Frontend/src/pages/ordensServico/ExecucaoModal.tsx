@@ -24,6 +24,7 @@ interface Props {
 
 export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
   'use no memo';
+  const [valoresLancados, setValoresLancados] = useState(new Map<number, string>());
   const [servicos, setServicos] = useState<ServicoOdSLocal[]>([]);
   const [substituicaoPecas, setSubstituicaoPecas] = useState<SubstituirPecaOdSLocal[]>([]);
   // A substituição é opcional: só peças com orçamento aprovado no diagnóstico podem ser
@@ -55,17 +56,17 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
 
       setObsTecnica(detalhe.obsTecnica ?? '');
 
+      setValoresLancados(
+        new Map(detalhe.servicos.map((item) => [item.codServico, item.vlrUnitario]))
+      );
+
       setServicos(
         detalhe.servicos.map((item) => {
-          const servicoCatalogo = catalogoServicos.find(
-            (servico) => servico.codServico === item.codServico
-          );
-
           return {
             _uid: `${item.codServico}`,
             codServico: item.codServico,
             nomeServico: nomesServicoMap[item.codServico] ?? String(item.codServico),
-            valorUnitario: servicoCatalogo?.valor ?? '0.00',
+            valorUnitario: item.vlrUnitario,
             // O responsável vem da própria execução (ServicosOdS), não do catálogo.
             codFuncionario: item.codFuncionario,
             nomeFuncionario: item.funcionario ?? String(item.codFuncionario),
@@ -80,7 +81,7 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
           codPeca: item.codPeca,
           nomePeca: nomesPecaMap[item.codPeca] ?? String(item.codPeca),
           qtdPeca: item.qtdPeca,
-          vlrUnitarioPeca: item.vlrUnitarioPeca,
+          vlrUnitarioPeca: Number(item.vlrUnitarioPeca),
         }))
       );
       setHaviaSubstituicoes(detalhe.substituicaoPecas.length > 0);
@@ -98,9 +99,12 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
   }, [os.numOdS]);
 
   const HandleAdicionarServico = (item: ServicoOdSLocal) => {
+    // Serviço já lançado mantém o preço gravado, mesmo se for adicionado de novo.
+    const valorUnitario = valoresLancados.get(item.codServico) ?? item.valorUnitario;
+
     setServicos((anterior) => [
       ...anterior.filter((existente) => existente.codServico !== item.codServico),
-      item,
+      { ...item, valorUnitario },
     ]);
   };
 
@@ -242,7 +246,7 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
                     <td className="numerico">{item.codPeca}</td>
                     <td>{item.nomePeca}</td>
                     <td className="numerico">{item.qtdPeca}</td>
-                    <td className="numerico">{item.vlrUnitarioPeca}</td>
+                    <td className="numerico">{item.vlrUnitarioPeca.toFixed(2)}</td>
                     <td>
                       <GrupoBotoes>
                         <Botao

@@ -41,6 +41,7 @@ export class ServicosOdSRepository {
                 "codServico",
                 "qtdServico",
                 "codFuncionario",
+                "vlrUnitario",
                 "codUser"
             )
             VALUES
@@ -49,6 +50,7 @@ export class ServicosOdSRepository {
                 ${item.codServico},
                 ${item.qtdServico},
                 ${item.codFuncionario},
+                (SELECT "valor" FROM "Servicos" WHERE "codServico" = ${item.codServico}),
                 ${codUser}
             )
             RETURNING *

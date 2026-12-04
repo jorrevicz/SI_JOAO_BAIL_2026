@@ -209,7 +209,7 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
             servicos[item.codServico]?.servico ?? item.codServico,
             item.funcionario ?? item.codFuncionario,
             item.qtdServico,
-            (Number(servicos[item.codServico]?.valor ?? 0) * item.qtdServico).toFixed(2),
+            (Number(item.vlrUnitario) * item.qtdServico).toFixed(2),
           ])}
         />
 

@@ -189,7 +189,7 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
 
     expect(res.status).toBe(200);
     expect(res.body.substituicaoPecas).toHaveLength(1);
-    expect(res.body.substituicaoPecas[0].vlrUnitarioPeca).toBe(95);
+    expect(res.body.substituicaoPecas[0].vlrUnitarioPeca).toBe('95.00');
   });
 
   it('PATCH .../diagnostico não deixa desmarcar a aprovação de peça já substituída (409)', async () => {

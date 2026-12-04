@@ -22,6 +22,8 @@ export default interface ServicosOdS {
   isActive: boolean;
 
   codFuncionario: FuncionariosCodFuncionario;
+
+  vlrUnitario: string;
 }
 
 /** Represents the initializer for the table public.ServicosOdS */
@@ -44,6 +46,8 @@ export interface ServicosOdSInitializer {
   isActive?: boolean;
 
   codFuncionario: FuncionariosCodFuncionario;
+
+  vlrUnitario: string;
 }
 
 /** Represents the mutator for the table public.ServicosOdS */
@@ -63,4 +67,6 @@ export interface ServicosOdSMutator {
   isActive?: boolean;
 
   codFuncionario?: FuncionariosCodFuncionario;
+
+  vlrUnitario?: string;
 }

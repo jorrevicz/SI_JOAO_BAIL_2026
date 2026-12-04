@@ -43,6 +43,8 @@ export interface ServicoOdS {
   // Responsável pelo serviço nesta execução (e o nome dele, via JOIN no Backend).
   codFuncionario: number;
   funcionario: string | null;
+  // Preço do serviço no momento do lançamento (não acompanha o catálogo).
+  vlrUnitario: string;
 }
 
 export interface OrcamentoPecaOdS {
@@ -56,7 +58,7 @@ export interface SubstituirPecaOdS {
   numOdS: number;
   codPeca: number;
   qtdPeca: number;
-  vlrUnitarioPeca: number;
+  vlrUnitarioPeca: string;
 }
 
 export interface OrdemServico {
