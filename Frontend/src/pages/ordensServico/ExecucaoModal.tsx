@@ -40,10 +40,8 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
       ]);
 
       const nomesServicoMap: Record<number, string> = {};
-      const funcionarioPorServico: Record<number, number> = {};
       catalogoServicos.forEach((servico) => {
         nomesServicoMap[servico.codServico] = servico.servico;
-        funcionarioPorServico[servico.codServico] = servico.codFuncionario;
       });
 
       const nomesPecaMap: Record<number, string> = {};
@@ -55,7 +53,6 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
 
       setServicos(
         detalhe.servicos.map((item) => {
-          const codFuncionario = funcionarioPorServico[item.codServico] ?? 0;
           const servicoCatalogo = catalogoServicos.find(
             (servico) => servico.codServico === item.codServico
           );
@@ -65,8 +62,9 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
             codServico: item.codServico,
             nomeServico: nomesServicoMap[item.codServico] ?? String(item.codServico),
             valorUnitario: servicoCatalogo?.valor ?? '0.00',
-            codFuncionario,
-            nomeFuncionario: '',
+            // O responsável vem da própria execução (ServicosOdS), não do catálogo.
+            codFuncionario: item.codFuncionario,
+            nomeFuncionario: item.funcionario ?? String(item.codFuncionario),
             qtdServico: item.qtdServico,
           };
         })
@@ -126,6 +124,7 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
         servicos: servicos.map((item) => ({
           codServico: item.codServico,
           qtdServico: item.qtdServico,
+          codFuncionario: item.codFuncionario,
         })),
         obsTecnica: obsTecnica || null,
       });
@@ -167,6 +166,7 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
                 <tr>
                   <th className="numerico">Código do Serviço</th>
                   <th>Descrição</th>
+                  <th>Técnico</th>
                   <th className="numerico">Quantidade</th>
                   <th className="numerico">Valor Total</th>
                   <th>Ações</th>
@@ -177,6 +177,7 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
                   <tr key={item._uid}>
                     <td className="numerico">{item.codServico}</td>
                     <td>{item.nomeServico}</td>
+                    <td>{item.nomeFuncionario}</td>
                     <td className="numerico">{item.qtdServico}</td>
                     <td className="numerico">{CalcularValorTotal(item)}</td>
                     <td>

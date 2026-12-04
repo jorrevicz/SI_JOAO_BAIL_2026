@@ -1,10 +1,10 @@
 import api from './api';
 
+// Catálogo de serviços: só descrição e valor. O responsável é definido a cada execução da OS.
 export interface Servico {
   codServico: number;
   servico: string;
   valor: string;
-  codFuncionario: number;
   dtCriacao: string;
   dtEdicao: string;
   codUser: number | null;
@@ -14,7 +14,6 @@ export interface Servico {
 export interface CreateServicoInput {
   servico: string;
   valor: string;
-  codFuncionario: number;
   isActive: boolean;
 }
 

@@ -115,11 +115,12 @@ export class FuncionariosRepository {
     return row ?? null;
   }
 
+  // O funcionário é referenciado como responsável pelas execuções de serviço da OS.
   async HasDependents(id: number, transaction?: postgres.TransactionSql): Promise<boolean> {
     const client = transaction ?? sql;
     const [row] = await client`
             SELECT 1
-            FROM "Servicos"
+            FROM "ServicosOdS"
             WHERE "codFuncionario" = ${id}
             AND "isActive" = true
             LIMIT 1

@@ -70,13 +70,23 @@ async function CriarOSEServicoDeTeste(transaction: postgres.TransactionSql) {
     1,
     transaction
   );
+  const outroFuncionario = await funcionariosRepo.Create(
+    {
+      codCidade: codCidade,
+      codCargo: cargo.codCargo,
+      funcionario: 'Bruno Lima',
+      funcFone: '19988887777',
+    },
+    1,
+    transaction
+  );
   const servico = await servicosRepo.Create(
-    { servico: 'Formatação', valor: '150.00', codFuncionario: funcionario.codFuncionario },
+    { servico: 'Formatação', valor: '150.00' },
     1,
     transaction
   );
 
-  return { os, servico };
+  return { os, servico, funcionario, outroFuncionario };
 }
 
 describe('ServicosOdSRepository (rollback)', () => {
@@ -84,54 +94,100 @@ describe('ServicosOdSRepository (rollback)', () => {
     await sql.end();
   });
 
-  it('Create insere com os valores enviados e ListByOS recupera dentro da transação', async () => {
+  it('Create grava o responsável da execução e ListByOS traz o nome dele', async () => {
     await withTestTransaction(async (transaction) => {
-      const { os, servico } = await CriarOSEServicoDeTeste(transaction);
+      const { os, servico, funcionario } = await CriarOSEServicoDeTeste(transaction);
 
       const linha = await repo.Create(
         os.numOdS,
-        { codServico: servico.codServico, qtdServico: 2 },
+        {
+          codServico: servico.codServico,
+          qtdServico: 2,
+          codFuncionario: funcionario.codFuncionario,
+        },
         1,
         transaction
       );
 
       expect(linha.qtdServico).toBe(2);
+      expect(linha.codFuncionario).toBe(funcionario.codFuncionario);
 
       const lista = await repo.ListByOS(os.numOdS, transaction);
       expect(lista).toHaveLength(1);
       expect(lista[0].codServico).toBe(servico.codServico);
+      expect(lista[0].codFuncionario).toBe(funcionario.codFuncionario);
+      expect(lista[0].funcionario).toBe('Ana Silva');
     });
   });
 
-  it('Update altera a quantidade dentro da transação', async () => {
+  it('Update altera a quantidade e o responsável dentro da transação', async () => {
     await withTestTransaction(async (transaction) => {
-      const { os, servico } = await CriarOSEServicoDeTeste(transaction);
+      const { os, servico, funcionario, outroFuncionario } =
+        await CriarOSEServicoDeTeste(transaction);
 
       await repo.Create(
         os.numOdS,
-        { codServico: servico.codServico, qtdServico: 1 },
+        {
+          codServico: servico.codServico,
+          qtdServico: 1,
+          codFuncionario: funcionario.codFuncionario,
+        },
         1,
         transaction
       );
       const atualizado = await repo.Update(
         os.numOdS,
         servico.codServico,
-        { codServico: servico.codServico, qtdServico: 3 },
+        {
+          codServico: servico.codServico,
+          qtdServico: 3,
+          codFuncionario: outroFuncionario.codFuncionario,
+        },
         1,
         transaction
       );
 
       expect(atualizado?.qtdServico).toBe(3);
+      expect(atualizado?.codFuncionario).toBe(outroFuncionario.codFuncionario);
+    });
+  });
+
+  it('o funcionário responsável por uma execução passa a ter dependentes (RN002)', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { os, servico, funcionario, outroFuncionario } =
+        await CriarOSEServicoDeTeste(transaction);
+
+      await repo.Create(
+        os.numOdS,
+        {
+          codServico: servico.codServico,
+          qtdServico: 1,
+          codFuncionario: funcionario.codFuncionario,
+        },
+        1,
+        transaction
+      );
+
+      expect(await funcionariosRepo.HasDependents(funcionario.codFuncionario, transaction)).toBe(
+        true
+      );
+      expect(
+        await funcionariosRepo.HasDependents(outroFuncionario.codFuncionario, transaction)
+      ).toBe(false);
     });
   });
 
   it('Delete faz soft delete e a linha some de ListByOS', async () => {
     await withTestTransaction(async (transaction) => {
-      const { os, servico } = await CriarOSEServicoDeTeste(transaction);
+      const { os, servico, funcionario } = await CriarOSEServicoDeTeste(transaction);
 
       await repo.Create(
         os.numOdS,
-        { codServico: servico.codServico, qtdServico: 1 },
+        {
+          codServico: servico.codServico,
+          qtdServico: 1,
+          codFuncionario: funcionario.codFuncionario,
+        },
         1,
         transaction
       );

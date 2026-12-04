@@ -148,6 +148,7 @@ Convenções obrigatórias de cada repository (detalhes em
   | `/api/contas-receber` | `cliente`, `formaDePag` |
   | `/api/compras` | `fornecedor`, `transportadora`, `condicaoPagamento` |
   | `/api/funcionarios` | `cidade`, `cargo` |
+  | `/api/ordens-servico/:numOdS` (`servicos`) | `funcionario` (responsável pela execução) |
 
   O custo é uma busca pela PK do pai por linha da página (`Nested Loop` + `Memoize`): com
   50 mil linhas, cerca de +0,1 ms por requisição de 50–100 registros.

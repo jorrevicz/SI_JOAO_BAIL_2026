@@ -10,10 +10,6 @@ export const createServicoSchema = z.object({
     .string({ message: 'O valor do serviço deve ser uma string decimal.' })
     .regex(/^[0-9]+\.[0-9]{2}$/, 'O valor do serviço deve ser um decimal (ex: 150.00).')
     .refine((valor) => Number(valor) > 0, 'O valor do serviço deve ser maior que zero.'),
-  codFuncionario: z.coerce
-    .number({ message: 'O funcionário responsável é obrigatório.' })
-    .int()
-    .positive(),
 });
 
 export const updateServicoSchema = createServicoSchema.extend({

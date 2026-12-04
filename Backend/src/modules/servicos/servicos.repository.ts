@@ -41,14 +41,12 @@ export class ServicosRepository {
             (
                 "servico",
                 "valor",
-                "codFuncionario",
                 "codUser"
             )
             VALUES
             (
                 ${servico.servico},
                 ${servico.valor},
-                ${servico.codFuncionario},
                 ${codUser}
             )
             RETURNING *
@@ -66,12 +64,11 @@ export class ServicosRepository {
     const client = transaction ?? sql;
     const [row] = await client<Servicos[]>`
             UPDATE "Servicos"
-            SET "servico"        = ${servico.servico},
-                "valor"          = ${servico.valor},
-                "codFuncionario" = ${servico.codFuncionario},
-                "codUser"        = ${codUser},
-                "dtEdicao"       = CURRENT_TIMESTAMP,
-                "isActive"       = ${servico.isActive}
+            SET "servico"  = ${servico.servico},
+                "valor"    = ${servico.valor},
+                "codUser"  = ${codUser},
+                "dtEdicao" = CURRENT_TIMESTAMP,
+                "isActive" = ${servico.isActive}
             WHERE "codServico" = ${id}
             AND "isActive"     = true
             RETURNING *

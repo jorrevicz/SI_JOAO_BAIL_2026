@@ -87,6 +87,8 @@ describe('OrdensServicoService', () => {
   let pecasRepo: ReturnType<typeof MakeSimpleRepo>;
   let orcamentoPecasOdSRepo: ReturnType<typeof MakeOdSLinhaRepo>;
   let substituirPecasOdSRepo: ReturnType<typeof MakeOdSLinhaRepo>;
+  let funcionariosRepo: ReturnType<typeof MakeSimpleRepo>;
+  let cargosRepo: ReturnType<typeof MakeSimpleRepo>;
   let service: OrdensServicoService;
 
   beforeEach(() => {
@@ -101,6 +103,9 @@ describe('OrdensServicoService', () => {
     pecasRepo = MakeSimpleRepo();
     orcamentoPecasOdSRepo = MakeOdSLinhaRepo();
     substituirPecasOdSRepo = MakeOdSLinhaRepo();
+    funcionariosRepo = MakeSimpleRepo();
+    // Por padrão o responsável é Técnico; os testes da regra de cargo sobrescrevem.
+    cargosRepo = MakeSimpleRepo({ FindById: vi.fn().mockResolvedValue({ cargo: 'Técnico' }) });
 
     service = new OrdensServicoService(
       repo as never,
@@ -113,7 +118,9 @@ describe('OrdensServicoService', () => {
       servicosOdSRepo as never,
       pecasRepo as never,
       orcamentoPecasOdSRepo as never,
-      substituirPecasOdSRepo as never
+      substituirPecasOdSRepo as never,
+      funcionariosRepo as never,
+      cargosRepo as never
     );
   });
 
@@ -495,17 +502,84 @@ describe('OrdensServicoService', () => {
     procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
     servicosOdSRepo.ListByOS.mockResolvedValue([{ numOdS: 1, codServico: 9, qtdServico: 1 }]);
     servicosRepo.FindById.mockResolvedValue({ codServico: 1 });
+    funcionariosRepo.FindById.mockResolvedValue({ codFuncionario: 7 });
     repo.AtualizarObsTecnica.mockResolvedValue({ numOdS: 1 });
 
-    await service.RegistrarExecucao(
-      1,
-      { servicos: [{ codServico: 1, qtdServico: 2 }], obsTecnica: 'Placa-mãe trocada' },
-      1
-    );
+    const item = { codServico: 1, qtdServico: 2, codFuncionario: 7 };
+
+    await service.RegistrarExecucao(1, { servicos: [item], obsTecnica: 'Placa-mãe trocada' }, 1);
 
     expect(servicosOdSRepo.Delete).toHaveBeenCalledWith(1, 9, 1, {});
-    expect(servicosOdSRepo.Create).toHaveBeenCalledWith(1, { codServico: 1, qtdServico: 2 }, 1, {});
+    // O responsável é gravado em cada linha da execução (não vem mais do catálogo de serviços).
+    expect(servicosOdSRepo.Create).toHaveBeenCalledWith(1, item, 1, {});
     expect(repo.AtualizarObsTecnica).toHaveBeenCalledWith(1, 'Placa-mãe trocada', 1, {});
+  });
+
+  it('RegistrarExecucao atualiza o responsável de um serviço já lançado', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, situacao: 'Em execução' });
+    aparelhosRepo.FindById.mockResolvedValue({});
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+    servicosOdSRepo.ListByOS.mockResolvedValue([
+      { numOdS: 1, codServico: 1, qtdServico: 1, codFuncionario: 7 },
+    ]);
+    servicosRepo.FindById.mockResolvedValue({ codServico: 1 });
+    funcionariosRepo.FindById.mockResolvedValue({ codFuncionario: 8 });
+
+    const item = { codServico: 1, qtdServico: 1, codFuncionario: 8 };
+
+    await service.RegistrarExecucao(1, { servicos: [item], obsTecnica: null }, 1);
+
+    expect(servicosOdSRepo.Update).toHaveBeenCalledWith(1, 1, item, 1, {});
+    expect(servicosOdSRepo.Create).not.toHaveBeenCalled();
+  });
+
+  it('RegistrarExecucao aceita o cargo Técnico sem diferenciar acento nem maiúsculas', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, situacao: 'Em execução' });
+    aparelhosRepo.FindById.mockResolvedValue({});
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+    servicosRepo.FindById.mockResolvedValue({ codServico: 1 });
+    funcionariosRepo.FindById.mockResolvedValue({ codFuncionario: 7, codCargo: 3 });
+    cargosRepo.FindById.mockResolvedValue({ codCargo: 3, cargo: ' TECNICO ' });
+
+    const item = { codServico: 1, qtdServico: 1, codFuncionario: 7 };
+
+    await service.RegistrarExecucao(1, { servicos: [item], obsTecnica: null }, 1);
+
+    expect(cargosRepo.FindById).toHaveBeenCalledWith(3, {});
+    expect(servicosOdSRepo.Create).toHaveBeenCalledWith(1, item, 1, {});
+  });
+
+  it('RegistrarExecucao lança 400 quando o responsável não tem cargo Técnico', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, situacao: 'Em execução' });
+    servicosRepo.FindById.mockResolvedValue({ codServico: 1 });
+    funcionariosRepo.FindById.mockResolvedValue({ codFuncionario: 7, codCargo: 4 });
+    cargosRepo.FindById.mockResolvedValue({ codCargo: 4, cargo: 'Atendente' });
+
+    await expect(
+      service.RegistrarExecucao(
+        1,
+        { servicos: [{ codServico: 1, qtdServico: 1, codFuncionario: 7 }], obsTecnica: null },
+        1
+      )
+    ).rejects.toMatchObject({ status: 400 });
+
+    expect(servicosOdSRepo.Create).not.toHaveBeenCalled();
+  });
+
+  it('RegistrarExecucao lança 400 quando o responsável informado não existe', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, situacao: 'Em execução' });
+    servicosRepo.FindById.mockResolvedValue({ codServico: 1 });
+    funcionariosRepo.FindById.mockResolvedValue(null);
+
+    await expect(
+      service.RegistrarExecucao(
+        1,
+        { servicos: [{ codServico: 1, qtdServico: 1, codFuncionario: 99 }], obsTecnica: null },
+        1
+      )
+    ).rejects.toMatchObject({ status: 400 });
+
+    expect(servicosOdSRepo.Create).not.toHaveBeenCalled();
   });
 
   it('RegistrarExecucao lança 400 quando o serviço informado não existe', async () => {
@@ -515,7 +589,7 @@ describe('OrdensServicoService', () => {
     await expect(
       service.RegistrarExecucao(
         1,
-        { servicos: [{ codServico: 99, qtdServico: 1 }], obsTecnica: null },
+        { servicos: [{ codServico: 99, qtdServico: 1, codFuncionario: 7 }], obsTecnica: null },
         1
       )
     ).rejects.toMatchObject({ status: 400 });

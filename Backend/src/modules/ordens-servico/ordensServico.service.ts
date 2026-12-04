@@ -12,6 +12,9 @@ import { ServicosOdSRepository } from '../servicos-ods/servicosOdS.repository';
 import { PecasRepository } from '../pecas/pecas.repository';
 import { OrcamentoPecasOdSRepository } from '../orcamento-pecas-ods/orcamentoPecasOdS.repository';
 import { SubstituirPecasOdSRepository } from '../substituir-pecas-ods/substituirPecasOdS.repository';
+import { FuncionariosRepository } from '../funcionarios/funcionarios.repository';
+import { CargosRepository } from '../cargos/cargos.repository';
+import { EhCargoTecnico } from '../cargos/cargoTecnico';
 import type {
   AbrirOrdemServicoInput,
   DefinirProcedimentosInput,
@@ -46,7 +49,9 @@ export class OrdensServicoService {
     private readonly servicosOdSRepo: ServicosOdSRepository = new ServicosOdSRepository(),
     private readonly pecasRepo: PecasRepository = new PecasRepository(),
     private readonly orcamentoPecasOdSRepo: OrcamentoPecasOdSRepository = new OrcamentoPecasOdSRepository(),
-    private readonly substituirPecasOdSRepo: SubstituirPecasOdSRepository = new SubstituirPecasOdSRepository()
+    private readonly substituirPecasOdSRepo: SubstituirPecasOdSRepository = new SubstituirPecasOdSRepository(),
+    private readonly funcionariosRepo: FuncionariosRepository = new FuncionariosRepository(),
+    private readonly cargosRepo: CargosRepository = new CargosRepository()
   ) {}
 
   async ListOrdensServico(limit = 50, afterId = 0, codCliente?: number) {
@@ -309,6 +314,7 @@ export class OrdensServicoService {
 
       for (const item of data.servicos) {
         await this.AssertServico(item.codServico, transaction);
+        await this.AssertFuncionario(item.codFuncionario, transaction);
 
         if (existentesServico.has(item.codServico)) {
           await this.servicosOdSRepo.Update(numOdS, item.codServico, item, codUser, transaction);
@@ -469,6 +475,24 @@ export class OrdensServicoService {
   private async AssertServico(codServico: number, transaction?: postgres.TransactionSql) {
     if (!(await this.servicosRepo.FindById(codServico, transaction))) {
       throw new AppError('Serviço informado não existe.', 400);
+    }
+  }
+
+  // O responsável pela execução de um serviço precisa existir e ter cargo Técnico.
+  private async AssertFuncionario(codFuncionario: number, transaction?: postgres.TransactionSql) {
+    const funcionario = await this.funcionariosRepo.FindById(codFuncionario, transaction);
+
+    if (!funcionario) {
+      throw new AppError('Funcionário responsável pelo serviço não existe.', 400);
+    }
+
+    const cargo = await this.cargosRepo.FindById(funcionario.codCargo, transaction);
+
+    if (!cargo || !EhCargoTecnico(cargo.cargo)) {
+      throw new AppError(
+        `O funcionário ${codFuncionario} não é um Técnico e não pode ser responsável pelo serviço.`,
+        400
+      );
     }
   }
 

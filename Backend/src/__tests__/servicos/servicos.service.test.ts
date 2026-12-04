@@ -14,7 +14,7 @@ function MakeRepo(over: Partial<Record<string, ReturnType<typeof vi.fn>>> = {}) 
   };
 }
 
-const SERVICO_TESTE = { servico: 'Formatação', valor: '150.00', codFuncionario: 1 };
+const SERVICO_TESTE = { servico: 'Formatação', valor: '150.00' };
 
 describe('ServicosService', () => {
   let repo: ReturnType<typeof MakeRepo>;

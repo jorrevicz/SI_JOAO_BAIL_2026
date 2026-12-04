@@ -202,10 +202,11 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
         <Titulo>Serviços executados</Titulo>
         <TabelaSomenteLeitura
           vazio="Nenhum serviço registrado."
-          colunas={['Código do Serviço', 'Descrição', 'Quantidade', 'Valor Total']}
+          colunas={['Código do Serviço', 'Descrição', 'Técnico', 'Quantidade', 'Valor Total']}
           linhas={os.servicos.map((item) => [
             item.codServico,
             servicos[item.codServico]?.servico ?? item.codServico,
+            item.funcionario ?? item.codFuncionario,
             item.qtdServico,
             (Number(servicos[item.codServico]?.valor ?? 0) * item.qtdServico).toFixed(2),
           ])}

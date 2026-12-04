@@ -1036,44 +1036,32 @@ async function seedRecursosHumanos(): Promise<void> {
     { funcionario: 'MARIANA COSTA FERREIRA', funcFone: '5511988882222', cargo: 'TÉCNICO' },
     { funcionario: 'JULIANA PEREIRA DIAS', funcFone: '5511988883333', cargo: 'ATENDENTE' },
   ];
-  const codFuncionarioMap: Record<string, number> = {};
   for (const funcionario of FUNCIONARIOS) {
     const existing = await sql`
       SELECT "codFuncionario" FROM "Funcionarios" WHERE "funcionario" = ${funcionario.funcionario} LIMIT 1
     `;
-    if (existing.length > 0) {
-      codFuncionarioMap[funcionario.funcionario] = existing[0].codFuncionario;
-    } else {
-      const [inserted] = await sql`
+    if (existing.length === 0) {
+      await sql`
         INSERT INTO "Funcionarios" ( "codCidade", "codCargo", "funcionario", "funcFone" )
         VALUES ( ${cidadeSP.codCidade}, ${codCargoMap[funcionario.cargo]}, ${funcionario.funcionario}, ${funcionario.funcFone} )
-        RETURNING "codFuncionario"
       `;
-      codFuncionarioMap[funcionario.funcionario] = inserted.codFuncionario;
     }
   }
 
-  // Serviços
+  // Serviços — catálogo só com descrição e valor; o responsável é definido a cada execução
+  // da OS (ServicosOdS).
   const SERVICOS = [
-    {
-      servico: 'FORMATAÇÃO E INSTALAÇÃO DE SISTEMA OPERACIONAL',
-      valor: '120.00',
-      funcionario: 'ROBERTO ALVES SILVA',
-    },
-    { servico: 'TROCA DE TELA DE NOTEBOOK', valor: '180.00', funcionario: 'ROBERTO ALVES SILVA' },
-    {
-      servico: 'LIMPEZA INTERNA E TROCA DE PASTA TÉRMICA',
-      valor: '90.00',
-      funcionario: 'MARIANA COSTA FERREIRA',
-    },
+    { servico: 'FORMATAÇÃO E INSTALAÇÃO DE SISTEMA OPERACIONAL', valor: '120.00' },
+    { servico: 'TROCA DE TELA DE NOTEBOOK', valor: '180.00' },
+    { servico: 'LIMPEZA INTERNA E TROCA DE PASTA TÉRMICA', valor: '90.00' },
   ];
   for (const servico of SERVICOS) {
     const existing =
       await sql`SELECT "codServico" FROM "Servicos" WHERE "servico" = ${servico.servico} LIMIT 1`;
     if (existing.length === 0) {
       await sql`
-        INSERT INTO "Servicos" ( "servico", "valor", "codFuncionario" )
-        VALUES ( ${servico.servico}, ${servico.valor}, ${codFuncionarioMap[servico.funcionario]} )
+        INSERT INTO "Servicos" ( "servico", "valor" )
+        VALUES ( ${servico.servico}, ${servico.valor} )
       `;
     }
   }
@@ -1142,10 +1130,13 @@ async function seedOrdensServico(codProcedimentoMap: Record<string, number>): Pr
   const [pecaMemoria] = await sql`
     SELECT "codPeca" FROM "Pecas" WHERE "peca" = 'MEMÓRIA RAM 8GB DDR4' LIMIT 1
   `;
+  const [tecnicaMariana] = await sql`
+    SELECT "codFuncionario" FROM "Funcionarios" WHERE "funcionario" = 'MARIANA COSTA FERREIRA' LIMIT 1
+  `;
 
-  if (!ana || !carlos || !servicoLimpeza || !pecaMemoria) {
+  if (!ana || !carlos || !servicoLimpeza || !pecaMemoria || !tecnicaMariana) {
     throw new Error(
-      'Clientes/Serviços/Peças de referência não encontrados — rode seedParceiros e seedRecursosHumanos primeiro.'
+      'Clientes/Serviços/Peças/Funcionários de referência não encontrados — rode seedParceiros e seedRecursosHumanos primeiro.'
     );
   }
 
@@ -1232,8 +1223,8 @@ async function seedOrdensServico(codProcedimentoMap: Record<string, number>): Pr
     `;
 
     await sql`
-      INSERT INTO "ServicosOdS" ( "codServico", "numOdS", "qtdServico" )
-      VALUES ( ${servicoLimpeza.codServico}, ${ordemServico2.numOdS}, 1 )
+      INSERT INTO "ServicosOdS" ( "codServico", "numOdS", "qtdServico", "codFuncionario" )
+      VALUES ( ${servicoLimpeza.codServico}, ${ordemServico2.numOdS}, 1, ${tecnicaMariana.codFuncionario} )
     `;
 
     await sql`

@@ -40,6 +40,9 @@ export interface ServicoOdS {
   numOdS: number;
   codServico: number;
   qtdServico: number;
+  // Responsável pelo serviço nesta execução (e o nome dele, via JOIN no Backend).
+  codFuncionario: number;
+  funcionario: string | null;
 }
 
 export interface OrcamentoPecaOdS {
@@ -162,6 +165,7 @@ export interface RegistrarDiagnosticoInput {
 export interface ServicoOdSInput {
   codServico: number;
   qtdServico: number;
+  codFuncionario: number;
 }
 
 export interface RegistrarExecucaoInput {

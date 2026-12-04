@@ -591,20 +591,24 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
 - Substitui `Users` como referência de técnico responsável nas linhas de serviço —
   recursos humanos (quem presta o serviço), não login/autenticação (`Users` continua
   sendo a entidade de acesso ao sistema).
+- **Dependentes (RN002):** o funcionário que é responsável por algum serviço executado em OS
+  (`ServicosOdS` ativa) não pode ser editado nem excluído.
 - **Operações:** `consultarFuncionarios()`, `adicionarFuncionario()`,
   `editarFuncionario()`, `removerFuncionario()`
 - **Liga-se a:** [Cidades](#cidades), [Cargos](#cargos-cadastro-de-apoio-de-cargos-internos),
-  [Servicos](#servicos-catálogo-de-serviços).
+  [ServicosOdS](#servicosods-associativa-os--servico) (como responsável pela execução).
 
 ### Servicos *(catálogo de serviços)*
-- **Atributos:** `codServico`, `servico`, `valor`, `codFuncionario` → `Funcionarios`,
-  `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
-- Catálogo de serviços com preço fixo por linha de catálogo (não varia por OS — ao
-  contrário do orçamento de peças, que é cotado por atendimento).
+- **Atributos:** `codServico`, `servico`, `valor`, `dtCriacao`, `dtEdicao`, `codUser`,
+  `isActive`
+- Catálogo de serviços só com **descrição e valor** — preço fixo por linha de catálogo (não
+  varia por OS, ao contrário do orçamento de peças, que é cotado por atendimento).
+- **Responsável fora do catálogo:** `codFuncionario` foi removido (migration
+  `responsavel-do-servico-na-execucao`); quem executa o serviço é definido a cada execução,
+  em [ServicosOdS](#servicosods-associativa-os--servico).
 - **Operações:** `consultarServicos()`, `adicionarServico()`, `editarServico()`,
   `removerServico()`
-- **Liga-se a:** [Funcionarios](#funcionarios-recursos-humanos-não-login),
-  [OrdemDeServico](#ordemdeservico) (via ServicosOdS).
+- **Liga-se a:** [OrdemDeServico](#ordemdeservico) (via ServicosOdS).
 
 ### Pecas *(catálogo de peças da OS)*
 - **Atributos:** `codPeca`, `peca`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
@@ -614,12 +618,20 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
 - **Liga-se a:** [OrdemDeServico](#ordemdeservico) (via OrcamentoPecasOdS/SubstituirPecasOdS).
 
 ### ServicosOdS *(associativa OS × Servico)*
-- **Atributos:** `codServico`, `numOdS`, `qtdServico`, `dtCriacao`, `dtEdicao`,
-  `codUser`, `isActive`
+- **Atributos:** `codServico`, `numOdS`, `qtdServico`, `codFuncionario` → `Funcionarios`,
+  `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - Chave composta (`codServico`, `numOdS`) — serviços efetivamente executados na OS.
   Gerenciada de forma embutida e atômica dentro de `registrarExecucaoOS()`, reconciliada
   por diferença de conjuntos pela chave `codServico` (mesmo padrão de ProcedimentosOdS).
-- **Liga-se a:** [Servicos](#servicos-catálogo-de-serviços), [OrdemDeServico](#ordemdeservico).
+- `codFuncionario` *(obrigatório)* — técnico responsável por aquele serviço **nesta
+  execução**, informado em cada item do formulário de execução e gravado ao submetê-lo
+  (criação ou atualização da linha). O service confere que o funcionário existe **e tem
+  cargo Técnico** (comparação sem acento nem maiúsculas — `EhCargoTecnico`, em
+  `modules/cargos/cargoTecnico.ts`); senão, 400. A consulta do Frontend aplica o mesmo
+  filtro. A leitura da OS devolve também o nome do responsável (`funcionario`, via LEFT
+  JOIN).
+- **Liga-se a:** [Servicos](#servicos-catálogo-de-serviços), [OrdemDeServico](#ordemdeservico),
+  [Funcionarios](#funcionarios-recursos-humanos-não-login).
 
 ### OrcamentoPecasOdS *(associativa OS × Peca — orçamento)*
 - **Atributos:** `codPeca`, `numOdS`, `vlrPv`, `aprovado`, `dtCriacao`, `dtEdicao`,

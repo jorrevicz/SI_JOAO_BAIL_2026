@@ -139,6 +139,11 @@ export const servicoOdSSchema = z.object({
     .number({ message: 'A quantidade é obrigatória.' })
     .int()
     .positive('A quantidade deve ser maior que zero.'),
+  // Responsável pelo serviço nesta execução — definido a cada lançamento, não no catálogo.
+  codFuncionario: z.coerce
+    .number({ message: 'O técnico responsável pelo serviço é obrigatório.' })
+    .int()
+    .positive('O técnico responsável pelo serviço é obrigatório.'),
 });
 
 export const registrarExecucaoSchema = z.object({

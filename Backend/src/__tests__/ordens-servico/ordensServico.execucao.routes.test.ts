@@ -8,7 +8,9 @@ import sql from '../../lib/db';
 // peças de uma OS (Lote OS-B). O `numOdS` é gerado pelo banco a cada execução —
 // não há mais valor fixo a limpar antes da criação.
 const PAIS_TESTE = { pais: 'Teste', sigla: 'TE', ddi: '902', moeda: 'BRL' };
-const CARGO_TESTE = { cargo: 'Téc. ExecTst' };
+// O responsável pelo serviço precisa ter cargo Técnico (regra validada no service).
+const CARGO_TESTE = { cargo: 'Técnico' };
+const CARGO_NAO_TECNICO = { cargo: 'Atend. ExecTst' };
 
 describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () => {
   let numOdS: number;
@@ -16,6 +18,8 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
   let codCargo: number;
   let codCliente: number;
   let codFuncionario: number;
+  let codCargoNaoTecnico: number;
+  let codFuncionarioNaoTecnico: number;
   let codServico: number;
   let codPeca: number;
   let codPecaReprovada: number;
@@ -23,8 +27,8 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
   beforeAll(async () => {
     await sql`DELETE FROM "Servicos" WHERE "servico" = 'Formatação ExecTst'`;
     await sql`DELETE FROM "Pecas" WHERE "peca" IN ( 'Placa ExecTst', 'Placa ExecTst Rep' )`;
-    await sql`DELETE FROM "Funcionarios" WHERE "funcFone" = '19933333333'`;
-    await sql`DELETE FROM "Cargos" WHERE "cargo" = ${CARGO_TESTE.cargo}`;
+    await sql`DELETE FROM "Funcionarios" WHERE "funcFone" IN ( '19933333333', '19944444444' )`;
+    await sql`DELETE FROM "Cargos" WHERE "cargo" IN ( ${CARGO_TESTE.cargo}, ${CARGO_NAO_TECNICO.cargo} )`;
     await sql`DELETE FROM "Clientes" WHERE "cliente" = 'Cliente ExecTst'`;
     await sql`DELETE FROM "Cidades" WHERE "cidade" = 'Campinas ExecTst'`;
     await sql`DELETE FROM "Estados" WHERE "estado" = 'SP ExecTst'`;
@@ -44,11 +48,16 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
       funcionario: 'Ana Silva',
       funcFone: '19933333333',
     });
-    const servico = await request(app).post('/api/servicos').send({
-      servico: 'Formatação ExecTst',
-      valor: '150.00',
-      codFuncionario: funcionario.body.codFuncionario,
+    const cargoNaoTecnico = await request(app).post('/api/cargos').send(CARGO_NAO_TECNICO);
+    const funcionarioNaoTecnico = await request(app).post('/api/funcionarios').send({
+      codCidade: cidade.body.codCidade,
+      codCargo: cargoNaoTecnico.body.codCargo,
+      funcionario: 'Bruno Atendente',
+      funcFone: '19944444444',
     });
+    const servico = await request(app)
+      .post('/api/servicos')
+      .send({ servico: 'Formatação ExecTst', valor: '150.00' });
     const peca = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst' });
     const pecaReprovada = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst Rep' });
     const cliente = await request(app).post('/api/clientes').send({
@@ -69,6 +78,8 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     codCidade = cidade.body.codCidade;
     codCargo = cargo.body.codCargo;
     codFuncionario = funcionario.body.codFuncionario;
+    codCargoNaoTecnico = cargoNaoTecnico.body.codCargo;
+    codFuncionarioNaoTecnico = funcionarioNaoTecnico.body.codFuncionario;
     codServico = servico.body.codServico;
     codPeca = peca.body.codPeca;
     codPecaReprovada = pecaReprovada.body.codPeca;
@@ -95,8 +106,8 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     await sql`DELETE FROM "Servicos" WHERE "codServico" = ${codServico}`;
     await sql`DELETE FROM "Pecas" WHERE "codPeca" IN ( ${codPeca}, ${codPecaReprovada} )`;
     await sql`DELETE FROM "Clientes" WHERE "codCliente" = ${codCliente}`;
-    await sql`DELETE FROM "Funcionarios" WHERE "codFuncionario" = ${codFuncionario}`;
-    await sql`DELETE FROM "Cargos" WHERE "codCargo" = ${codCargo}`;
+    await sql`DELETE FROM "Funcionarios" WHERE "codFuncionario" IN ( ${codFuncionario}, ${codFuncionarioNaoTecnico} )`;
+    await sql`DELETE FROM "Cargos" WHERE "codCargo" IN ( ${codCargo}, ${codCargoNaoTecnico} )`;
     await sql`DELETE FROM "Cidades" WHERE "codCidade" = ${codCidade}`;
 
     await sql.end();
@@ -156,13 +167,38 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     expect(res.body.situacao).toBe('Em execução');
   });
 
-  it('PATCH .../execucao reconcilia serviços e registra as observações técnicas', async () => {
+  it('PATCH .../execucao sem o responsável do serviço retorna 400', async () => {
     const res = await request(app)
       .patch(`/api/ordens-servico/${numOdS}/execucao`)
-      .send({ servicos: [{ codServico, qtdServico: 1 }], obsTecnica: 'Placa-mãe trocada' });
+      .send({ servicos: [{ codServico, qtdServico: 1 }], obsTecnica: null });
+
+    expect(res.status).toBe(400);
+    expect(res.body.erros).toHaveProperty('servicos');
+  });
+
+  it('PATCH .../execucao com responsável que não é Técnico retorna 400', async () => {
+    const res = await request(app)
+      .patch(`/api/ordens-servico/${numOdS}/execucao`)
+      .send({
+        servicos: [{ codServico, qtdServico: 1, codFuncionario: codFuncionarioNaoTecnico }],
+        obsTecnica: null,
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.mensagem).toMatch(/Técnico/);
+  });
+
+  it('PATCH .../execucao reconcilia serviços com o responsável e registra as observações técnicas', async () => {
+    const res = await request(app)
+      .patch(`/api/ordens-servico/${numOdS}/execucao`)
+      .send({
+        servicos: [{ codServico, qtdServico: 1, codFuncionario }],
+        obsTecnica: 'Placa-mãe trocada',
+      });
 
     expect(res.status).toBe(200);
     expect(res.body.servicos).toHaveLength(1);
+    expect(res.body.servicos[0]).toMatchObject({ codFuncionario, funcionario: 'Ana Silva' });
     expect(res.body.obsTecnica).toBe('Placa-mãe trocada');
   });
 

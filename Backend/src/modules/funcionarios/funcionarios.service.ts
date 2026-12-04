@@ -25,7 +25,10 @@ export class FuncionariosService {
 
   async UpdateFuncionario(id: number, data: UpdateFuncionarioInput, codUser: number) {
     if (await this.repo.HasDependents(id)) {
-      throw new AppError('Não é possível editar: há serviços vinculados a este funcionário.', 409);
+      throw new AppError(
+        'Não é possível editar: há serviços de Ordem de Serviço executados por este funcionário.',
+        409
+      );
     }
 
     const atualizado = await this.repo.Update(id, data, codUser);
@@ -45,7 +48,10 @@ export class FuncionariosService {
     }
 
     if (await this.repo.HasDependents(id)) {
-      throw new AppError('Não é possível excluir: há serviços vinculados a este funcionário.', 409);
+      throw new AppError(
+        'Não é possível excluir: há serviços de Ordem de Serviço executados por este funcionário.',
+        409
+      );
     }
 
     await this.repo.Delete(id, codUser);
