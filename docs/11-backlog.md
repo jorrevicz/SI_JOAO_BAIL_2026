@@ -499,7 +499,10 @@ o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
     módulo `vendas` (`GET` lista/chave/`validar`, `vlrTotal` calculado), RN002 em clientes,
     produtos, transportadoras, condições e formas de pagamento; venda de exemplo no seed (sem
     NF-e nem contas, que chegam na T-152).
-- [ ] **T-152 — Lançar venda (Lote V-2)** — `POST /api/vendas`: baixa de estoque (409 se
+- [ ] **T-152 — Lançar venda (Lote V-2)** — `POST /api/vendas`: o número é gerado pelo sistema
+      (próximo por `modelo` e `serie`, sem o usuário informar; `GET /api/vendas/validar` deixa de
+      ser necessário e sai) e o preço do item é o `precoVenda` do cadastro, não editável (só
+      desconto por item; produto sem preço não pode ser vendido); baixa de estoque (409 se
       insuficiente), totais e parcelas calculados no Backend, NF-e de saída e Contas a
       Receber na mesma transação; a baixa de Contas a Receber passa a calcular multa/desconto
       pela condição da venda. A NF-e de saída ganha tabelas próprias
@@ -511,7 +514,7 @@ o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
 ### Frontend
 
 - [ ] **T-154 — Telas de vendas (Lote V-4)** — página Vendas, `VendaForm` no padrão de
-      `CompraForm` (cliente na chave), parcelas ajustáveis; Notas Fiscais com filtro
+      `CompraForm` (cliente na chave, número gerado, preço somente leitura), parcelas ajustáveis; Notas Fiscais com filtro
       entrada/saída. **Dep:** T-153
 
 ---

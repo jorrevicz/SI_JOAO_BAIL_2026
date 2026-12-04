@@ -255,6 +255,7 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 - Chave (`numero`, `modelo`, `serie`, `codCliente`). O documento é emitido pela empresa: (`modelo`, `serie`, `numero`) não se repete entre clientes, nem após cancelamento.
 - `vlrTotal` não é persistido: produtos + frete + seguro + despesas, calculado a cada leitura.
 - **Operações:** `consultarVendas()`, `validarChave()`; lançamento (T-152) e cancelamento (T-153) pendentes.
+- **Decisões para o lançamento:** o `numero` é gerado pelo sistema (sequência por `modelo` e `serie`) e o preço do item é o `precoVenda` do cadastro, travado (só desconto por item).
 
 ---
 
