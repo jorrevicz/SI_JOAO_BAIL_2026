@@ -445,10 +445,10 @@ compra e financeiro. Web API REST + SPA.
 > `compras.calculo.ts`, `estoque`/`custoProd` nulos valem 0 na entrada/estorno.
 >
 > **Listagens com a descrição das FKs (DTO enriquecido com JOIN):** o `List` de Estados,
-> Cidades, Veículos, Clientes, Fornecedores, Transportadoras, Ordens de Serviço, Contas a
-> Pagar/Receber e Compras faz `LEFT JOIN` com as tabelas pai e devolve nome/descrição ao lado
-> de cada código (`pais`, `estado`, `cidade`, `condicaoPagamento`, `placaVeiculo`, `cliente`,
-> `nomeAparelho`, `fornecedor`, `formaDePag`, `transportadora`) — tipos `XListagem` no
+> Cidades, Veículos, Clientes, Fornecedores, Transportadoras, Funcionários, Ordens de Serviço,
+> Contas a Pagar/Receber e Compras faz `LEFT JOIN` com as tabelas pai e devolve nome/descrição
+> ao lado de cada código (`pais`, `estado`, `cidade`, `cargo`, `condicaoPagamento`,
+> `placaVeiculo`, `cliente`, `nomeAparelho`, `fornecedor`, `formaDePag`, `transportadora`) — tipos `XListagem` no
 > repository e nos services do Frontend; as tabelas (e os pickers de Estado/Cidade/Veículo)
 > ganharam a coluna ao lado do código, coberta pela busca e ordenação. Ver
 > [docs/02](docs/02-arquitetura.md#acesso-a-dados-postgresjs).

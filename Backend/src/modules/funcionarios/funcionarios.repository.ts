@@ -3,19 +3,32 @@ import sql from '../../lib/db';
 import type Funcionarios from '../../db/types/public/Funcionarios';
 import type { CreateFuncionarioInput, UpdateFuncionarioInput } from './funcionarios.schema';
 
+// Linha da listagem: o funcionário acrescido do nome da cidade e do cargo, exibidos ao lado
+// dos códigos nas tabelas do Frontend.
+export interface FuncionarioListagem extends Funcionarios {
+  cidade: string | null;
+  cargo: string | null;
+}
+
 export class FuncionariosRepository {
   async List(
     limit: number,
     afterId = 0,
     transaction?: postgres.TransactionSql
-  ): Promise<Funcionarios[]> {
+  ): Promise<FuncionarioListagem[]> {
     const client = transaction ?? sql;
-    return client<Funcionarios[]>`
-            SELECT *
-            FROM "Funcionarios"
-            WHERE "codFuncionario" > ${afterId}
-            ORDER BY "codFuncionario"
-            LIMIT ${limit}
+    return client<FuncionarioListagem[]>`
+            SELECT funcionario.*,
+                   cidade."cidade",
+                   cargo."cargo"
+            FROM   "Funcionarios" funcionario
+            LEFT   JOIN "Cidades" cidade
+                   ON cidade."codCidade" = funcionario."codCidade"
+            LEFT   JOIN "Cargos" cargo
+                   ON cargo."codCargo" = funcionario."codCargo"
+            WHERE  funcionario."codFuncionario" > ${afterId}
+            ORDER BY funcionario."codFuncionario"
+            LIMIT  ${limit}
         `;
   }
 

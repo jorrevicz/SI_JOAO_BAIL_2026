@@ -45,6 +45,30 @@ describe('FuncionariosRepository (rollback)', () => {
     });
   });
 
+  it('List devolve o nome da cidade e do cargo junto aos códigos (JOIN)', async () => {
+    await withTestTransaction(async (transaction) => {
+      const { codCidade, cargo } = await CriarCidadeECargoDeTeste(transaction);
+
+      const novo = await repo.Create(
+        {
+          codCidade: codCidade,
+          codCargo: cargo.codCargo,
+          funcionario: 'Listado',
+          funcFone: '19966665555',
+        },
+        1,
+        transaction
+      );
+
+      const listados = await repo.List(1, novo.codFuncionario - 1, transaction);
+
+      expect(listados).toHaveLength(1);
+      expect(listados[0].codFuncionario).toBe(novo.codFuncionario);
+      expect(listados[0].cidade).toBe('Cidade de Teste');
+      expect(listados[0].cargo).toBe('Técnico');
+    });
+  });
+
   it('Delete faz soft delete e uma nova busca por FindById o retorna inativo', async () => {
     await withTestTransaction(async (transaction) => {
       const { codCidade, cargo } = await CriarCidadeECargoDeTeste(transaction);
