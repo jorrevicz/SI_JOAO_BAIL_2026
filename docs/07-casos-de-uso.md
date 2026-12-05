@@ -235,7 +235,7 @@ Ativação comum: **clicar no item de menu** correspondente.
 ### Gerenciar Contas a Receber
 - **Ator:** Usuário · **RF:** RF12
 - **RN004 — Gerada pela origem:** não há cadastro, edição, exclusão nem cancelamento avulso.
-  A conta nasce **em aberto**, gerada pelas Vendas (T-152) e, quando retomado, pelo encerramento da OS;
+  A conta nasce **em aberto**, gerada pelas Vendas e, quando retomado, pelo encerramento da OS;
   só a origem a cancela.
 - **RN005 — Data da baixa no lugar da emissão:** mesma regra de Contas a Pagar (sem
   `dtEmissao`; `dtVencimento` e `dtBaixa` obrigatórios, sem checagem cruzada) — ver RN005 de [Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar).
@@ -243,10 +243,21 @@ Ativação comum: **clicar no item de menu** correspondente.
   **número da nota** (`numero`) e, por fim, por **número da parcela** (`parcela`).
 - **Baixa:** uma única vez, com data não futura (409 se cancelada ou já baixada);
   `valorBaixa` = `vlrTotal`.
-- **Multa/desconto automáticos (pendente, T-152):** enquanto a origem não existe, a baixa
-  mantém a `multa` e o `desconto` gravados. Os percentuais da condição de pagamento da origem
-  entram junto com as Vendas (primeira origem; a OS está adiada).
+- **Multa/desconto automáticos:** como em Contas a Pagar, saem dos percentuais da condição de
+  pagamento da venda do mesmo documento, pela data da baixa × vencimento. Conta sem venda
+  correspondente mantém os valores gravados.
 - **Pós-condição:** consultar e **registrar a baixa** de contas a receber.
+
+### Lançar Venda
+- **Ator:** Usuário
+- **Número:** gerado pelo sistema, o próximo de cada `modelo` e `serie`.
+- **Preço e unidade:** vêm do cadastro do produto, sem edição; só há desconto por unidade, menor
+  que o preço. Produto sem preço de venda não é vendido (400).
+- **Estoque:** a venda baixa o estoque (409 se insuficiente) sem alterar o custo médio.
+- **Parcelas:** a soma fecha no total a prazo (total + juros da condição); vencimentos
+  crescentes e posteriores à emissão.
+- **Pós-condição:** na mesma transação, venda, NF-e de saída e uma Conta a Receber em aberto por
+  parcela. Não há rascunho nem edição; o cancelamento está pendente (T-153).
 
 ### Gerenciar Ordem de Serviço
 - **Atores:** Usuário, **Técnico**, **Cliente** (cada um em fluxo próprio) · **RF:** RF16

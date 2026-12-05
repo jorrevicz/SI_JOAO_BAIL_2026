@@ -240,7 +240,7 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
   registram o valor e a data da quitação — **nulos enquanto a conta está em aberto**.
   `justificativaCancelamento` é preenchida no cancelamento pela origem.
 - **Geração, baixa e cancelamento:** não há cadastro nem cancelamento avulso. A conta é gerada
-  em aberto pela origem (Vendas, T-152; encerramento da OS, adiado) e cancelada só por ela; a única operação
+  em aberto pela origem (Vendas; encerramento da OS, adiado) e cancelada só por ela; a única operação
   do usuário é a baixa, uma vez, que grava `valorBaixa` = `vlrTotal`.
 - **Ordenação da listagem:** cliente → número da nota (`numero`) → número da parcela (`parcela`).
 - `vlrTotal` *(calculado, não persistido — 3FN)* — `valor + juro + multa − desconto`, calculado pelo Backend a cada leitura (`shared/conta/contaTotal.ts`) e devolvido junto da conta; `POST .../calcular` dá a prévia ao formulário, que o exibe sob os campos de valor e encargos.
@@ -248,14 +248,14 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 
 ---
 
-## Vendas *(Fase 5 — consultas implementadas)*
+## Vendas *(Fase 5 — consultas e lançamento implementados)*
 
 ### Vendas
 - **Atributos:** `numero`, `modelo`, `serie`, `codCliente`, `codTransp`, `codCondDePag`, `dtEmissao`, `dtSaida`, `frete`, `seguro`, `despesas`, `justificativaCancelamento` e auditoria; itens em `VendaProduto` e parcelas em `VendaParcelas`.
 - Chave (`numero`, `modelo`, `serie`, `codCliente`). O documento é emitido pela empresa: (`modelo`, `serie`, `numero`) não se repete entre clientes, nem após cancelamento.
 - `vlrTotal` não é persistido: produtos + frete + seguro + despesas, calculado a cada leitura.
-- **Operações:** `consultarVendas()`, `validarChave()`; lançamento (T-152) e cancelamento (T-153) pendentes.
-- **Decisões para o lançamento:** o `numero` é gerado pelo sistema (sequência por `modelo` e `serie`) e o preço do item é o `precoVenda` do cadastro, travado (só desconto por item).
+- **Lançamento (`adicionarVenda()`):** o `numero` é gerado pelo sistema (sequência por `modelo` e `serie`); preço e unidade do item vêm do produto, travados (só desconto por unidade); baixa o estoque sem alterar o custo médio; na mesma transação gera a NF-e de saída e uma Conta a Receber por parcela (`valor` = amortização, `juro` = juro da parcela).
+- **Operações:** `consultarVendas()`, `simularVenda()`, `gerarParcelas()`, `adicionarVenda()`; cancelamento (T-153) pendente.
 
 ---
 

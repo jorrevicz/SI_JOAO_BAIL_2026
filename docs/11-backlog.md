@@ -499,7 +499,7 @@ o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
     módulo `vendas` (`GET` lista/chave/`validar`, `vlrTotal` calculado), RN002 em clientes,
     produtos, transportadoras, condições e formas de pagamento; venda de exemplo no seed (sem
     NF-e nem contas, que chegam na T-152).
-- [ ] **T-152 — Lançar venda (Lote V-2)** — `POST /api/vendas`: o número é gerado pelo sistema
+- [x] **T-152 — Lançar venda (Lote V-2)** — `POST /api/vendas`: o número é gerado pelo sistema
       (próximo por `modelo` e `serie`, sem o usuário informar; `GET /api/vendas/validar` deixa de
       ser necessário e sai) e o preço do item é o `precoVenda` do cadastro, não editável (só
       desconto por item; produto sem preço não pode ser vendido); baixa de estoque (409 se
@@ -508,6 +508,9 @@ o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
       pela condição da venda. A NF-e de saída ganha tabelas próprias
       (`NFeSaidas` e itens), chave (`modelo`, `numero`, `serie`, `codCliente`), FK para `Vendas`,
       sem repetir (`modelo`, `serie`, `numero`) entre clientes. **Dep:** T-151, T-143
+  - **Feito:** migration `nfe-saidas`; `POST /api/vendas`, `/calculo` e `/parcelas`; `/validar`
+    removida; contas geradas e multa/desconto na baixa; seed. A NF-e de saída só é consultada
+    dentro da venda (`notaFiscal`); a listagem de notas de saída fica para a T-154.
 - [ ] **T-153 — Cancelar venda (Lote V-3)** — estorno de estoque e cancelamento da nota e
       das contas (409 se parcela recebida) — contas canceladas só pela origem. **Dep:** T-152
 
