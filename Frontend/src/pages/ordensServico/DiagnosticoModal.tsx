@@ -400,7 +400,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                   {procedimentos.map((item) => (
                     <tr key={item.codProcedimento}>
                       <td>
-                        <InfoBlock>{item.nomeProcedimento}</InfoBlock>
+                        <InfoBlock title={item.nomeProcedimento}>{item.nomeProcedimento}</InfoBlock>
                       </td>
                       <td>
                         <input
@@ -489,7 +489,9 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                 {orcamentoPecas.map((item) => (
                   <tr key={item._uid}>
                     <td className="numerico">{item.codPeca}</td>
-                    <td>{item.nomePeca}</td>
+                    <td>
+                      <InfoBlock title={item.nomePeca}>{item.nomePeca}</InfoBlock>
+                    </td>
                     <td className="numerico">{item.vlrPv}</td>
                     <td>
                       <CaixaSelecao

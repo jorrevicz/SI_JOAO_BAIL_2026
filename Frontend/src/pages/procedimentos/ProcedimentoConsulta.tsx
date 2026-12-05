@@ -24,7 +24,7 @@ import {
   Paginacao,
   PaginacaoInfo,
 } from './style';
-import { TrSelecionavel } from '../../components/tabela/style';
+import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { CaixaSelecao } from '../../components/caixaSelecao';
 import ProcedimentoForm from './ProcedimentoForm';
@@ -83,7 +83,12 @@ export function ProcedimentoConsulta({ onSelecionarVarios, onCancelar }: Props) 
       ),
     }),
     columnHelper.accessor('codProcedimento', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('procedimento', { header: 'Procedimento' }),
+    columnHelper.accessor('procedimento', {
+      header: 'Procedimento',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('isActive', { header: 'Status' }),
     columnHelper.display({
       id: 'acoes',

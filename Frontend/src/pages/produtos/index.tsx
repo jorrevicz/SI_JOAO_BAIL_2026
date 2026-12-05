@@ -84,7 +84,7 @@ export default function ProdutosPage() {
     columnHelper.accessor('codProd', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('produto', {
       header: 'Produto',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('undProduto', {
       header: 'Unidade',
@@ -98,7 +98,9 @@ export default function ProdutosPage() {
     columnHelper.accessor((row) => (categoriasPorProduto[row.codProd] ?? []).join(', '), {
       id: 'categorias',
       header: 'Categorias',
-      cell: (info) => <InfoBlock>{info.getValue() || '—'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() || '—'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('pesoBruto', {
       meta: { numerico: true },

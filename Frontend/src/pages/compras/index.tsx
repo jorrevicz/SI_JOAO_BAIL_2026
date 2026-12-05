@@ -91,7 +91,7 @@ export default function ComprasPage() {
     columnHelper.accessor('codForn', { meta: { numerico: true }, header: 'Cód. Fornecedor' }),
     columnHelper.accessor('fornecedor', {
       header: 'Fornecedor',
-      cell: (info) => <InfoBlock title={info.getValue()}>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('dtEmissao', {
       header: 'Emissão',
@@ -143,7 +143,7 @@ export default function ComprasPage() {
     columnHelper.accessor((compra) => DescricaoSituacao(compra), {
       header: 'Situação',
       id: 'situacao',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('justificativaCancelamento', {
       header: 'Justificativa do cancelamento',

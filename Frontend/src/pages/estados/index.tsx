@@ -72,7 +72,12 @@ export function EstadosPage() {
         <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
       ),
     }),
-    columnHelper.accessor('estado', { header: 'Estado' }),
+    columnHelper.accessor('estado', {
+      header: 'Estado',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('uf', { header: 'UF' }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',

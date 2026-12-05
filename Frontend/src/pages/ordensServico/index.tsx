@@ -112,7 +112,7 @@ export default function OrdensServicoPage() {
     }),
     columnHelper.accessor('atendente', {
       header: 'Atendente',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('dtAtendimento', {
       header: () => (
@@ -156,11 +156,13 @@ export default function OrdensServicoPage() {
     }),
     columnHelper.accessor('acessorio', {
       header: 'Acessório',
-      cell: (info) => <InfoBlock>{info.getValue() ?? '-'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '-'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('defeito', {
       header: 'Defeito relatado',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('obsBalcao', {
       header: () => (
@@ -170,7 +172,9 @@ export default function OrdensServicoPage() {
           Balcão
         </>
       ),
-      cell: (info) => <InfoBlock>{info.getValue() ?? '-'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '-'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('obsTecnica', {
       header: () => (
@@ -180,7 +184,9 @@ export default function OrdensServicoPage() {
           Técnica
         </>
       ),
-      cell: (info) => <InfoBlock>{info.getValue() ?? '-'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '-'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('entreguePara', {
       header: () => (
@@ -190,10 +196,22 @@ export default function OrdensServicoPage() {
           Para
         </>
       ),
-      cell: (info) => <InfoBlock>{info.getValue() ?? '-'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '-'}</InfoBlock>
+      ),
     }),
-    columnHelper.accessor('tipoOdS', { header: 'Tipo' }),
-    columnHelper.accessor('situacao', { header: 'Situação' }),
+    columnHelper.accessor('tipoOdS', {
+      header: 'Tipo',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('situacao', {
+      header: 'Situação',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '-'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('codEquipamento', {
       meta: { numerico: true },
       header: () => (
@@ -213,11 +231,15 @@ export default function OrdensServicoPage() {
           Manutenção
         </>
       ),
-      cell: (info) => <InfoBlock>{info.getValue() ?? '-'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '-'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('solicitante', {
       header: 'Solicitante',
-      cell: (info) => <InfoBlock>{info.getValue() ?? '-'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '-'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('dtAtendimento', {
       id: 'diagnostico',

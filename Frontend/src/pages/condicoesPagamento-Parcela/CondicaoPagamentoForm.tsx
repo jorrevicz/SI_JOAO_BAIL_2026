@@ -19,6 +19,7 @@ import {
   Tabela,
   ErroCampo,
 } from './style';
+import { InfoBlock } from '../../components/tabela/style';
 import { CaixaSelecao } from '../../components/caixaSelecao';
 import { ParcelaForm, type ParcelaLocal } from './ParcelaForm';
 
@@ -270,7 +271,9 @@ export default function CondicaoPagamentoForm({ inicial, onSalvo, onCancelar }: 
                   <tr key={parcela._uid}>
                     <td className="numerico">{parcela.numParcela}</td>
                     <td className="numerico">{parcela.codFormaDePag}</td>
-                    <td>{parcela.nomeFormaPag}</td>
+                    <td>
+                      <InfoBlock title={parcela.nomeFormaPag}>{parcela.nomeFormaPag}</InfoBlock>
+                    </td>
                     <td className="numerico">{parcela.percentual.toFixed(2)}%</td>
                     <td className="numerico">
                       {parcela.numDias === 1 ? 'À vista' : `${parcela.numDias}d`}

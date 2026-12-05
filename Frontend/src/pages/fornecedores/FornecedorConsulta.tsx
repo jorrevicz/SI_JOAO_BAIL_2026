@@ -91,11 +91,13 @@ export function FornecedorConsulta({ onSelecionar, onCancelar }: Props) {
     columnHelper.accessor('codForn', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('fornecedor', {
       header: 'Fornecedor',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('nomeFantasia', {
       header: 'Nome fantasia',
-      cell: (info) => info.getValue() ?? '—',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('cpfCnpjForn', {
       meta: { numerico: true },

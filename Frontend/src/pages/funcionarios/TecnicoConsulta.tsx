@@ -25,7 +25,7 @@ import {
   Paginacao,
   PaginacaoInfo,
 } from './style';
-import { TrSelecionavel } from '../../components/tabela/style';
+import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
@@ -78,7 +78,12 @@ export function TecnicoConsulta({ onSelecionar, onCancelar }: Props) {
 
   const columns = [
     columnHelper.accessor('codFuncionario', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('funcionario', { header: 'Técnico' }),
+    columnHelper.accessor('funcionario', {
+      header: 'Técnico',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('funcFone', { meta: { numerico: true }, header: 'Telefone' }),
   ];
 

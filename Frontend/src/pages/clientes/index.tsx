@@ -66,7 +66,7 @@ export default function ClientesPage() {
     columnHelper.accessor('codCliente', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('cliente', {
       header: 'Cliente',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('codCidade', { meta: { numerico: true }, header: 'Código Cidade' }),
     columnHelper.accessor('cidade', {
@@ -118,10 +118,17 @@ export default function ClientesPage() {
       header: 'Inscrição Estadual de Substituição Tributária',
       cell: (info) => info.getValue() ?? '—',
     }),
-    columnHelper.accessor('apelido', { header: 'Apelido', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('apelido', {
+      header: 'Apelido',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('nomeFantasia', {
       header: 'Nome fantasia',
-      cell: (info) => info.getValue() ?? '—',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('rg', {
       meta: { numerico: true },
@@ -151,10 +158,15 @@ export default function ClientesPage() {
       header: 'Telefone fixo',
       cell: (info) => info.getValue() ?? '—',
     }),
-    columnHelper.accessor('email', { header: 'E-mail', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('email', {
+      header: 'E-mail',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('enderecoCl', {
       header: 'Endereço',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('numeroCl', {
       meta: { numerico: true },
@@ -163,7 +175,7 @@ export default function ClientesPage() {
     }),
     columnHelper.accessor('bairroCl', {
       header: 'Bairro',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('cepCl', { meta: { numerico: true }, header: 'CEP' }),
     columnHelper.accessor('dtCriacao', {

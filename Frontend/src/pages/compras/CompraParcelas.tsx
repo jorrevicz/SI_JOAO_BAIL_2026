@@ -8,6 +8,7 @@ import { emCentavos, somaParcelasEmCentavos } from './parcelas';
 import { ParcelaCompraEdicaoModal } from './ParcelaCompraEdicaoModal';
 import { formatarData } from '../../utils/formatters';
 import { TabelaWrapper, Tabela, Botao, ErroCampo, FormSecao, FormCampo } from './style';
+import { InfoBlock } from '../../components/tabela/style';
 
 interface Props {
   parcelas: ParcelaLocal[];
@@ -216,7 +217,11 @@ export function CompraParcelas({
                   <tr key={parcela.numParcela}>
                     <td className="numerico">{parcela.numParcela}</td>
                     <td className="numerico">{parcela.codFormaDePag}</td>
-                    <td>{nomeDaForma(parcela.codFormaDePag)}</td>
+                    <td>
+                      <InfoBlock title={nomeDaForma(parcela.codFormaDePag)}>
+                        {nomeDaForma(parcela.codFormaDePag)}
+                      </InfoBlock>
+                    </td>
                     <td className="numerico">{Number(parcela.valor || 0).toFixed(2)}</td>
                     <td>{formatarData(parcela.dtVencimento)}</td>
                     {/*

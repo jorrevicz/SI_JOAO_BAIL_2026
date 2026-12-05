@@ -65,7 +65,12 @@ export function FormasPagamentoPage() {
 
   const columns = [
     columnHelper.accessor('codFormaDePag', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('formaDePag', { header: 'Forma de Pagamento' }),
+    columnHelper.accessor('formaDePag', {
+      header: 'Forma de Pagamento',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('prazoCompensacao', {
       meta: { numerico: true },
       header: 'Prazo (dias)',

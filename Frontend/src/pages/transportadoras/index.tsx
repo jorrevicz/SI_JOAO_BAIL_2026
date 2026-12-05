@@ -71,11 +71,13 @@ export default function TransportadorasPage() {
     columnHelper.accessor('codTransp', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('transportadora', {
       header: 'Transportadora',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('nomeFantasia', {
       header: 'Nome fantasia',
-      cell: (info) => <InfoBlock>{info.getValue() ?? '—'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('tipoPessoa', {
       header: 'Tipo Pessoa',
@@ -91,7 +93,9 @@ export default function TransportadorasPage() {
     }),
     columnHelper.accessor('enderecoTransp', {
       header: 'Endereço',
-      cell: (info) => <InfoBlock>{info.getValue() ?? '-'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '-'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('numeroTransp', {
       meta: { numerico: true },
@@ -130,15 +134,27 @@ export default function TransportadorasPage() {
     }),
     columnHelper.accessor('bairroTransp', {
       header: 'Bairro',
-      cell: (info) => info.getValue() ?? '—',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('foneTransp', {
       meta: { numerico: true },
       header: 'Telefone',
       cell: (info) => info.getValue() ?? '—',
     }),
-    columnHelper.accessor('email', { header: 'E-mail', cell: (info) => info.getValue() ?? '—' }),
-    columnHelper.accessor('apelido', { header: 'Apelido', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('email', {
+      header: 'E-mail',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('apelido', {
+      header: 'Apelido',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('rg', {
       meta: { numerico: true },
       header: 'RG',

@@ -91,7 +91,7 @@ export function ClienteConsulta({ onSelecionar, onCancelar }: Props) {
     columnHelper.accessor('codCliente', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('cliente', {
       header: 'Cliente',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('tipoPessoa', {
       header: 'Tipo Pessoa',

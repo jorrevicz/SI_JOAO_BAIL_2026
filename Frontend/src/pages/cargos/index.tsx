@@ -64,7 +64,12 @@ export default function CargosPage() {
 
   const columns = [
     columnHelper.accessor('codCargo', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('cargo', { header: 'Cargo' }),
+    columnHelper.accessor('cargo', {
+      header: 'Cargo',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',
       cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,

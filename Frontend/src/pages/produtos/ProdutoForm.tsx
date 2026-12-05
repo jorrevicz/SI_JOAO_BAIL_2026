@@ -21,6 +21,7 @@ import {
   Tabela,
   ErroCampo,
 } from './style';
+import { InfoBlock } from '../../components/tabela/style';
 import { CaixaSelecao } from '../../components/caixaSelecao';
 import { ProdutoCategoriaForm, type CategoriaLocal } from './ProdutoCategoriaForm';
 
@@ -328,7 +329,11 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
                     <td className="numerico" style={{ width: '1%', whiteSpace: 'nowrap' }}>
                       {categoria.codCategoria}
                     </td>
-                    <td style={{ textAlign: 'left' }}>{categoria.nomeCategoria}</td>
+                    <td style={{ textAlign: 'left' }}>
+                      <InfoBlock title={categoria.nomeCategoria}>
+                        {categoria.nomeCategoria}
+                      </InfoBlock>
+                    </td>
                     <td style={{ width: '1%', whiteSpace: 'nowrap' }}>
                       <GrupoBotoes>
                         <Botao

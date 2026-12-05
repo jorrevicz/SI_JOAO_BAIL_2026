@@ -91,7 +91,7 @@ export function ProdutoConsulta({ onSelecionar, onCancelar }: Props) {
     columnHelper.accessor('codProd', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('produto', {
       header: 'Produto',
-      cell: (info) => <InfoBlock title={info.getValue()}>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('undProduto', {
       header: 'Unidade',

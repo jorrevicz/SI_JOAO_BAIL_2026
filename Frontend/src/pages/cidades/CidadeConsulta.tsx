@@ -26,6 +26,7 @@ import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks
 import { Paginacao, TrSelecionavel, PaginacaoInfo } from '../paises/style';
 import { formatarData } from '../../utils/formatters';
 import { CidadeForm } from './CidadeForm';
+import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props {
@@ -97,8 +98,18 @@ export function CidadeConsulta({ onSelecionar, onCancelar }: Props) {
         </>
       ),
     }),
-    columnHelper.accessor('estado', { header: 'Estado', cell: (info) => info.getValue() ?? '—' }),
-    columnHelper.accessor('cidade', { header: 'Cidade' }),
+    columnHelper.accessor('estado', {
+      header: 'Estado',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('cidade', {
+      header: 'Cidade',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('ddd', {
       meta: { numerico: true },
       header: 'DDD',

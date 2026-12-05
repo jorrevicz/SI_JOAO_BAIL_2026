@@ -13,6 +13,7 @@ import {
   TabelaWrapper,
   Tabela,
 } from './style';
+import { InfoBlock } from '../../components/tabela/style';
 import { ServicoOdSForm, type ServicoOdSLocal } from './ServicoOdSForm';
 import { SubstituirPecaOdSForm, type SubstituirPecaOdSLocal } from './SubstituirPecaOdSForm';
 
@@ -191,8 +192,12 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
                 {servicos.map((item) => (
                   <tr key={item._uid}>
                     <td className="numerico">{item.codServico}</td>
-                    <td>{item.nomeServico}</td>
-                    <td>{item.nomeFuncionario}</td>
+                    <td>
+                      <InfoBlock title={item.nomeServico}>{item.nomeServico}</InfoBlock>
+                    </td>
+                    <td>
+                      <InfoBlock title={item.nomeFuncionario}>{item.nomeFuncionario}</InfoBlock>
+                    </td>
                     <td className="numerico">{item.qtdServico}</td>
                     <td className="numerico">{CalcularValorTotal(item)}</td>
                     <td>
@@ -244,7 +249,9 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
                 {substituicaoPecas.map((item) => (
                   <tr key={item._uid}>
                     <td className="numerico">{item.codPeca}</td>
-                    <td>{item.nomePeca}</td>
+                    <td>
+                      <InfoBlock title={item.nomePeca}>{item.nomePeca}</InfoBlock>
+                    </td>
                     <td className="numerico">{item.qtdPeca}</td>
                     <td className="numerico">{item.vlrUnitarioPeca.toFixed(2)}</td>
                     <td>

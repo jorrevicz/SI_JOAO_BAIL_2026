@@ -26,6 +26,7 @@ import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks
 import { Paginacao, TrSelecionavel, PaginacaoInfo } from '../paises/style';
 import { formatarData } from '../../utils/formatters';
 import CategoriaForm from './CategoriaForm';
+import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props {
@@ -87,7 +88,12 @@ export function CategoriaConsulta({ onSelecionar, onCancelar }: Props) {
 
   const columns = [
     columnHelper.accessor('codCategoria', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('categoria', { header: 'Categoria' }),
+    columnHelper.accessor('categoria', {
+      header: 'Categoria',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',
       cell: (info) => formatarData(info.getValue()),

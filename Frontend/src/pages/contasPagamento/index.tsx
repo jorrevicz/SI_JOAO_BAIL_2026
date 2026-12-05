@@ -128,7 +128,9 @@ export default function ContasPagamentoPage() {
     }),
     columnHelper.accessor('justificativaCancelamento', {
       header: 'Cancelamento',
-      cell: (info) => <InfoBlock>{info.getValue() ?? '—'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',

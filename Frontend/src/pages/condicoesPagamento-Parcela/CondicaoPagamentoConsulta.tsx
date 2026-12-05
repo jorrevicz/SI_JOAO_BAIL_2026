@@ -94,7 +94,9 @@ export function CondicaoPagamentoConsulta({ onSelecionar, onCancelar }: Props) {
     columnHelper.accessor('codCondDePag', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('descricao', {
       header: 'Descrição',
-      cell: (info) => <InfoBlock>{info.getValue() ?? '—'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('juroCondPag', {
       meta: { numerico: true },

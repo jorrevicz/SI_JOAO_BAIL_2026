@@ -84,7 +84,7 @@ export default function NotasFiscaisPage() {
     columnHelper.accessor('codFornecedor', { meta: { numerico: true }, header: 'Cód. Fornecedor' }),
     columnHelper.accessor('fornecedor', {
       header: 'Fornecedor',
-      cell: (info) => <InfoBlock title={info.getValue()}>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('dhEmiNfe', {
       header: 'Emissão',
@@ -98,7 +98,10 @@ export default function NotasFiscaisPage() {
         return <InfoBlock>{chegada ? formatarData(chegada) : '—'}</InfoBlock>;
       },
     }),
-    columnHelper.accessor('fretePorConta', { header: 'Frete por conta' }),
+    columnHelper.accessor('fretePorConta', {
+      header: 'Frete por conta',
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
+    }),
     columnHelper.accessor('vlrTotalNota', { meta: { numerico: true }, header: 'Total (R$)' }),
     columnHelper.accessor((nota) => (nota.isActive ? 'Gerada' : 'Cancelada'), {
       header: 'Situação',

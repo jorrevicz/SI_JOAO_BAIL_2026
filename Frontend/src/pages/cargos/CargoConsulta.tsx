@@ -26,6 +26,7 @@ import {
   PaginacaoInfo,
 } from './style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
+import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 import CargoForm from './CargoForm';
 
@@ -58,7 +59,12 @@ export function CargoConsulta({ onSelecionar, onCancelar }: Props) {
 
   const columns = [
     columnHelper.accessor('codCargo', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('cargo', { header: 'Cargo' }),
+    columnHelper.accessor('cargo', {
+      header: 'Cargo',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('isActive', { header: 'Status' }),
     columnHelper.display({
       id: 'acoes',

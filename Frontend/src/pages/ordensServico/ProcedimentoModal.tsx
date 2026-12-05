@@ -12,6 +12,7 @@ import {
   Tabela,
   TrSelecionavel,
 } from './style';
+import { InfoBlock } from '../../components/tabela/style';
 
 interface Props {
   os: OrdemServico;
@@ -198,7 +199,9 @@ export default function ProcedimentoModal({ os, onSalvo, onCancelar }: Props) {
                       $selecionado={selecionadoUid === item._uid}
                     >
                       <td className="numerico">{indice + 1}</td>
-                      <td>{item.nomeProcedimento}</td>
+                      <td>
+                        <InfoBlock title={item.nomeProcedimento}>{item.nomeProcedimento}</InfoBlock>
+                      </td>
                     </TrSelecionavel>
                   ))}
                 </tbody>

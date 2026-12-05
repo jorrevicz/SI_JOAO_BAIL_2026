@@ -28,6 +28,7 @@ import {
   TrSelecionavel,
 } from './style';
 import PaisForm from './PaisForm';
+import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props {
@@ -89,14 +90,24 @@ export function PaisConsulta({ onSelecionar, onCancelar }: Props) {
 
   const columns = [
     columnHelper.accessor('codPais', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('pais', { header: 'País' }),
+    columnHelper.accessor('pais', {
+      header: 'País',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('sigla', { header: 'Sigla' }),
     columnHelper.accessor('ddi', {
       meta: { numerico: true },
       header: 'DDI',
       cell: (info) => info.getValue() ?? '—',
     }),
-    columnHelper.accessor('moeda', { header: 'Moeda', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('moeda', {
+      header: 'Moeda',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',
       cell: (info) => formatarData(info.getValue()),

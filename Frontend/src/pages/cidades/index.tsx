@@ -72,7 +72,12 @@ export function CidadesPage() {
         <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
       ),
     }),
-    columnHelper.accessor('cidade', { header: 'Cidade' }),
+    columnHelper.accessor('cidade', {
+      header: 'Cidade',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('ddd', {
       meta: { numerico: true },
       header: 'DDD',

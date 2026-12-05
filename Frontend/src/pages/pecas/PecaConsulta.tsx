@@ -26,6 +26,7 @@ import {
   PaginacaoInfo,
 } from './style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
+import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 import PecaForm from './PecaForm';
 
@@ -61,7 +62,12 @@ export function PecaConsulta({ onSelecionar, onCancelar, codigosPermitidos }: Pr
 
   const columns = [
     columnHelper.accessor('codPeca', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('peca', { header: 'Peça' }),
+    columnHelper.accessor('peca', {
+      header: 'Peça',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('isActive', { header: 'Status' }),
     ...(codigosPermitidos
       ? []

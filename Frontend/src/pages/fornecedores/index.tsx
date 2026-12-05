@@ -70,18 +70,23 @@ export default function FornecedoresPage() {
     columnHelper.accessor('codForn', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('fornecedor', {
       header: 'Fornecedor',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('nomeFantasia', {
       header: 'Nome fantasia',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('tipoPessoa', {
       header: 'Tipo Pessoa',
       cell: (info) =>
         info.getValue() === 'FISICA' ? 'Física' : info.getValue() === 'JURIDICA' ? 'Jurídica' : '—',
     }),
-    columnHelper.accessor('apelido', { header: 'Apelido', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('apelido', {
+      header: 'Apelido',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('rg', {
       meta: { numerico: true },
       header: 'RG',
@@ -110,7 +115,12 @@ export default function FornecedoresPage() {
       header: 'Telefone fixo',
       cell: (info) => info.getValue() ?? '—',
     }),
-    columnHelper.accessor('email', { header: 'E-mail', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('email', {
+      header: 'E-mail',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('codCidade', { meta: { numerico: true }, header: 'Código Cidade' }),
     columnHelper.accessor('cidade', {
       header: 'Cidade',
@@ -143,7 +153,7 @@ export default function FornecedoresPage() {
     }),
     columnHelper.accessor('enderecoForn', {
       header: 'Endereço',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('numeroForn', {
       meta: { numerico: true },
@@ -152,7 +162,7 @@ export default function FornecedoresPage() {
     }),
     columnHelper.accessor('bairroForn', {
       header: 'Bairro',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('cepForn', {
       meta: { numerico: true },

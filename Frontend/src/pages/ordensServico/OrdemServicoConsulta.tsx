@@ -17,6 +17,7 @@ import {
   Tabela,
   Alerta,
 } from './style';
+import { InfoBlock } from '../../components/tabela/style';
 
 interface Props {
   numOdS: number;
@@ -93,7 +94,9 @@ function TabelaSomenteLeitura({
             // A primeira coluna é o código do item, único dentro de cada lista da OS.
             <tr key={linha[0]}>
               {linha.map((valor, indice) => (
-                <td key={colunas[indice]}>{valor}</td>
+                <td key={colunas[indice]}>
+                  {typeof valor === 'string' ? <InfoBlock title={valor}>{valor}</InfoBlock> : valor}
+                </td>
               ))}
             </tr>
           ))}

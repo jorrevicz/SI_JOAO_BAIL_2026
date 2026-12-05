@@ -64,7 +64,12 @@ export default function PecasPage() {
 
   const columns = [
     columnHelper.accessor('codPeca', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('peca', { header: 'Peça' }),
+    columnHelper.accessor('peca', {
+      header: 'Peça',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',
       cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,

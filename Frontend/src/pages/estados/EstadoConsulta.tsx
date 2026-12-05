@@ -26,6 +26,7 @@ import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks
 import { Paginacao, TrSelecionavel, PaginacaoInfo } from '../paises/style';
 import { formatarData } from '../../utils/formatters';
 import { EstadoForm } from './EstadoForm';
+import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props {
@@ -88,8 +89,18 @@ export function EstadoConsulta({ onSelecionar, onCancelar }: Props) {
   const columns = [
     columnHelper.accessor('codEstado', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('codPais', { meta: { numerico: true }, header: 'Código País' }),
-    columnHelper.accessor('pais', { header: 'País', cell: (info) => info.getValue() ?? '—' }),
-    columnHelper.accessor('estado', { header: 'Estado' }),
+    columnHelper.accessor('pais', {
+      header: 'País',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('estado', {
+      header: 'Estado',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('uf', { header: 'UF' }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',

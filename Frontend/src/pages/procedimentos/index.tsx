@@ -64,7 +64,12 @@ export default function ProcedimentosPage() {
 
   const columns = [
     columnHelper.accessor('codProcedimento', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('procedimento', { header: 'Procedimento' }),
+    columnHelper.accessor('procedimento', {
+      header: 'Procedimento',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',
       cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,

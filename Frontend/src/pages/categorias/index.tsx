@@ -86,7 +86,12 @@ export default function CategoriasPage() {
 
   const columns = [
     columnHelper.accessor('codCategoria', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('categoria', { header: 'Categoria' }),
+    columnHelper.accessor('categoria', {
+      header: 'Categoria',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',
       cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,

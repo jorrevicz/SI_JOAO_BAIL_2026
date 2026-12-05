@@ -26,6 +26,7 @@ import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks
 import { Paginacao, TrSelecionavel, PaginacaoInfo } from '../formasPagamento/style';
 import { formatarData } from '../../utils/formatters';
 import { FormaPagamentoForm } from './FormaPagamentoForm';
+import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
 interface Props {
@@ -87,7 +88,12 @@ export function FormaPagamentoConsulta({ onSelecionar, onCancelar }: Props) {
 
   const columns = [
     columnHelper.accessor('codFormaDePag', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('formaDePag', { header: 'Forma de Pagamento' }),
+    columnHelper.accessor('formaDePag', {
+      header: 'Forma de Pagamento',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('prazoCompensacao', {
       meta: { numerico: true },
       header: 'Prazo (dias)',

@@ -302,7 +302,9 @@ export default function NotaFiscalForm({ modo, nota, onConcluido, onFechar }: Pr
                   <tr key={parcela.numParcela}>
                     <td className="numerico">{parcela.numParcela}</td>
                     <td>{formatarData(parcela.dtVencimento)}</td>
-                    <td>{parcela.formaDePag}</td>
+                    <td>
+                      <InfoBlock title={parcela.formaDePag}>{parcela.formaDePag}</InfoBlock>
+                    </td>
                     <td className="numerico">{parcela.valor}</td>
                   </tr>
                 ))

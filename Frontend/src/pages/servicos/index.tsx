@@ -64,7 +64,12 @@ export default function ServicosPage() {
 
   const columns = [
     columnHelper.accessor('codServico', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('servico', { header: 'Serviço' }),
+    columnHelper.accessor('servico', {
+      header: 'Serviço',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('valor', {
       meta: { numerico: true },
       header: 'Valor (R$)',

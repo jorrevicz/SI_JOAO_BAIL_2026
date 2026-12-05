@@ -91,11 +91,13 @@ export function TransportadoraConsulta({ onSelecionar, onCancelar }: Props) {
     columnHelper.accessor('codTransp', { meta: { numerico: true }, header: 'Código' }),
     columnHelper.accessor('transportadora', {
       header: 'Transportadora',
-      cell: (info) => <InfoBlock>{info.getValue()}</InfoBlock>,
+      cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
     columnHelper.accessor('nomeFantasia', {
       header: 'Nome fantasia',
-      cell: (info) => info.getValue() ?? '—',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
     }),
     columnHelper.accessor('cpfCnpjTransp', {
       meta: { numerico: true },

@@ -64,7 +64,12 @@ export default function FuncionariosPage() {
 
   const columns = [
     columnHelper.accessor('codFuncionario', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('funcionario', { header: 'Funcionário' }),
+    columnHelper.accessor('funcionario', {
+      header: 'Funcionário',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('funcFone', { meta: { numerico: true }, header: 'Telefone' }),
     columnHelper.accessor('codCargo', {
       meta: { numerico: true },
@@ -76,7 +81,12 @@ export default function FuncionariosPage() {
         </>
       ),
     }),
-    columnHelper.accessor('cargo', { header: 'Cargo', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('cargo', {
+      header: 'Cargo',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('codCidade', {
       meta: { numerico: true },
       header: () => (
@@ -87,7 +97,12 @@ export default function FuncionariosPage() {
         </>
       ),
     }),
-    columnHelper.accessor('cidade', { header: 'Cidade', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('cidade', {
+      header: 'Cidade',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',
       cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,

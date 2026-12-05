@@ -80,9 +80,16 @@ export default function VeiculosPage() {
     columnHelper.accessor('codAntt', { meta: { numerico: true }, header: 'Código ANTT' }),
     columnHelper.accessor('modeloVeiculo', {
       header: 'Modelo',
-      cell: (info) => <InfoBlock>{info.getValue() ?? '—'}</InfoBlock>,
+      cell: (info) => (
+        <InfoBlock title={info.getValue() || undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
     }),
-    columnHelper.accessor('marca', { header: 'Marca', cell: (info) => info.getValue() ?? '—' }),
+    columnHelper.accessor('marca', {
+      header: 'Marca',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
     columnHelper.accessor('placaMercoSul', {
       header: 'Placa Mercosul',
       cell: (info) => info.getValue() ?? '—',
