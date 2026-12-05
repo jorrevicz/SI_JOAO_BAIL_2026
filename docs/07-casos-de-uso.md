@@ -257,7 +257,10 @@ Ativação comum: **clicar no item de menu** correspondente.
 - **Parcelas:** a soma fecha no total a prazo (total + juros da condição); vencimentos
   crescentes e posteriores à emissão.
 - **Pós-condição:** na mesma transação, venda, NF-e de saída e uma Conta a Receber em aberto por
-  parcela. Não há rascunho nem edição; o cancelamento está pendente (T-153).
+  parcela. Não há rascunho nem edição.
+- **Cancelamento:** com justificativa, desativa a venda, a NF-e e as contas e devolve os itens ao
+  estoque, sem alterar o custo médio. Recusado (409) se alguma parcela já foi recebida ou se a
+  venda já está cancelada.
 
 ### Gerenciar Ordem de Serviço
 - **Atores:** Usuário, **Técnico**, **Cliente** (cada um em fluxo próprio) · **RF:** RF16

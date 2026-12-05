@@ -510,7 +510,8 @@ compra e financeiro. Web API REST + SPA.
 > único entre clientes) e preço/unidade vêm do produto, travados. O lançamento baixa o estoque e
 > gera a NF-e de saída (`NFeSaidas`/`ProdutoNfeSaidas`, migration `nfe-saidas`) e as Contas a
 > Receber na mesma transação; a baixa delas calcula multa/desconto pela condição da venda.
-> Pendentes: cancelamento (T-153) e telas (T-154).
+> O cancelamento (`PATCH .../cancelar`, T-153) desativa venda, nota e contas e devolve o estoque
+> (409 se alguma parcela foi recebida). Pendentes: telas (T-154).
 >
 > **Próximo passo:** Fase 5 — Vendas (cliente na chave, NF-e de entrada e de saída em tabelas
 > separadas, sem supertipo);

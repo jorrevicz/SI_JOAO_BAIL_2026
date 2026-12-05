@@ -511,8 +511,10 @@ o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
   - **Feito:** migration `nfe-saidas`; `POST /api/vendas`, `/calculo` e `/parcelas`; `/validar`
     removida; contas geradas e multa/desconto na baixa; seed. A NF-e de saída só é consultada
     dentro da venda (`notaFiscal`); a listagem de notas de saída fica para a T-154.
-- [ ] **T-153 — Cancelar venda (Lote V-3)** — estorno de estoque e cancelamento da nota e
+- [x] **T-153 — Cancelar venda (Lote V-3)** — estorno de estoque e cancelamento da nota e
       das contas (409 se parcela recebida) — contas canceladas só pela origem. **Dep:** T-152
+  - **Feito:** `PATCH /api/vendas/:numero/:modelo/:serie/:codCliente/cancelar`; o estoque volta
+    sem alterar o custo médio.
 
 ### Frontend
 

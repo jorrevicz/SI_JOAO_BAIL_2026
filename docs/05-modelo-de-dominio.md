@@ -248,14 +248,14 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 
 ---
 
-## Vendas *(Fase 5 — consultas e lançamento implementados)*
+## Vendas *(Fase 5 — backend implementado)*
 
 ### Vendas
 - **Atributos:** `numero`, `modelo`, `serie`, `codCliente`, `codTransp`, `codCondDePag`, `dtEmissao`, `dtSaida`, `frete`, `seguro`, `despesas`, `justificativaCancelamento` e auditoria; itens em `VendaProduto` e parcelas em `VendaParcelas`.
 - Chave (`numero`, `modelo`, `serie`, `codCliente`). O documento é emitido pela empresa: (`modelo`, `serie`, `numero`) não se repete entre clientes, nem após cancelamento.
 - `vlrTotal` não é persistido: produtos + frete + seguro + despesas, calculado a cada leitura.
 - **Lançamento (`adicionarVenda()`):** o `numero` é gerado pelo sistema (sequência por `modelo` e `serie`); preço e unidade do item vêm do produto, travados (só desconto por unidade); baixa o estoque sem alterar o custo médio; na mesma transação gera a NF-e de saída e uma Conta a Receber por parcela (`valor` = amortização, `juro` = juro da parcela).
-- **Operações:** `consultarVendas()`, `simularVenda()`, `gerarParcelas()`, `adicionarVenda()`; cancelamento (T-153) pendente.
+- **Operações:** `consultarVendas()`, `simularVenda()`, `gerarParcelas()`, `adicionarVenda()`, `cancelarVenda()` (desativa venda, NF-e e contas e devolve o estoque sem alterar o custo médio; 409 se alguma parcela foi recebida).
 
 ---
 
