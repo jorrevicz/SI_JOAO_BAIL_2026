@@ -1,7 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { VendasService } from './vendas.service';
 import type { VendaId } from './vendas.repository';
-import { chaveVendaSchema } from './vendas.schema';
 
 function ExtrairId(req: Request): VendaId {
   return {
@@ -38,27 +37,25 @@ export class VendasController {
     }
   };
 
-  ValidarChaveController = async (req: Request, res: Response, next: NextFunction) => {
+  SimularVendaController = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const resultado = chaveVendaSchema.safeParse(req.query);
+      res.status(200).json(await this.service.SimularVenda(req.body));
+    } catch (err) {
+      next(err);
+    }
+  };
 
-      if (!resultado.success) {
-        const erros: Record<string, string> = {};
+  GerarParcelasController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.status(200).json(await this.service.GerarParcelas(req.body));
+    } catch (err) {
+      next(err);
+    }
+  };
 
-        for (const issue of resultado.error.issues) {
-          const campo = String(issue.path[0] ?? '_');
-          if (!(campo in erros)) {
-            erros[campo] = issue.message;
-          }
-        }
-
-        const mensagem = resultado.error.issues.map((issue) => issue.message).join('; ');
-
-        res.status(400).json({ mensagem, erros });
-        return;
-      }
-
-      res.status(200).json(await this.service.ValidarChave(resultado.data));
+  CreateVendaController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.status(201).json(await this.service.CreateVenda(req.body, req.codUser!));
     } catch (err) {
       next(err);
     }

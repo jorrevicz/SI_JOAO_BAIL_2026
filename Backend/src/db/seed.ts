@@ -1281,6 +1281,28 @@ async function seedVendas(): Promise<void> {
         ( '000000501', '55', '01', ${cliente.codCliente}, 1, ${pix.codFormaDePag}, 520.00, '2026-10-25' )
     `;
     await transaction`
+      INSERT INTO "NFeSaidas"
+        ( "modelo", "numero", "serie", "codCliente", "dhEmiNfe", "dhSaiNfe", "fretePorConta" )
+      VALUES
+        ( '55', '000000501', '01', ${cliente.codCliente}, '2026-09-25', '2026-09-25', 'Sem frete' )
+    `;
+    await transaction`
+      INSERT INTO "ProdutoNfeSaidas"
+        ( "modelo", "numero", "serie", "codCliente", "codProduto", "prodQtdNfe", "prodVlrUnNfe",
+          "prodVlrDescNfe" )
+      VALUES
+        ( '55', '000000501', '01', ${cliente.codCliente}, ${mouse.codProd}, 1, 520.00, 0 )
+    `;
+    await transaction`
+      INSERT INTO "ContasAReceber"
+        ( "numero", "modelo", "serie", "parcela", "codCliente", "codFormaDePag", "dtVencimento",
+          "valor", "juro", "desconto", "multa" )
+      VALUES
+        ( '000000501', '55', '01', 1, ${cliente.codCliente}, ${pix.codFormaDePag}, '2026-10-25',
+          520.00, 0, 0, 0 )
+      ON CONFLICT DO NOTHING
+    `;
+    await transaction`
       UPDATE "Produtos" SET "estoque" = "estoque" - 1
       WHERE "codProd" = ${mouse.codProd} AND "estoque" > 0
     `;

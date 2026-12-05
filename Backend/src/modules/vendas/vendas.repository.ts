@@ -3,9 +3,30 @@ import sql from '../../lib/db';
 import type Vendas from '../../db/types/public/Vendas';
 import type VendaProduto from '../../db/types/public/VendaProduto';
 import type VendaParcelas from '../../db/types/public/VendaParcelas';
-import type { ChaveVenda } from './vendas.schema';
+import type { CreateVendaInput } from './vendas.schema';
+import type { ParcelaCompraInput } from '../compras/compras.schema';
 
-export type VendaId = ChaveVenda;
+// Chave natural da venda: o documento (número, modelo, série) mais o cliente.
+export interface VendaId {
+  numero: string;
+  modelo: string;
+  serie: string;
+  codCliente: number;
+}
+
+export type CabecalhoVenda = VendaId &
+  Pick<
+    CreateVendaInput,
+    'codTransp' | 'codCondDePag' | 'dtEmissao' | 'dtSaida' | 'frete' | 'seguro' | 'despesas'
+  >;
+
+export interface ItemVendaGravacao {
+  codProduto: number;
+  quantidade: number;
+  valorUnitario: string;
+  desconto: string;
+  unidade: string;
+}
 
 export interface FiltrosVenda {
   codCliente?: number;
@@ -117,19 +138,81 @@ export class VendasRepository {
         `;
   }
 
-  // O documento de saída é emitido pela empresa: não olha o cliente nem `isActive`
-  // (a venda cancelada continua ocupando o número).
-  async ExisteDocumento(chave: VendaId, transaction?: postgres.TransactionSql): Promise<boolean> {
-    const client = transaction ?? sql;
-    const [row] = await client`
-            SELECT 1
-            FROM   "Vendas"
-            WHERE  "modelo" = ${chave.modelo}
-            AND    "serie"  = ${chave.serie}
-            AND    "numero" = ${chave.numero}
-            LIMIT  1
+  // Próximo número do modelo/série. O documento é da empresa: não depende do cliente, e a
+  // venda cancelada continua ocupando o número. Contas a Receber de outras origens também
+  // contam, para a conta gerada não colidir. O lock vale até o fim da transação e serializa
+  // lançamentos simultâneos.
+  async ProximoNumero(
+    modelo: string,
+    serie: string,
+    transaction: postgres.TransactionSql
+  ): Promise<string> {
+    await transaction`SELECT pg_advisory_xact_lock(hashtext(${`venda:${modelo}:${serie}`}))`;
+
+    const [row] = await transaction<{ numero: string }[]>`
+            SELECT LPAD((COALESCE(MAX(documento."numero"::int), 0) + 1)::text, 9, '0') AS "numero"
+            FROM   (
+                     SELECT "numero" FROM "Vendas"
+                     WHERE  "modelo" = ${modelo} AND "serie" = ${serie}
+                     UNION ALL
+                     SELECT "numero" FROM "ContasAReceber"
+                     WHERE  "modelo" = ${modelo} AND "serie" = ${serie}
+                   ) documento
         `;
 
-    return row !== undefined;
+    return row.numero;
+  }
+
+  async Create(
+    venda: CabecalhoVenda,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<void> {
+    const client = transaction ?? sql;
+    await client`
+            INSERT INTO "Vendas"
+              ( "numero", "modelo", "serie", "codCliente", "codTransp", "codCondDePag",
+                "dtEmissao", "dtSaida", "frete", "seguro", "despesas", "codUser" )
+            VALUES
+              ( ${venda.numero}, ${venda.modelo}, ${venda.serie}, ${venda.codCliente},
+                ${venda.codTransp ?? null}, ${venda.codCondDePag}, ${venda.dtEmissao},
+                ${venda.dtSaida ?? null}, ${venda.frete}, ${venda.seguro}, ${venda.despesas},
+                ${codUser} )
+        `;
+  }
+
+  async CreateItem(
+    id: VendaId,
+    item: ItemVendaGravacao,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<void> {
+    const client = transaction ?? sql;
+    await client`
+            INSERT INTO "VendaProduto"
+              ( "numero", "modelo", "serie", "codCliente", "codProduto", "quantidade",
+                "valorUnitario", "desconto", "unidade", "codUser" )
+            VALUES
+              ( ${id.numero}, ${id.modelo}, ${id.serie}, ${id.codCliente}, ${item.codProduto},
+                ${item.quantidade}, ${item.valorUnitario}, ${item.desconto}, ${item.unidade},
+                ${codUser} )
+        `;
+  }
+
+  async CreateParcela(
+    id: VendaId,
+    parcela: ParcelaCompraInput,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<void> {
+    const client = transaction ?? sql;
+    await client`
+            INSERT INTO "VendaParcelas"
+              ( "numero", "modelo", "serie", "codCliente", "numParcela", "codFormaDePag",
+                "valor", "dtVencimento", "codUser" )
+            VALUES
+              ( ${id.numero}, ${id.modelo}, ${id.serie}, ${id.codCliente}, ${parcela.numParcela},
+                ${parcela.codFormaDePag}, ${parcela.valor}, ${parcela.dtVencimento}, ${codUser} )
+        `;
   }
 }

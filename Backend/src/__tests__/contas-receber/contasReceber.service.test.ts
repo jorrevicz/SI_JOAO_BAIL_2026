@@ -29,10 +29,14 @@ function MakeRepo() {
 describe('ContasReceberService', () => {
   let repo: ReturnType<typeof MakeRepo>;
   let service: ContasReceberService;
+  const vendas = { FindById: vi.fn(), ListParcelas: vi.fn() };
+  const condicoes = { FindById: vi.fn() };
 
   beforeEach(() => {
     repo = MakeRepo();
-    service = new ContasReceberService(repo as never);
+    vendas.FindById.mockReset().mockResolvedValue(null);
+    condicoes.FindById.mockReset();
+    service = new ContasReceberService(repo as never, vendas as never, condicoes as never);
   });
 
   it('FindConta lança 404 quando a conta não existe', async () => {
@@ -53,6 +57,24 @@ describe('ContasReceberService', () => {
     });
     expect(repo.Baixar).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['2026-01-11', '2.00', '0.00', 'atrasada'],
+    ['2026-01-09', '0.00', '5.00', 'antecipada'],
+  ])(
+    'PreviaBaixa em %s aplica os percentuais da condição da venda',
+    async (dtBaixa, multa, desconto, situacao) => {
+      repo.FindById.mockResolvedValue(CONTA_ABERTA);
+      vendas.FindById.mockResolvedValue({ codCondDePag: 3 });
+      condicoes.FindById.mockResolvedValue({ multaCondPag: '2.00', descontoCondPag: '5.00' });
+
+      await expect(service.PreviaBaixa(ID_TESTE, dtBaixa)).resolves.toMatchObject({
+        multa,
+        desconto,
+        situacao,
+      });
+    }
+  );
 
   it('BaixarConta grava a data e o valor total como valor da baixa', async () => {
     repo.FindById.mockResolvedValue(CONTA_ABERTA);

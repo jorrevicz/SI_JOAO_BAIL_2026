@@ -1,9 +1,41 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VendasService } from '../../modules/vendas/vendas.service';
 
+vi.mock('../../shared/transaction/withTransaction', () => ({
+  WithTransaction: (callback: (transaction: unknown) => unknown) => callback('tx'),
+}));
+
 const ID = { numero: '000000001', modelo: '55', serie: '01', codCliente: 1 };
 const VENDA = { ...ID, frete: '10.00', seguro: '0.00', despesas: '5.00' };
 const ITENS = [{ codProduto: 1, quantidade: 2, valorUnitario: '50.00', desconto: '1.00' }];
+
+const PRODUTO = {
+  codProd: 1,
+  produto: 'MOUSE',
+  undProduto: 'UN',
+  estoque: 5,
+  precoVenda: '50.00',
+  custoMedioProd: '20.000000',
+  custoProd: '20.000000',
+};
+
+// 2 × (50,00 − 1,00) + 10,00 + 5,00 = 113,00
+const PEDIDO = {
+  modelo: '55',
+  serie: '01',
+  codCliente: 1,
+  codTransp: null,
+  codCondDePag: 1,
+  dtEmissao: '2026-01-10',
+  dtSaida: '2026-01-10',
+  frete: '10.00',
+  seguro: '0.00',
+  despesas: '5.00',
+  itens: [{ codProduto: 1, quantidade: 2, desconto: '1.00' }],
+  parcelas: [{ numParcela: 1, codFormaDePag: 1, valor: '113.00', dtVencimento: '2026-02-10' }],
+  fretePorConta: 'Sem frete' as const,
+  infoCompl: null,
+};
 
 describe('VendasService', () => {
   const repo = {
@@ -11,33 +43,65 @@ describe('VendasService', () => {
     FindById: vi.fn(),
     ListItens: vi.fn(),
     ListParcelas: vi.fn(),
-    ExisteDocumento: vi.fn(),
+    ProximoNumero: vi.fn(),
+    Create: vi.fn(),
+    CreateItem: vi.fn(),
+    CreateParcela: vi.fn(),
   };
+  const clientes = { FindById: vi.fn() };
+  const transportadoras = { FindById: vi.fn() };
+  const condicoes = { FindById: vi.fn() };
+  const produtos = {
+    FindById: vi.fn(),
+    FindByIdForUpdate: vi.fn(),
+    AtualizarEstoqueCusto: vi.fn(),
+  };
+  const parcelasCondicao = { List: vi.fn() };
+  const formas = { FindById: vi.fn() };
+  const contasReceber = { CreateRecebimentosPorVenda: vi.fn() };
+  const notas = { Create: vi.fn(), CreateItem: vi.fn(), FindByVenda: vi.fn() };
   let service: VendasService;
 
   beforeEach(() => {
     vi.resetAllMocks();
-    service = new VendasService(repo as never);
+    clientes.FindById.mockResolvedValue({ codCliente: 1 });
+    condicoes.FindById.mockResolvedValue({ codCondDePag: 1, juroCondPag: '0.00' });
+    formas.FindById.mockResolvedValue({ codFormaDePag: 1 });
+    produtos.FindByIdForUpdate.mockResolvedValue(PRODUTO);
+    repo.ProximoNumero.mockResolvedValue('000000001');
+    repo.FindById.mockResolvedValue(VENDA);
+    repo.ListItens.mockResolvedValue(ITENS);
+    repo.ListParcelas.mockResolvedValue([{ numParcela: 1 }]);
+    notas.FindByVenda.mockResolvedValue(null);
+    service = new VendasService(
+      repo as never,
+      clientes as never,
+      transportadoras as never,
+      condicoes as never,
+      produtos as never,
+      parcelasCondicao as never,
+      formas as never,
+      contasReceber as never,
+      notas as never
+    );
   });
 
   it('ListVendas calcula o vlrTotal a partir dos itens', async () => {
     repo.List.mockResolvedValue([VENDA]);
-    repo.ListItens.mockResolvedValue(ITENS);
 
     const [venda] = await service.ListVendas();
 
     expect(venda.vlrTotal).toBe('113.00');
   });
 
-  it('FindVenda devolve cabeçalho, itens, parcelas e total', async () => {
-    repo.FindById.mockResolvedValue(VENDA);
-    repo.ListItens.mockResolvedValue(ITENS);
-    repo.ListParcelas.mockResolvedValue([{ numParcela: 1 }]);
+  it('FindVenda devolve cabeçalho, itens, parcelas, nota e total', async () => {
+    notas.FindByVenda.mockResolvedValue({ fretePorConta: 'Sem frete' });
 
     await expect(service.FindVenda(ID)).resolves.toMatchObject({
       vlrTotal: '113.00',
       itens: ITENS,
       parcelas: [{ numParcela: 1 }],
+      notaFiscal: { fretePorConta: 'Sem frete' },
     });
   });
 
@@ -47,15 +111,84 @@ describe('VendasService', () => {
     await expect(service.FindVenda(ID)).rejects.toMatchObject({ status: 404 });
   });
 
-  it('ValidarChave lança 409 quando o documento já foi usado', async () => {
-    repo.ExisteDocumento.mockResolvedValue(true);
+  it('CreateVenda usa o número gerado e o preço do cadastro, e baixa o estoque', async () => {
+    await service.CreateVenda(PEDIDO, 7);
 
-    await expect(service.ValidarChave(ID)).rejects.toMatchObject({ status: 409 });
+    expect(repo.Create).toHaveBeenCalledWith(
+      expect.objectContaining({ numero: '000000001', codCliente: 1 }),
+      7,
+      'tx'
+    );
+    expect(repo.CreateItem).toHaveBeenCalledWith(
+      ID,
+      { codProduto: 1, quantidade: 2, valorUnitario: '50.00', desconto: '1.00', unidade: 'UN' },
+      7,
+      'tx'
+    );
+    expect(produtos.AtualizarEstoqueCusto).toHaveBeenCalledWith(
+      1,
+      { estoque: 3, custoMedioProd: '20.000000', custoProd: '20.000000' },
+      7,
+      'tx'
+    );
   });
 
-  it('ValidarChave aceita documento inédito', async () => {
-    repo.ExisteDocumento.mockResolvedValue(false);
+  it('CreateVenda gera a NF-e de saída e as contas a receber na mesma transação', async () => {
+    await service.CreateVenda(PEDIDO, 7);
 
-    await expect(service.ValidarChave(ID)).resolves.toEqual({ valido: true });
+    expect(notas.Create).toHaveBeenCalledWith(
+      ID,
+      {
+        dhEmiNfe: '2026-01-10',
+        dhSaiNfe: '2026-01-10',
+        fretePorConta: 'Sem frete',
+        infoCompl: null,
+      },
+      7,
+      'tx'
+    );
+    expect(notas.CreateItem).toHaveBeenCalledWith(
+      ID,
+      { codProduto: 1, quantidade: 2, valorUnitario: '50.00', desconto: '1.00' },
+      7,
+      'tx'
+    );
+    expect(contasReceber.CreateRecebimentosPorVenda).toHaveBeenCalledWith(ID, '113.00', 7, 'tx');
+  });
+
+  it.each([
+    ['sem estoque suficiente', { ...PRODUTO, estoque: 1 }, 409],
+    ['com estoque não informado', { ...PRODUTO, estoque: null }, 409],
+    ['inativo', null, 409],
+    ['sem preço de venda', { ...PRODUTO, precoVenda: null }, 400],
+    ['com desconto que zera o preço', { ...PRODUTO, precoVenda: '1.00' }, 400],
+  ])('CreateVenda recusa produto %s, sem gravar', async (_caso, produto, status) => {
+    produtos.FindByIdForUpdate.mockResolvedValue(produto);
+
+    await expect(service.CreateVenda(PEDIDO, 7)).rejects.toMatchObject({ status });
+    expect(repo.Create).not.toHaveBeenCalled();
+  });
+
+  it('CreateVenda recusa parcelas que não fecham no total (400)', async () => {
+    const pedido = { ...PEDIDO, parcelas: [{ ...PEDIDO.parcelas[0], valor: '100.00' }] };
+
+    await expect(service.CreateVenda(pedido, 7)).rejects.toMatchObject({ status: 400 });
+    expect(repo.Create).not.toHaveBeenCalled();
+  });
+
+  it('CreateVenda recusa cliente inexistente (400)', async () => {
+    clientes.FindById.mockResolvedValue(null);
+
+    await expect(service.CreateVenda(PEDIDO, 7)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('SimularVenda calcula com o preço do cadastro, sem gravar', async () => {
+    produtos.FindById.mockResolvedValue(PRODUTO);
+
+    await expect(service.SimularVenda(PEDIDO)).resolves.toMatchObject({
+      vlrTotal: '113.00',
+      itens: [{ valorUnitario: '50.00', estoqueAtual: 5, estoqueResultante: 3 }],
+    });
+    expect(produtos.AtualizarEstoqueCusto).not.toHaveBeenCalled();
   });
 });

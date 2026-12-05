@@ -6,13 +6,22 @@ import {
 import type { ValoresConta } from '../../shared/conta/contaTotal';
 import { AppError } from '../../shared/errors/AppError';
 import { ContasReceberRepository } from './contasReceber.repository';
+import { VendasRepository } from '../vendas/vendas.repository';
+import type { VendaId } from '../vendas/vendas.repository';
+import { CondicoesPagamentoRepository } from '../condicoes-pagamento/condicoesPagamento.repository';
+import { DecomporParcelasPrice } from '../compras/compras.calculo';
+import type postgres from 'postgres';
 import type { ContaAReceberId } from './contasReceber.repository';
 import { ValidarDocumentoFiscalInexistente } from '../../shared/documento-fiscal/documentoFiscal.service';
 import type ContasAReceber from '../../db/types/public/ContasAReceber';
 import type { ChaveContaAReceber } from './contasReceber.schema';
 
 export class ContasReceberService {
-  constructor(private readonly repo: ContasReceberRepository = new ContasReceberRepository()) {}
+  constructor(
+    private readonly repo: ContasReceberRepository = new ContasReceberRepository(),
+    private readonly vendasRepo: VendasRepository = new VendasRepository(),
+    private readonly condicoesRepo: CondicoesPagamentoRepository = new CondicoesPagamentoRepository()
+  ) {}
 
   async ListContas(limit = 50, afterCursor?: ContaAReceberId) {
     return (await this.repo.List(limit, afterCursor)).map(ComVlrTotal);
@@ -40,7 +49,7 @@ export class ContasReceberService {
 
   /** Registra a baixa de uma conta em aberto; `valorBaixa` é o valor total da conta. */
   async BaixarConta(id: ContaAReceberId, dtBaixa: string, codUser: number) {
-    const baixa = this.CalcularBaixa(await this.ContaParaBaixa(id), dtBaixa);
+    const baixa = await this.CalcularBaixa(await this.ContaParaBaixa(id), dtBaixa);
 
     const baixada = await this.repo.Baixar(
       id,
@@ -59,6 +68,48 @@ export class ContasReceberService {
     await ValidarDocumentoFiscalInexistente(chave, (c) => this.repo.ExisteDocumento(c));
 
     return { valido: true };
+  }
+
+  /**
+   * Uma conta em aberto por parcela da venda, na transação do lançamento. Como em Contas a
+   * Pagar, a prestação se divide em amortização (`valor`) e juro; `vlrTotal` é o total à vista.
+   */
+  async CreateRecebimentosPorVenda(
+    vendaId: VendaId,
+    vlrTotal: string,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ) {
+    const venda = await this.vendasRepo.FindById(vendaId, transaction);
+
+    if (!venda) {
+      throw new AppError('Venda não encontrada.', 404);
+    }
+
+    const condicao = await this.condicoesRepo.FindById(venda.codCondDePag, transaction);
+    const parcelas = await this.vendasRepo.ListParcelas(vendaId, transaction);
+    const partes = DecomporParcelasPrice(
+      vlrTotal,
+      condicao?.juroCondPag ?? '0.00',
+      parcelas.map((parcela) => parcela.valor)
+    );
+
+    for (const [indice, parcela] of parcelas.entries()) {
+      await this.repo.Create(
+        {
+          ...vendaId,
+          parcela: parcela.numParcela,
+          codFormaDePag: parcela.codFormaDePag,
+          dtVencimento: parcela.dtVencimento,
+          valor: partes[indice].amortizacao,
+          juro: partes[indice].juro,
+          desconto: '0.00',
+          multa: '0.00',
+        },
+        codUser,
+        transaction
+      );
+    }
   }
 
   // Conta que ainda pode ser baixada: existe, está ativa e não tem baixa.
@@ -80,24 +131,33 @@ export class ContasReceberService {
     return conta;
   }
 
-  // A origem (NFS-e da OS) ainda não existe: sem condição de pagamento para consultar, a multa
-  // e o desconto gravados são mantidos. Os percentuais da condição entram na T-144.
-  private CalcularBaixa(conta: ContasAReceber, dtBaixa: string) {
-    const { situacao } = CalcularEncargosBaixa({
+  // Multa e desconto saem da condição de pagamento da venda do mesmo documento. Conta sem
+  // venda correspondente mantém os valores gravados. O juro não muda.
+  private async CalcularBaixa(conta: ContasAReceber, dtBaixa: string) {
+    const venda = await this.vendasRepo.FindById({
+      numero: conta.numero,
+      modelo: conta.modelo,
+      serie: conta.serie,
+      codCliente: conta.codCliente,
+    });
+    const condicao = venda ? await this.condicoesRepo.FindById(venda.codCondDePag) : null;
+
+    const encargos = CalcularEncargosBaixa({
       valor: conta.valor,
       dtVencimento: conta.dtVencimento,
       dtBaixa,
-      multaPercentual: '0.00',
-      descontoPercentual: '0.00',
+      multaPercentual: condicao?.multaCondPag ?? '0.00',
+      descontoPercentual: condicao?.descontoCondPag ?? '0.00',
     });
-    const { multa, desconto } = conta;
+    const multa = condicao ? encargos.multa : conta.multa;
+    const desconto = condicao ? encargos.desconto : conta.desconto;
 
     return {
       multa,
       desconto,
-      vlrTotal: CalcularVlrTotalConta(conta),
+      vlrTotal: CalcularVlrTotalConta({ valor: conta.valor, juro: conta.juro, multa, desconto }),
       diferenca: CalcularVlrTotalConta({ valor: '0.00', juro: '0.00', multa, desconto }),
-      situacao,
+      situacao: encargos.situacao,
     };
   }
 }

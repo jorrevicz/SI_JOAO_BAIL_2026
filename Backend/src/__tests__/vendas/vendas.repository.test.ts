@@ -72,14 +72,12 @@ describe('VendasRepository (rollback)', () => {
     });
   });
 
-  it('ExisteDocumento considera o documento usado por qualquer cliente', async () => {
+  it('ProximoNumero é sequencial por modelo e série, com 9 dígitos', async () => {
     await withTestTransaction(async (transaction) => {
-      const { id } = await CriarVenda(transaction, '070000003');
+      await CriarVenda(transaction, '970000003');
 
-      expect(
-        await repo.ExisteDocumento({ ...id, codCliente: id.codCliente + 1 }, transaction)
-      ).toBe(true);
-      expect(await repo.ExisteDocumento({ ...id, numero: '070000099' }, transaction)).toBe(false);
+      expect(await repo.ProximoNumero('55', '01', transaction)).toBe('970000004');
+      expect(await repo.ProximoNumero('55', '98', transaction)).toBe('000000001');
     });
   });
 

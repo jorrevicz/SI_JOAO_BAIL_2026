@@ -12,6 +12,10 @@ const CONSTRAINT_CAMPO: Record<string, ErroCampoUnico> = {
     campo: 'numero',
     mensagem: 'Já existe um documento cadastrado com este número, modelo e série.',
   },
+  Vendas_documento_key: {
+    campo: 'serie',
+    mensagem: 'Já existe um documento cadastrado com este número, modelo e série.',
+  },
   NFeEntradas_pkey: { campo: 'numero', mensagem: 'Esta compra já possui nota fiscal.' },
 };
 
