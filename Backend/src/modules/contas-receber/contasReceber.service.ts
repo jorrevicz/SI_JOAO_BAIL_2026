@@ -112,6 +112,48 @@ export class ContasReceberService {
     }
   }
 
+  /**
+   * Cancela as contas da venda, só chamado pelo cancelamento dela (mesma transação). A venda
+   * precisa já estar desativada; com qualquer parcela recebida nada é cancelado (409).
+   */
+  async CancelarContasDaVenda(
+    vendaId: VendaId,
+    justificativaCancelamento: string,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ) {
+    const venda = await this.vendasRepo.FindById(vendaId, transaction);
+
+    if (!venda) {
+      throw new AppError('Venda não encontrada.', 404);
+    }
+
+    if (venda.isActive) {
+      throw new AppError(
+        'As contas a receber só podem ser canceladas a partir de uma venda cancelada.',
+        409
+      );
+    }
+
+    const contas = await this.repo.ListAtivasPorDocumento(vendaId, transaction);
+
+    if (contas.some((conta) => conta.dtBaixa != null)) {
+      throw new AppError(
+        'Não é possível cancelar a venda pois existem contas a receber já baixadas.',
+        409
+      );
+    }
+
+    for (const { numero, modelo, serie, codCliente, parcela } of contas) {
+      await this.repo.Cancelar(
+        { numero, modelo, serie, codCliente, parcela },
+        justificativaCancelamento,
+        codUser,
+        transaction
+      );
+    }
+  }
+
   // Conta que ainda pode ser baixada: existe, está ativa e não tem baixa.
   private async ContaParaBaixa(id: ContaAReceberId): Promise<ContasAReceber> {
     const conta = await this.repo.FindById(id);

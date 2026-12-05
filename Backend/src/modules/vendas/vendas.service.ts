@@ -183,6 +183,66 @@ export class VendasService {
     return this.FindVenda(id);
   }
 
+  /**
+   * Cancela a venda (soft delete) e, na mesma transação, as contas a receber (409 se alguma já
+   * foi recebida) e a NF-e, devolvendo os itens ao estoque. O custo médio não muda, pois a
+   * saída também não o alterou.
+   */
+  async CancelarVenda(id: VendaId, justificativaCancelamento: string, codUser: number) {
+    const venda = await this.repo.FindById(id);
+
+    if (!venda) {
+      throw new AppError('Venda não encontrada.', 404);
+    }
+
+    if (venda.justificativaCancelamento != null) {
+      throw new AppError('Esta venda já foi cancelada.', 409);
+    }
+
+    await WithTransaction(async (transaction) => {
+      if (!(await this.repo.Cancelar(id, justificativaCancelamento, codUser, transaction))) {
+        throw new AppError('Esta venda já foi cancelada.', 409);
+      }
+
+      await this.contasReceberService.CancelarContasDaVenda(
+        id,
+        justificativaCancelamento,
+        codUser,
+        transaction
+      );
+      await this.notasRepo.Cancelar(id, justificativaCancelamento, codUser, transaction);
+
+      // Mesma ordem de travamento do lançamento.
+      const itens = (await this.repo.ListItens(id, transaction)).sort(
+        (primeiro, segundo) => primeiro.codProduto - segundo.codProduto
+      );
+
+      for (const item of itens) {
+        const produto = await this.produtosRepo.FindByIdForUpdate(item.codProduto, transaction);
+
+        if (!produto) {
+          throw new AppError(
+            `O produto ${item.codProduto} não está ativo; a venda não pode ser cancelada.`,
+            409
+          );
+        }
+
+        await this.produtosRepo.AtualizarEstoqueCusto(
+          item.codProduto,
+          {
+            estoque: (produto.estoque ?? 0) + item.quantidade,
+            custoMedioProd: produto.custoMedioProd,
+            custoProd: produto.custoProd,
+          },
+          codUser,
+          transaction
+        );
+      }
+    });
+
+    return this.FindVenda(id);
+  }
+
   // Baixa o estoque item a item (409 se insuficiente) e devolve os itens a gravar. Os
   // produtos são travados em ordem de código para dois lançamentos não se bloquearem.
   private async BaixarEstoque(

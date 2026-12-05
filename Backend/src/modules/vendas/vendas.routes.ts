@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { Validate } from '../../shared/validation/validate';
 import { simularVendaSchema, gerarParcelasVendaSchema, createVendaSchema } from './vendas.schema';
+import { cancelarCompraSchema } from '../compras/compras.schema';
 import { VendasController } from './vendas.controller';
 
-// Fase 5: consultas, prévias e lançamento (sem rascunho nem edição). O número é gerado pelo
-// sistema; o cancelamento vem no Lote V-3.
+// Fase 5: consultas, prévias, lançamento (sem rascunho nem edição; o número é gerado pelo
+// sistema) e cancelamento.
 const VendasRouter = Router();
 const controller = new VendasController();
 
@@ -17,5 +18,11 @@ VendasRouter.post(
 );
 VendasRouter.get('/:numero/:modelo/:serie/:codCliente', controller.GetByIdVendaController);
 VendasRouter.post('/', Validate(createVendaSchema), controller.CreateVendaController);
+// A justificativa segue a mesma regra do cancelamento de compra.
+VendasRouter.patch(
+  '/:numero/:modelo/:serie/:codCliente/cancelar',
+  Validate(cancelarCompraSchema),
+  controller.CancelarVendaController
+);
 
 export default VendasRouter;

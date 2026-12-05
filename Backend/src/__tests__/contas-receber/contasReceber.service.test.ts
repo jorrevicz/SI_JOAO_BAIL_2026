@@ -23,7 +23,14 @@ const CONTA_ABERTA = {
 };
 
 function MakeRepo() {
-  return { List: vi.fn(), FindById: vi.fn(), ExisteDocumento: vi.fn(), Baixar: vi.fn() };
+  return {
+    List: vi.fn(),
+    FindById: vi.fn(),
+    ExisteDocumento: vi.fn(),
+    Baixar: vi.fn(),
+    ListAtivasPorDocumento: vi.fn(),
+    Cancelar: vi.fn(),
+  };
 }
 
 describe('ContasReceberService', () => {
@@ -108,6 +115,41 @@ describe('ContasReceberService', () => {
 
     await expect(service.BaixarConta(ID_TESTE, '2026-01-10', 1)).rejects.toMatchObject({
       status: 409,
+    });
+  });
+
+  describe('CancelarContasDaVenda', () => {
+    const VENDA_ID = { numero: '000000001', modelo: '55', serie: '01', codCliente: 1 };
+
+    it('recusa enquanto a venda está ativa (409)', async () => {
+      vendas.FindById.mockResolvedValue({ isActive: true });
+
+      await expect(service.CancelarContasDaVenda(VENDA_ID, 'x', 1)).rejects.toMatchObject({
+        status: 409,
+      });
+    });
+
+    it('recusa se alguma parcela já foi recebida (409), sem cancelar nenhuma', async () => {
+      vendas.FindById.mockResolvedValue({ isActive: false });
+      repo.ListAtivasPorDocumento.mockResolvedValue([
+        CONTA_ABERTA,
+        { ...CONTA_ABERTA, parcela: 2, dtBaixa: '2026-01-09' },
+      ]);
+
+      await expect(service.CancelarContasDaVenda(VENDA_ID, 'x', 1)).rejects.toMatchObject({
+        status: 409,
+      });
+      expect(repo.Cancelar).not.toHaveBeenCalled();
+    });
+
+    it('cancela cada parcela pela chave completa', async () => {
+      vendas.FindById.mockResolvedValue({ isActive: false });
+      repo.ListAtivasPorDocumento.mockResolvedValue([CONTA_ABERTA]);
+      repo.Cancelar.mockResolvedValue(CONTA_ABERTA);
+
+      await service.CancelarContasDaVenda(VENDA_ID, 'x', 7);
+
+      expect(repo.Cancelar).toHaveBeenCalledWith(ID_TESTE, 'x', 7, undefined);
     });
   });
 

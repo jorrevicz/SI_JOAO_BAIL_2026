@@ -215,4 +215,26 @@ export class VendasRepository {
                 ${parcela.codFormaDePag}, ${parcela.valor}, ${parcela.dtVencimento}, ${codUser} )
         `;
   }
+
+  // Cancelamento = soft delete com justificativa; a venda continua visível nas consultas.
+  // Devolve false se ela já estava cancelada.
+  async Cancelar(
+    id: VendaId,
+    justificativaCancelamento: string,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<boolean> {
+    const client = transaction ?? sql;
+    const linhas = await client`
+            UPDATE "Vendas"
+            SET    "justificativaCancelamento" = ${justificativaCancelamento},
+                   "isActive" = false, "codUser" = ${codUser}, "dtEdicao" = CURRENT_TIMESTAMP
+            WHERE  "numero" = ${id.numero} AND "modelo" = ${id.modelo}
+            AND    "serie" = ${id.serie} AND "codCliente" = ${id.codCliente}
+            AND    "justificativaCancelamento" IS NULL
+            RETURNING 1
+        `;
+
+    return linhas.length > 0;
+  }
 }

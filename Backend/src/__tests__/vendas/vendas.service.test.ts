@@ -47,6 +47,7 @@ describe('VendasService', () => {
     Create: vi.fn(),
     CreateItem: vi.fn(),
     CreateParcela: vi.fn(),
+    Cancelar: vi.fn(),
   };
   const clientes = { FindById: vi.fn() };
   const transportadoras = { FindById: vi.fn() };
@@ -58,8 +59,8 @@ describe('VendasService', () => {
   };
   const parcelasCondicao = { List: vi.fn() };
   const formas = { FindById: vi.fn() };
-  const contasReceber = { CreateRecebimentosPorVenda: vi.fn() };
-  const notas = { Create: vi.fn(), CreateItem: vi.fn(), FindByVenda: vi.fn() };
+  const contasReceber = { CreateRecebimentosPorVenda: vi.fn(), CancelarContasDaVenda: vi.fn() };
+  const notas = { Create: vi.fn(), CreateItem: vi.fn(), FindByVenda: vi.fn(), Cancelar: vi.fn() };
   let service: VendasService;
 
   beforeEach(() => {
@@ -180,6 +181,33 @@ describe('VendasService', () => {
     clientes.FindById.mockResolvedValue(null);
 
     await expect(service.CreateVenda(PEDIDO, 7)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('CancelarVenda cancela venda, contas e nota e devolve o estoque, mantendo o custo', async () => {
+    repo.FindById.mockResolvedValue({ ...VENDA, justificativaCancelamento: null });
+    repo.Cancelar.mockResolvedValue(true);
+
+    await service.CancelarVenda(ID, 'Desistência', 7);
+
+    expect(repo.Cancelar).toHaveBeenCalledWith(ID, 'Desistência', 7, 'tx');
+    expect(contasReceber.CancelarContasDaVenda).toHaveBeenCalledWith(ID, 'Desistência', 7, 'tx');
+    expect(notas.Cancelar).toHaveBeenCalledWith(ID, 'Desistência', 7, 'tx');
+    expect(produtos.AtualizarEstoqueCusto).toHaveBeenCalledWith(
+      1,
+      { estoque: 7, custoMedioProd: '20.000000', custoProd: '20.000000' },
+      7,
+      'tx'
+    );
+  });
+
+  it.each([
+    ['inexistente', null, 404],
+    ['já cancelada', { ...VENDA, justificativaCancelamento: 'x' }, 409],
+  ])('CancelarVenda recusa venda %s', async (_caso, venda, status) => {
+    repo.FindById.mockResolvedValue(venda);
+
+    await expect(service.CancelarVenda(ID, 'x', 7)).rejects.toMatchObject({ status });
+    expect(repo.Cancelar).not.toHaveBeenCalled();
   });
 
   it('SimularVenda calcula com o preço do cadastro, sem gravar', async () => {

@@ -198,4 +198,22 @@ export class ContasReceberRepository {
 
     return row ?? null;
   }
+
+  // Todas as parcelas não canceladas do documento, travadas até o fim da transação.
+  async ListAtivasPorDocumento(
+    documento: Omit<ContaAReceberId, 'parcela'>,
+    transaction?: postgres.TransactionSql
+  ): Promise<ContasAReceber[]> {
+    const client = transaction ?? sql;
+
+    return client<ContasAReceber[]>`
+            SELECT *
+            FROM   "ContasAReceber"
+            WHERE  "numero" = ${documento.numero} AND "modelo" = ${documento.modelo}
+            AND    "serie" = ${documento.serie} AND "codCliente" = ${documento.codCliente}
+            AND    "justificativaCancelamento" IS NULL
+            ORDER BY "parcela"
+            FOR UPDATE
+        `;
+  }
 }

@@ -68,4 +68,20 @@ export class VendasController {
       next(err);
     }
   };
+
+  CancelarVendaController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res
+        .status(200)
+        .json(
+          await this.service.CancelarVenda(
+            ExtrairId(req),
+            req.body.justificativaCancelamento,
+            req.codUser!
+          )
+        );
+    } catch (err) {
+      next(err);
+    }
+  };
 }

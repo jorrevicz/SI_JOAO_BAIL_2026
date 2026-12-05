@@ -92,6 +92,51 @@ describe('Vendas routes — lançamento', () => {
     expect(res.body.numero).toBe('000000002');
   });
 
+  it('PATCH cancelar sem justificativa retorna 400', async () => {
+    const res = await request(app).patch(`${BASE}/000000002/55/77/${codCliente}/cancelar`).send({});
+
+    expect(res.status).toBe(400);
+    expect(res.body.erros).toHaveProperty('justificativaCancelamento');
+  });
+
+  it('PATCH cancelar com parcela recebida retorna 409 e não altera nada', async () => {
+    await sql`
+      UPDATE "ContasAReceber" SET "dtBaixa" = '2026-01-11', "valorBaixa" = "valor"
+      WHERE "codCliente" = ${codCliente} AND "numero" = '000000001'
+    `;
+
+    const res = await request(app)
+      .patch(`${BASE}/000000001/55/77/${codCliente}/cancelar`)
+      .send({ justificativaCancelamento: 'Desistência' });
+
+    expect(res.status).toBe(409);
+    const [venda] = await sql`
+      SELECT "isActive" FROM "Vendas" WHERE "codCliente" = ${codCliente} AND "numero" = '000000001'
+    `;
+    expect(venda.isActive).toBe(true);
+  });
+
+  it('PATCH cancelar desativa venda, nota e contas e devolve o estoque', async () => {
+    const url = `${BASE}/000000002/55/77/${codCliente}/cancelar`;
+    const res = await request(app).patch(url).send({ justificativaCancelamento: 'Desistência' });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ isActive: false, notaFiscal: { isActive: false } });
+
+    const [conta] = await sql`
+      SELECT "isActive" FROM "ContasAReceber"
+      WHERE "codCliente" = ${codCliente} AND "numero" = '000000002'
+    `;
+    expect(conta.isActive).toBe(false);
+
+    const [produto] = await sql`SELECT "estoque" FROM "Produtos" WHERE "codProd" = ${codProduto}`;
+    expect(produto.estoque).toBe(1);
+
+    expect((await request(app).patch(url).send({ justificativaCancelamento: 'x' })).status).toBe(
+      409
+    );
+  });
+
   it('POST sem itens retorna 400 com erro no campo', async () => {
     const res = await request(app)
       .post(BASE)

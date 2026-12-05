@@ -56,4 +56,22 @@ export class NotasFiscaisSaidaRepository {
                 ${item.quantidade}, ${item.valorUnitario}, ${item.desconto}, ${codUser} )
         `;
   }
+
+  // Só pelo cancelamento da venda, na mesma transação.
+  async Cancelar(
+    id: VendaId,
+    justificativaCancelamento: string,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<void> {
+    const client = transaction ?? sql;
+    await client`
+            UPDATE "NFeSaidas"
+            SET    "justificativaCancelamento" = ${justificativaCancelamento},
+                   "isActive" = false, "codUser" = ${codUser}, "dtEdicao" = CURRENT_TIMESTAMP
+            WHERE  "modelo" = ${id.modelo} AND "numero" = ${id.numero}
+            AND    "serie" = ${id.serie} AND "codCliente" = ${id.codCliente}
+            AND    "isActive" = true
+        `;
+  }
 }
