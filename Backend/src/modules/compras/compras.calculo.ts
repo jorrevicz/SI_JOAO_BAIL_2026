@@ -305,6 +305,23 @@ export function CalcularParcelasCompra(
   }));
 }
 
+/** Parcelas da condição aplicadas ao total à vista, com os juros e o total a prazo. */
+export function CalcularParcelamento(
+  vlrTotal: string,
+  parcelasCondicao: ParcelaCondicaoEntrada[],
+  dtEmissao: string,
+  juroPercentual = '0'
+) {
+  const parcelas = CalcularParcelasCompra(vlrTotal, parcelasCondicao, dtEmissao, juroPercentual);
+  const aPrazo = parcelas.reduce((soma, parcela) => soma + ParaCentavos(parcela.valor), 0);
+
+  return {
+    juros: DeCentavos(aPrazo - ParaCentavos(vlrTotal)),
+    totalAPrazo: DeCentavos(aPrazo),
+    parcelas,
+  };
+}
+
 export interface ParcelaDecomposta {
   amortizacao: string;
   juro: string;

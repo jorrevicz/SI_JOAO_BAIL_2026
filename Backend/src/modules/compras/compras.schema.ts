@@ -10,7 +10,7 @@ import { camposNotaDaCompra } from '../notas-fiscais/notasFiscais.schema';
 
 const DECIMAL_2_CASAS = /^[0-9]+\.[0-9]{2}$/;
 
-function CampoDecimal(rotulo: string) {
+export function CampoDecimal(rotulo: string) {
   return z.coerce
     .string({ message: `${rotulo} deve ser um valor decimal.` })
     .regex(DECIMAL_2_CASAS, `${rotulo} deve ser um decimal positivo com 2 casas (ex.: 10.00).`);
@@ -48,7 +48,7 @@ export type ItemSimulacaoInput = z.infer<typeof itemSimulacaoSchema>;
 
 // RN023 — parcela própria da compra: nasce da condição de pagamento (RN022), mas é
 // ajustável só aqui (valor, vencimento, forma de pagamento) e nunca altera a condição.
-const parcelaCompraSchema = z.object({
+export const parcelaCompraSchema = z.object({
   numParcela: z.coerce
     .number({ message: 'O número da parcela é obrigatório.' })
     .int('O número da parcela deve ser um inteiro.')
@@ -84,7 +84,7 @@ function ValidarCompra(
 // RN023 — número único por compra e vencimentos estritamente crescentes (na ordem do
 // número da parcela) e posteriores à emissão. A soma = vlrTotal é conferida no service,
 // onde o total é calculado (o cliente nunca informa o total).
-function ValidarParcelas(
+export function ValidarParcelas(
   dados: { dtEmissao: string; parcelas: ParcelaCompraInput[] },
   ctx: z.RefinementCtx
 ): void {

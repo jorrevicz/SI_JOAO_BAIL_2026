@@ -23,7 +23,7 @@ import {
   CalcularCompra,
   CalcularEntradaEstoque,
   CalcularEstornoEstoque,
-  CalcularParcelasCompra,
+  CalcularParcelamento,
   ParaCentavos,
   DeCentavos,
 } from './compras.calculo';
@@ -176,19 +176,7 @@ export class ComprasService {
       throw new AppError('A condição de pagamento não possui parcelas cadastradas.', 400);
     }
 
-    const parcelas = CalcularParcelasCompra(
-      vlrTotal,
-      parcelasCondicao,
-      dtEmissao,
-      juroCondPag ?? '0'
-    );
-    const aPrazo = parcelas.reduce((soma, parcela) => soma + ParaCentavos(parcela.valor), 0);
-
-    return {
-      juros: DeCentavos(aPrazo - ParaCentavos(vlrTotal)),
-      totalAPrazo: DeCentavos(aPrazo),
-      parcelas,
-    };
+    return CalcularParcelamento(vlrTotal, parcelasCondicao, dtEmissao, juroCondPag ?? '0');
   }
 
   /**
