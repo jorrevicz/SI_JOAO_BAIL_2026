@@ -15,7 +15,7 @@ const camposCliente = {
   tipoPessoa: z.enum(['FISICA', 'JURIDICA'], {
     message: 'Tipo de pessoa inválido.',
   }),
-  codCondDePag: z.number().int().positive().optional(),
+  codCondDePag: z.number({ message: 'A condição de pagamento é obrigatória.' }).int().positive(),
   enderecoCl: z
     .string()
     .trim()

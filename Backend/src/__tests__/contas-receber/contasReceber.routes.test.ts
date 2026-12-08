@@ -12,6 +12,7 @@ describe('ContasReceber routes', () => {
   let codPais: number;
   let codEstado: number;
   let codCidade: number;
+  let codCondDePag: number;
   let codCliente: number;
   let codFormaDePag: number;
 
@@ -37,9 +38,18 @@ describe('ContasReceber routes', () => {
         `;
     codCidade = cidade.codCidade;
 
+    const [condicao] = await sql<{ codCondDePag: number }[]>`
+            INSERT INTO "CondicaoDePagamento"
+                ( "descricao", "juroCondPag", "multaCondPag", "descontoCondPag", "codUser" )
+            VALUES ( 'Condição Rota Contas Receber', 0, 0, 0, 1 )
+            RETURNING "codCondDePag"
+        `;
+    codCondDePag = condicao.codCondDePag;
+
     const cliente = await new ClientesRepository().Create(
       {
         codCidade,
+        codCondDePag,
         cliente: 'Cliente Rota Contas Receber',
         tipoPessoa: 'JURIDICA',
         cepCl: '01310100',
@@ -59,6 +69,7 @@ describe('ContasReceber routes', () => {
   afterAll(async () => {
     await sql`DELETE FROM "ContasAReceber"    WHERE "codCliente"    = ${codCliente}`;
     await sql`DELETE FROM "Clientes"          WHERE "codCliente"    = ${codCliente}`;
+    await sql`DELETE FROM "CondicaoDePagamento" WHERE "codCondDePag" = ${codCondDePag}`;
     await sql`DELETE FROM "FormaDePagamento"  WHERE "codFormaDePag" = ${codFormaDePag}`;
     await sql`DELETE FROM "Cidades"           WHERE "codCidade"     = ${codCidade}`;
     await sql`DELETE FROM "Estados"           WHERE "codEstado"     = ${codEstado}`;

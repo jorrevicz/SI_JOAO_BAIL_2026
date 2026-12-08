@@ -34,6 +34,7 @@ describe('ClientesService', () => {
 
     const dados = {
       codCidade: 1,
+      codCondDePag: 1,
       cliente: 'João da Silva',
       tipoPessoa: 'FISICA' as const,
       cepCl: '20511120',
@@ -56,6 +57,7 @@ describe('ClientesService', () => {
         99,
         {
           codCidade: 1,
+          codCondDePag: 1,
           cliente: 'X',
           tipoPessoa: 'FISICA',
           cepCl: '20511120',
@@ -78,6 +80,7 @@ describe('ClientesService', () => {
         1,
         {
           codCidade: 1,
+          codCondDePag: 1,
           cliente: 'X',
           tipoPessoa: 'FISICA',
           cepCl: '20511120',

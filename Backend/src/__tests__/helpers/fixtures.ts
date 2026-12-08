@@ -192,11 +192,13 @@ export async function criarFornecedorDeTeste(
  */
 export async function criarClienteDeTeste(transaction: postgres.TransactionSql): Promise<number> {
   const codCidade = await criarCidadeDeTeste(transaction);
+  const codCondDePag = await criarCondicaoDePagamentoDeTeste(transaction);
 
   const [cliente] = await transaction<{ codCliente: number }[]>`
         INSERT INTO "Clientes"
         (
             "codCidade",
+            "codCondDePag",
             "cliente",
             "tipoPessoa",
             "cepCl",
@@ -206,6 +208,7 @@ export async function criarClienteDeTeste(transaction: postgres.TransactionSql):
         VALUES
         (
             ${codCidade},
+            ${codCondDePag},
             'CLIENTE DE TESTE',
             'JURIDICA',
             '00000000',

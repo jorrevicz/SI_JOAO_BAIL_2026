@@ -14,7 +14,7 @@ export default interface Clientes {
 
   codCidade: CidadesCodCidade;
 
-  codCondDePag: CondicaoDePagamentoCodCondDePag | null;
+  codCondDePag: CondicaoDePagamentoCodCondDePag;
 
   cliente: string;
 
@@ -65,7 +65,7 @@ export interface ClientesInitializer {
 
   codCidade: CidadesCodCidade;
 
-  codCondDePag?: CondicaoDePagamentoCodCondDePag | null;
+  codCondDePag: CondicaoDePagamentoCodCondDePag;
 
   cliente: string;
 
@@ -119,7 +119,7 @@ export interface ClientesMutator {
 
   codCidade?: CidadesCodCidade;
 
-  codCondDePag?: CondicaoDePagamentoCodCondDePag | null;
+  codCondDePag?: CondicaoDePagamentoCodCondDePag;
 
   cliente?: string;
 

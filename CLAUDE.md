@@ -82,7 +82,8 @@ compra e financeiro. Web API REST + SPA.
 > cancelar conta já baixada). Frontend (T-115A) também concluído.
 >
 > **Endurecimento de validação (campos obrigatórios e formato):** vários campos que eram
-> opcionais viraram `NOT NULL` — `tipoPessoa`/`cepCl`/`foneCl` (Clientes), `modeloVeiculo`/
+> opcionais viraram `NOT NULL` — `tipoPessoa`/`cepCl`/`foneCl`/`codCondDePag` (Clientes — a condição
+> em migration própria, `cliente-condicao-pagamento-obrigatoria`, com backfill para "À VISTA"), `modeloVeiculo`/
 > `marca`/`codAntt` (Veículos), `tipoPessoa`/`cpfCnpjTransp`/`inscEstTranspSubTrib` (Transportadoras),
 > `tipoPessoa`/`cepForn`/`foneForn`/`cpfCnpjForn`/`inscEstSubTrib` (Fornecedores), `undProduto`
 > (Produtos — `pesoBruto`/`pesoLiq` voltaram a ser anuláveis, ver nota "Produtos com campos

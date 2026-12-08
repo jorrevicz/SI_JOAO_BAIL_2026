@@ -23,6 +23,7 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
   let codServico: number;
   let codPeca: number;
   let codPecaReprovada: number;
+  let codCondDePag: number;
 
   beforeAll(async () => {
     await sql`DELETE FROM "Servicos" WHERE "servico" = 'Formatação ExecTst'`;
@@ -30,6 +31,7 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     await sql`DELETE FROM "Funcionarios" WHERE "funcFone" IN ( '19933333333', '19944444444' )`;
     await sql`DELETE FROM "Cargos" WHERE "cargo" IN ( ${CARGO_TESTE.cargo}, ${CARGO_NAO_TECNICO.cargo} )`;
     await sql`DELETE FROM "Clientes" WHERE "cliente" = 'Cliente ExecTst'`;
+    await sql`DELETE FROM "CondicaoDePagamento" WHERE "descricao" = 'Condição ExecTst'`;
     await sql`DELETE FROM "Cidades" WHERE "cidade" = 'Campinas ExecTst'`;
     await sql`DELETE FROM "Estados" WHERE "estado" = 'SP ExecTst'`;
     await sql`DELETE FROM "Paises" WHERE "sigla" = ${PAIS_TESTE.sigla}`;
@@ -60,8 +62,17 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
       .send({ servico: 'Formatação ExecTst', valor: '150.00' });
     const peca = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst' });
     const pecaReprovada = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst Rep' });
+    const [condicao] = await sql<{ codCondDePag: number }[]>`
+      INSERT INTO "CondicaoDePagamento"
+          ( "descricao", "juroCondPag", "multaCondPag", "descontoCondPag", "codUser" )
+      VALUES ( 'Condição ExecTst', 0, 0, 0, 1 )
+      RETURNING "codCondDePag"
+    `;
+    codCondDePag = condicao.codCondDePag;
+
     const cliente = await request(app).post('/api/clientes').send({
       tipoPessoa: 'FISICA',
+      codCondDePag,
       cliente: 'Cliente ExecTst',
       codCidade: cidade.body.codCidade,
       enderecoCl: 'Rua X',
@@ -106,6 +117,7 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     await sql`DELETE FROM "Servicos" WHERE "codServico" = ${codServico}`;
     await sql`DELETE FROM "Pecas" WHERE "codPeca" IN ( ${codPeca}, ${codPecaReprovada} )`;
     await sql`DELETE FROM "Clientes" WHERE "codCliente" = ${codCliente}`;
+    await sql`DELETE FROM "CondicaoDePagamento" WHERE "codCondDePag" = ${codCondDePag}`;
     await sql`DELETE FROM "Funcionarios" WHERE "codFuncionario" IN ( ${codFuncionario}, ${codFuncionarioNaoTecnico} )`;
     await sql`DELETE FROM "Cargos" WHERE "codCargo" IN ( ${codCargo}, ${codCargoNaoTecnico} )`;
     await sql`DELETE FROM "Cidades" WHERE "codCidade" = ${codCidade}`;

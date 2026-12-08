@@ -137,6 +137,9 @@ Ativação comum: **clicar no item de menu** correspondente.
 - **RN002:** não excluir cliente relacionado a contas a receber ou compras.
 - **RN004 (transversal):** edição bloqueada enquanto houver conta a receber ativa
   vinculada — ver [regras transversais](#regras-de-negócio-transversais).
+- **Condição de pagamento obrigatória:** todo cliente tem uma condição de pagamento
+  (como o fornecedor); a venda a pré-preenche ao escolher o cliente, alterável só para
+  aquela venda.
 - **Pós-condição:** cadastrar, consultar, editar e remover clientes, incluindo
   **consulta de condições de pagamento**.
 

@@ -13,6 +13,8 @@ import { CidadeConsulta } from '../cidades/CidadeConsulta';
 import { cidadesService } from '../../services/cidades';
 import { CampoConsulta } from '../../components/campoConsulta';
 import { useCampoConsulta } from '../../hooks/campoConsulta';
+import { CondicaoPagamentoConsulta } from '../condicoesPagamento-Parcela/CondicaoPagamentoConsulta';
+import { condicoesPagamentoService } from '../../services/condicoesPagamento';
 import {
   comErroDoCampo,
   validarCep,
@@ -33,7 +35,7 @@ export default function ClienteForm({ inicial, onSalvo, onCancelar }: Props) {
     codCidade: inicial.codCidade ?? 0,
     cliente: inicial.cliente ?? '',
     tipoPessoa: inicial.tipoPessoa ?? '',
-    codCondDePag: inicial.codCondDePag ?? undefined,
+    codCondDePag: inicial.codCondDePag ?? 0,
     enderecoCl: inicial.enderecoCl ?? undefined,
     numeroCl: inicial.numeroCl ?? undefined,
     bairroCl: inicial.bairroCl ?? undefined,
@@ -57,6 +59,13 @@ export default function ClienteForm({ inicial, onSalvo, onCancelar }: Props) {
     codigoDe: (entidade) => entidade.codCidade,
     descricaoDe: (entidade) => entidade.cidade,
   });
+  // Condição de pagamento obrigatória, como no fornecedor: a venda a pré-preenche a partir do cliente.
+  const campoCondPag = useCampoConsulta({
+    codigoInicial: inicial.codCondDePag,
+    buscar: condicoesPagamentoService.obter,
+    codigoDe: (entidade) => entidade.codCondDePag,
+    descricaoDe: (entidade) => entidade.descricao ?? '',
+  });
 
   const [erro, setErro] = useState('');
   const [errosCampo, setErrosCampo] = useState<Record<string, string>>({});
@@ -73,7 +82,9 @@ export default function ClienteForm({ inicial, onSalvo, onCancelar }: Props) {
     setErro('');
     setErrosCampo({});
 
-    if (!(await campoCidade.validar())) {
+    const validacoes = await Promise.all([campoCidade.validar(), campoCondPag.validar()]);
+
+    if (validacoes.includes(false)) {
       setSalvando(false);
       return;
     }
@@ -82,7 +93,7 @@ export default function ClienteForm({ inicial, onSalvo, onCancelar }: Props) {
       codCidade: campoCidade.codigo,
       cliente: form.cliente,
       tipoPessoa: form.tipoPessoa,
-      codCondDePag: form.codCondDePag || undefined,
+      codCondDePag: campoCondPag.codigo,
       enderecoCl: form.enderecoCl || undefined,
       numeroCl: form.numeroCl || undefined,
       bairroCl: form.bairroCl || undefined,
@@ -464,6 +475,19 @@ export default function ClienteForm({ inicial, onSalvo, onCancelar }: Props) {
             rotuloNome="Nome da cidade"
             obrigatorio
             erroApi={errosCampo.codCidade}
+            colunas={[2, 1, 4]}
+          />
+        </FormSecao>
+
+        <FormSecao>
+          <CampoConsulta
+            campo={campoCondPag}
+            Consulta={CondicaoPagamentoConsulta}
+            rotulo="Condição de pagamento"
+            rotuloCodigo="Código da condição"
+            rotuloNome="Descrição da condição"
+            obrigatorio
+            erroApi={errosCampo.codCondDePag}
             colunas={[2, 1, 4]}
           />
         </FormSecao>

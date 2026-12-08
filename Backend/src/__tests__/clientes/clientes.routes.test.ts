@@ -26,6 +26,20 @@ describe('Clientes routes', () => {
     expect(res.status).toBe(400);
   });
 
+  it('POST /api/clientes sem condição de pagamento retorna 400 no campo codCondDePag', async () => {
+    const res = await request(app).post('/api/clientes').send({
+      codCidade: 1,
+      cliente: 'Cliente Teste',
+      tipoPessoa: 'JURIDICA',
+      cepCl: '20511120',
+      cpfCnpjCl: '12345678000190',
+      foneCl: '5521988887777',
+      email: 'teste@kaneko.com.br',
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.erros.codCondDePag).toBe('A condição de pagamento é obrigatória.');
+  });
+
   it('POST /api/clientes com nome muito longo retorna 400', async () => {
     const res = await request(app)
       .post('/api/clientes')
@@ -97,6 +111,7 @@ describe('Clientes routes', () => {
   describe('inscrição estadual de pessoa jurídica', () => {
     const base = {
       codCidade: 1,
+      codCondDePag: 1,
       cliente: 'Cliente Teste',
       foneCl: '5511988887777',
       cpfCnpjCl: '12345678000190',
@@ -121,6 +136,7 @@ describe('Clientes routes', () => {
   describe('dados pessoais por tipo de pessoa', () => {
     const base = {
       codCidade: 1,
+      codCondDePag: 1,
       cliente: 'Cliente Teste',
       cepCl: '20511120',
       cpfCnpjCl: '12345678901',

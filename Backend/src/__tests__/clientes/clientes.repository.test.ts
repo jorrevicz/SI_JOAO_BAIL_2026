@@ -14,10 +14,12 @@ describe('ClientesRepository (rollback)', () => {
   it('Create insere e FindById recupera dentro da transação', async () => {
     await withTestTransaction(async (transaction) => {
       const codCidade = await criarCidadeDeTeste(transaction);
+      const codCondDePag = await criarCondicaoDePagamentoDeTeste(transaction);
 
       const novo = await repo.Create(
         {
           codCidade,
+          codCondDePag,
           cliente: 'Maria Oliveira',
           tipoPessoa: 'FISICA',
           cepCl: '20511120',
@@ -41,8 +43,10 @@ describe('ClientesRepository (rollback)', () => {
   it('Create e Update persistem o número residencial (numeroCl)', async () => {
     await withTestTransaction(async (transaction) => {
       const codCidade = await criarCidadeDeTeste(transaction);
+      const codCondDePag = await criarCondicaoDePagamentoDeTeste(transaction);
       const dados = {
         codCidade,
+        codCondDePag,
         cliente: 'Maria Oliveira',
         tipoPessoa: 'FISICA' as const,
         enderecoCl: 'RUA DAS FLORES',
@@ -70,10 +74,12 @@ describe('ClientesRepository (rollback)', () => {
   it('Create persiste os dados pessoais (RG, nascimento, gênero, fone fixo e e-mail)', async () => {
     await withTestTransaction(async (transaction) => {
       const codCidade = await criarCidadeDeTeste(transaction);
+      const codCondDePag = await criarCondicaoDePagamentoDeTeste(transaction);
 
       const novo = await repo.Create(
         {
           codCidade,
+          codCondDePag,
           cliente: 'Maria Oliveira',
           tipoPessoa: 'FISICA',
           cepCl: '20511120',
@@ -105,10 +111,12 @@ describe('ClientesRepository (rollback)', () => {
   it('Update altera os dados do cliente dentro da transação', async () => {
     await withTestTransaction(async (transaction) => {
       const codCidade = await criarCidadeDeTeste(transaction);
+      const codCondDePag = await criarCondicaoDePagamentoDeTeste(transaction);
 
       const novo = await repo.Create(
         {
           codCidade,
+          codCondDePag,
           cliente: 'Cliente Original',
           tipoPessoa: 'FISICA',
           cepCl: '20511120',
@@ -125,6 +133,7 @@ describe('ClientesRepository (rollback)', () => {
         novo.codCliente,
         {
           codCidade,
+          codCondDePag,
           cliente: 'Cliente Atualizado',
           tipoPessoa: 'FISICA',
           cepCl: '20511120',
@@ -145,10 +154,12 @@ describe('ClientesRepository (rollback)', () => {
   it('Delete faz soft delete (isActive=false) dentro da transação', async () => {
     await withTestTransaction(async (transaction) => {
       const codCidade = await criarCidadeDeTeste(transaction);
+      const codCondDePag = await criarCondicaoDePagamentoDeTeste(transaction);
 
       const novo = await repo.Create(
         {
           codCidade,
+          codCondDePag,
           cliente: 'Para Excluir',
           tipoPessoa: 'FISICA',
           cepCl: '20511120',
@@ -178,10 +189,12 @@ describe('ClientesRepository (rollback)', () => {
   it('HasDependents retorna false quando não há contas a receber', async () => {
     await withTestTransaction(async (transaction) => {
       const codCidade = await criarCidadeDeTeste(transaction);
+      const codCondDePag = await criarCondicaoDePagamentoDeTeste(transaction);
 
       const novo = await repo.Create(
         {
           codCidade,
+          codCondDePag,
           cliente: 'Sem Dependentes',
           tipoPessoa: 'FISICA',
           cepCl: '20511120',
@@ -225,32 +238,6 @@ describe('ClientesRepository (rollback)', () => {
       expect(listado.codCliente).toBe(novo.codCliente);
       expect(listado.cidade).toBe('Cidade de Teste');
       expect(listado.condicaoPagamento).toBe('CONDIÇÃO DE TESTE');
-    });
-  });
-
-  it('List devolve condicaoPagamento nula quando o cliente não tem condição', async () => {
-    await withTestTransaction(async (transaction) => {
-      const codCidade = await criarCidadeDeTeste(transaction);
-
-      const novo = await repo.Create(
-        {
-          codCidade,
-          cliente: 'Cliente Sem Condição',
-          tipoPessoa: 'FISICA',
-          cepCl: '20511120',
-          cpfCnpjCl: '12345678901',
-          inscEstClSubTrib: '123456',
-          foneCl: '5521988887777',
-          email: 'teste@kaneko.com.br',
-        },
-        1,
-        transaction
-      );
-
-      const [listado] = await repo.List(1, novo.codCliente - 1, transaction);
-
-      expect(listado.codCliente).toBe(novo.codCliente);
-      expect(listado.condicaoPagamento).toBeNull();
     });
   });
 });

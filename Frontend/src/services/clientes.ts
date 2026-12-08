@@ -5,7 +5,7 @@ export type Genero = 'MASCULINO' | 'FEMININO' | 'OUTRO';
 export interface Cliente {
   codCliente: number;
   codCidade: number;
-  codCondDePag: number | null;
+  codCondDePag: number;
   cliente: string;
   tipoPessoa: string | null;
   enderecoCl: string | null;
@@ -40,7 +40,7 @@ export interface CreateClienteInput {
   codCidade: number;
   cliente: string;
   tipoPessoa: string;
-  codCondDePag?: number;
+  codCondDePag: number;
   enderecoCl?: string;
   numeroCl?: number;
   bairroCl?: string;

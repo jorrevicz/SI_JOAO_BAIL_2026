@@ -98,7 +98,7 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 | Tabela | PK | FKs | Campos notáveis |
 |--------|----|-----|-----------------|
 | `Fornecedores` | `codForn` | `codCidade` → `Cidades` | `nomeFantasia`, `enderecoForn`, `numeroForn` (Int, opcional, > 0), `bairroForn`, `cepForn` (8 díg.), `foneForn`, `cpfCnpjForn` (14 díg.), `inscEstSubTrib` (opcional, só pessoa jurídica), `tipoPessoa`, `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
-| `Clientes` | `codCliente` | `codCidade` → `Cidades`, `codCondDePag` → `CondicaoDePagamento` | `enderecoCl`, `numeroCl` (Int, opcional, > 0), `bairroCl`, `cepCl` (8 díg.), `foneCl`, `cpfCnpjCl` (11/14 díg.), `inscEstClSubTrib` (opcional, só pessoa jurídica), `tipoPessoa`, `apelido`, `nomeFantasia`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
+| `Clientes` | `codCliente` | `codCidade` → `Cidades`, `codCondDePag` → `CondicaoDePagamento` (obrigatória — migration `cliente-condicao-pagamento-obrigatoria`; a venda a pré-preenche) | `enderecoCl`, `numeroCl` (Int, opcional, > 0), `bairroCl`, `cepCl` (8 díg.), `foneCl`, `cpfCnpjCl` (11/14 díg.), `inscEstClSubTrib` (opcional, só pessoa jurídica), `tipoPessoa`, `apelido`, `nomeFantasia`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
 | `Transportadoras` | `codTransp` | `codCidade` → `Cidades`, `codVeiculo` → `Veiculos` | `nomeFantasia`, `tipoPessoa`, `enderecoTransp`, `numeroTransp` (Int, opcional, > 0), `bairroTransp`, `cepTransp` (8 díg.), `foneTransp`, `cpfCnpjTransp`, `inscEstTranspSubTrib` (opcional, só pessoa jurídica), `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
 
 ### Produtos e Catálogo
