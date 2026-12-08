@@ -212,15 +212,17 @@ export default function FornecedoresPage() {
           >
             Editar
           </Botao>
-          <Botao
-            $variante="perigo"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              excluir(row.original.codForn);
-            }}
-          >
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="perigo"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                excluir(row.original.codForn);
+              }}
+            >
+              Excluir
+            </Botao>
+          )}
         </>
       ),
     }),

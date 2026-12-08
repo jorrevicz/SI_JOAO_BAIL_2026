@@ -122,15 +122,17 @@ export default function VeiculosPage() {
           >
             Editar
           </Botao>
-          <Botao
-            $variante="perigo"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              excluir(row.original.codVeiculo);
-            }}
-          >
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="perigo"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                excluir(row.original.codVeiculo);
+              }}
+            >
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
     }),

@@ -103,15 +103,17 @@ export default function ServicosPage() {
           >
             Editar
           </Botao>
-          <Botao
-            $variante="perigo"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              excluir(row.original.codServico);
-            }}
-          >
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="perigo"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                excluir(row.original.codServico);
+              }}
+            >
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
     }),

@@ -98,15 +98,17 @@ export default function PecasPage() {
           >
             Editar
           </Botao>
-          <Botao
-            $variante="perigo"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              excluir(row.original.codPeca);
-            }}
-          >
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="perigo"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                excluir(row.original.codPeca);
+              }}
+            >
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
     }),

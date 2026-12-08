@@ -130,15 +130,17 @@ export function EstadoConsulta({ onSelecionar, onCancelar }: Props) {
           >
             Editar
           </Botao>
-          <Botao
-            $variante="perigo"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              Excluir(row.original.codEstado);
-            }}
-          >
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="perigo"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                Excluir(row.original.codEstado);
+              }}
+            >
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
     }),

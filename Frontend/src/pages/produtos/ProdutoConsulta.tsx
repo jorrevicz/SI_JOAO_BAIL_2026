@@ -135,15 +135,17 @@ export function ProdutoConsulta({ onSelecionar, onCancelar }: Props) {
           >
             Editar
           </Botao>
-          <Botao
-            $variante="perigo"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              Excluir(row.original.codProd);
-            }}
-          >
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="perigo"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                Excluir(row.original.codProd);
+              }}
+            >
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
     }),

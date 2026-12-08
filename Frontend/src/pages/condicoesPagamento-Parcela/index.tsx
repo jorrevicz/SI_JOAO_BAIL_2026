@@ -146,9 +146,11 @@ export default function CondicoesPagamentoPage() {
           <Botao $variante="secundario" onClick={() => setEditando(row.original)}>
             Editar
           </Botao>
-          <Botao $variante="perigo" onClick={() => excluir(row.original.codCondDePag)}>
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao $variante="perigo" onClick={() => excluir(row.original.codCondDePag)}>
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
     }),

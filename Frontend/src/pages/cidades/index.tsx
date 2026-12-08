@@ -105,9 +105,11 @@ export function CidadesPage() {
           <Botao $variante="secundario" onClick={() => setEditando(row.original)}>
             Editar
           </Botao>
-          <Botao $variante="perigo" onClick={() => excluir(row.original.codCidade)}>
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao $variante="perigo" onClick={() => excluir(row.original.codCidade)}>
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
     }),

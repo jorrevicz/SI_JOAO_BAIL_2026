@@ -98,9 +98,11 @@ export function FormasPagamentoPage() {
           <Botao $variante="secundario" onClick={() => setEditando(row.original)}>
             Editar
           </Botao>
-          <Botao $variante="perigo" onClick={() => excluir(row.original.codFormaDePag)}>
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao $variante="perigo" onClick={() => excluir(row.original.codFormaDePag)}>
+              Excluir
+            </Botao>
+          )}
         </>
       ),
     }),

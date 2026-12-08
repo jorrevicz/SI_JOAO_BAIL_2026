@@ -206,15 +206,17 @@ export default function ClientesPage() {
           >
             Editar
           </Botao>
-          <Botao
-            $variante="perigo"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              excluir(row.original.codCliente);
-            }}
-          >
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="perigo"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                excluir(row.original.codCliente);
+              }}
+            >
+              Excluir
+            </Botao>
+          )}
         </>
       ),
     }),

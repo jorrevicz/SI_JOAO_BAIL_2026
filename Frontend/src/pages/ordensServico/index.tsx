@@ -308,16 +308,17 @@ export default function OrdensServicoPage() {
               Execução
             </Botao>
           )}
-          <Botao
-            $variante="perigo"
-            disabled={!row.original.isActive}
-            onClick={(evento) => {
-              evento.stopPropagation();
-              excluir(row.original.numOdS);
-            }}
-          >
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="perigo"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                excluir(row.original.numOdS);
+              }}
+            >
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
     }),

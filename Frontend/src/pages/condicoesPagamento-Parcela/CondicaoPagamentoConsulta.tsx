@@ -144,9 +144,11 @@ export function CondicaoPagamentoConsulta({ onSelecionar, onCancelar }: Props) {
           <Botao $variante="secundario" onClick={() => setEdit(row.original)}>
             Editar
           </Botao>
-          <Botao $variante="perigo" onClick={() => Excluir(row.original.codCondDePag)}>
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao $variante="perigo" onClick={() => Excluir(row.original.codCondDePag)}>
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
     }),
