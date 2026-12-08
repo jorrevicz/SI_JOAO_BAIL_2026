@@ -28,7 +28,7 @@ import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { CaixaSelecao } from '../../components/caixaSelecao';
 import ProcedimentoForm from './ProcedimentoForm';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 interface Props {
   onSelecionarVarios: (procedimentos: Procedimento[]) => void;
@@ -192,6 +192,7 @@ export function ProcedimentoConsulta({ onSelecionarVarios, onCancelar }: Props) 
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <TrSelecionavel
+                    className={classeLinha(row.original)}
                     key={row.id}
                     onClick={() => ToggleSel(row.original.codProcedimento)}
                     $selecionado={selecionados.has(row.original.codProcedimento)}

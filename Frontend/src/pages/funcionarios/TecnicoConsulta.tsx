@@ -27,7 +27,7 @@ import {
 } from './style';
 import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 export const NomeCargoNormalizado = (nome: string) =>
   nome.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
@@ -145,6 +145,7 @@ export function TecnicoConsulta({ onSelecionar, onCancelar }: Props) {
             <tbody>
               {table.getRowModel().rows.map((row) => (
                 <TrSelecionavel
+                  className={classeLinha(row.original)}
                   key={row.id}
                   onClick={() => ToggleSel(row.original)}
                   $selecionado={funcionarioSel?.codFuncionario === row.original.codFuncionario}

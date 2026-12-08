@@ -28,7 +28,7 @@ import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
 import TransportadoraForm from './TransportadoraForm';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 interface Props {
   onSelecionar: (oTransportadora: Transportadora) => void;
@@ -203,6 +203,7 @@ export function TransportadoraConsulta({ onSelecionar, onCancelar }: Props) {
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <TrSelecionavel
+                    className={classeLinha(row.original)}
                     key={row.id}
                     onClick={() => ToggleSel(row.original)}
                     $selecionado={

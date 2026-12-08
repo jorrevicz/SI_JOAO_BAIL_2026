@@ -27,7 +27,7 @@ import {
 import ProdutoForm from './ProdutoForm';
 import { CalcularPesoLiquido } from '../../utils/peso';
 import { InfoBlock } from '../../components/tabela/style';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper<Produto>();
 
@@ -227,7 +227,7 @@ export default function ProdutosPage() {
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
+              <tr className={classeLinha(row.original)} key={row.id}>
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id} className={classeAlinhamento(cell.column)}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

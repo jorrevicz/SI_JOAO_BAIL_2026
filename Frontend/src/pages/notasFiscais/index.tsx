@@ -30,7 +30,7 @@ import {
 } from './style';
 import NotasEntrada, { type ModoNotaFiscal } from './NotasEntrada';
 import NotasSaida from './NotasSaida';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper<NotaFiscal>();
 
@@ -199,6 +199,7 @@ function ListagemNotasEntrada() {
           <tbody>
             {table.getRowModel().rows.map((row) => (
               <tr
+                className={classeLinha(row.original)}
                 key={`${row.original.numero}-${row.original.modelo}-${row.original.serie}-${row.original.codFornecedor}`}
               >
                 {row.getVisibleCells().map((cell) => (

@@ -27,7 +27,7 @@ import {
 } from './style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { InfoBlock } from '../../components/tabela/style';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 import PecaForm from './PecaForm';
 
 interface Props {
@@ -154,6 +154,7 @@ export function PecaConsulta({ onSelecionar, onCancelar, codigosPermitidos }: Pr
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <TrSelecionavel
+                    className={classeLinha(row.original)}
                     key={row.id}
                     onClick={() => setPecaSelecionada(row.original)}
                     $selecionado={pecaSelecionada?.codPeca === row.original.codPeca}

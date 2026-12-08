@@ -31,7 +31,7 @@ import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
 import CondicaoPagamentoForm from './CondicaoPagamentoForm';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 interface Props {
   onSelecionar: (oCondPag: CondicaoPagamento) => void;
@@ -214,6 +214,7 @@ export function CondicaoPagamentoConsulta({ onSelecionar, onCancelar }: Props) {
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <TrSelecionavel
+                    className={classeLinha(row.original)}
                     key={row.id}
                     onClick={() => ToggleSel(row.original)}
                     $selecionado={

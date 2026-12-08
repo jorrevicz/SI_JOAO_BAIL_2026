@@ -35,7 +35,7 @@ import ExecucaoModal from './ExecucaoModal';
 import ProcedimentoModal from './ProcedimentoModal';
 import OrdemServicoConsulta from './OrdemServicoConsulta';
 import { ClienteConsulta } from '../clientes/ClienteConsulta';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper<OrdemServicoListagem>();
 
@@ -43,8 +43,12 @@ const columnHelper = createColumnHelper<OrdemServicoListagem>();
 // - sem diagnóstico ainda: "Diagnóstico" ( registro completo );
 // - diagnosticada, sem execução e com peça aguardando aprovação: "Editar Diagnóstico" ( só a
 //   aprovação das peças pendentes );
-// - nos demais casos ( execução registrada ou nada pendente ): só pela consulta.
+// - nos demais casos ( OS inativa, execução registrada ou nada pendente ): só pela consulta.
 const AcaoDiagnostico = (ordemServico: OrdemServicoListagem) => {
+  if (!ordemServico.isActive) {
+    return null;
+  }
+
   if (ordemServico.dtAtendimento === null) {
     return 'Diagnóstico';
   }
@@ -276,15 +280,17 @@ export default function OrdensServicoPage() {
           >
             Consultar
           </Botao>
-          <Botao
-            $variante="secundario"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              setEditandoProcedimentos(row.original);
-            }}
-          >
-            Procedimentos
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="secundario"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                setEditandoProcedimentos(row.original);
+              }}
+            >
+              Procedimentos
+            </Botao>
+          )}
           {AcaoDiagnostico(row.original) !== null && (
             <Botao
               $variante="secundario"
@@ -297,17 +303,19 @@ export default function OrdensServicoPage() {
             </Botao>
           )}
           {/* Execução só depois do diagnóstico e enquanto não registrada; depois, só pela consulta. */}
-          {row.original.dtAtendimento !== null && row.original.dtExecucao === null && (
-            <Botao
-              $variante="secundario"
-              onClick={(evento) => {
-                evento.stopPropagation();
-                setExecutando(row.original);
-              }}
-            >
-              Execução
-            </Botao>
-          )}
+          {row.original.isActive &&
+            row.original.dtAtendimento !== null &&
+            row.original.dtExecucao === null && (
+              <Botao
+                $variante="secundario"
+                onClick={(evento) => {
+                  evento.stopPropagation();
+                  setExecutando(row.original);
+                }}
+              >
+                Execução
+              </Botao>
+            )}
           {row.original.isActive && (
             <Botao
               $variante="perigo"
@@ -393,7 +401,7 @@ export default function OrdensServicoPage() {
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
+              <tr className={classeLinha(row.original)} key={row.id}>
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id} className={classeAlinhamento(cell.column)}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -14,3 +14,9 @@ declare module '@tanstack/react-table' {
 export function classeAlinhamento<TData>(column: Column<TData, unknown>) {
   return column.columnDef.meta?.numerico ? 'numerico' : undefined;
 }
+
+// Classe CSS (definida em `Tabela`, ./style.ts) das linhas de registros inativos
+// (`isActive = false`), exibidas com fundo mais escuro.
+export function classeLinha(registro: unknown) {
+  return (registro as { isActive?: boolean | null }).isActive === false ? 'inativo' : undefined;
+}

@@ -27,7 +27,7 @@ import { Paginacao, TrSelecionavel, PaginacaoInfo } from '../paises/style';
 import { formatarData } from '../../utils/formatters';
 import { CidadeForm } from './CidadeForm';
 import { InfoBlock } from '../../components/tabela/style';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 interface Props {
   onSelecionar: (oCidade: Cidade) => void;
@@ -213,6 +213,7 @@ export function CidadeConsulta({ onSelecionar, onCancelar }: Props) {
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <TrSelecionavel
+                    className={classeLinha(row.original)}
                     key={row.id}
                     onClick={() => ToggleSel(row.original)}
                     $selecionado={cidadeSel?.codCidade == row.original.codCidade ? true : false}

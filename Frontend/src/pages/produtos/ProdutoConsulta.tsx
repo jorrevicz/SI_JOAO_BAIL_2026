@@ -28,7 +28,7 @@ import { InfoBlock, TrSelecionavel } from '../../components/tabela/style';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData, formatarCusto } from '../../utils/formatters';
 import ProdutoForm from './ProdutoForm';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 interface Props {
   onSelecionar: (oProduto: Produto) => void;
@@ -211,6 +211,7 @@ export function ProdutoConsulta({ onSelecionar, onCancelar }: Props) {
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <TrSelecionavel
+                    className={classeLinha(row.original)}
                     key={row.id}
                     onClick={() => ToggleSel(row.original)}
                     $selecionado={produtoSel?.codProd == row.original.codProd ? true : false}

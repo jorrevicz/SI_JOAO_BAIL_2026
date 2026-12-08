@@ -27,7 +27,7 @@ import { Paginacao, TrSelecionavel, PaginacaoInfo } from '../paises/style';
 import { formatarData } from '../../utils/formatters';
 import CategoriaForm from './CategoriaForm';
 import { InfoBlock } from '../../components/tabela/style';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 interface Props {
   onSelecionar: (oCategoria: Categoria) => void;
@@ -198,6 +198,7 @@ export function CategoriaConsulta({ onSelecionar, onCancelar }: Props) {
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <TrSelecionavel
+                    className={classeLinha(row.original)}
                     key={row.id}
                     onClick={() => ToggleSel(row.original)}
                     $selecionado={

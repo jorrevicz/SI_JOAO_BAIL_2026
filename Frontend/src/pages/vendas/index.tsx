@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 import { vendasService, type Venda, type VendaDetalhe } from '../../services/vendas';
 import VendaForm from './VendaForm';
 import VendaConsulta, { type ModoConsultaVenda } from './VendaConsulta';
@@ -108,7 +108,7 @@ export default function VendasPage() {
           <Botao $variante="secundario" onClick={() => void abrir(row.original, 'consulta')}>
             Consultar
           </Botao>
-          {!row.original.justificativaCancelamento && (
+          {row.original.isActive && (
             <Botao $variante="perigo" onClick={() => void abrir(row.original, 'cancelar')}>
               Cancelar
             </Botao>
@@ -174,6 +174,7 @@ export default function VendasPage() {
           <tbody>
             {table.getRowModel().rows.map((row) => (
               <tr
+                className={classeLinha(row.original)}
                 key={`${row.original.numero}-${row.original.modelo}-${row.original.serie}-${row.original.codCliente}`}
               >
                 {row.getVisibleCells().map((cell) => (

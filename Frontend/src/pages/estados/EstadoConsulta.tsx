@@ -27,7 +27,7 @@ import { Paginacao, TrSelecionavel, PaginacaoInfo } from '../paises/style';
 import { formatarData } from '../../utils/formatters';
 import { EstadoForm } from './EstadoForm';
 import { InfoBlock } from '../../components/tabela/style';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 interface Props {
   onSelecionar: (oEstado: Estado) => void;
@@ -206,6 +206,7 @@ export function EstadoConsulta({ onSelecionar, onCancelar }: Props) {
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <TrSelecionavel
+                    className={classeLinha(row.original)}
                     key={row.id}
                     onClick={() => ToggleSel(row.original)}
                     $selecionado={estadoSel?.codEstado == row.original.codEstado ? true : false}

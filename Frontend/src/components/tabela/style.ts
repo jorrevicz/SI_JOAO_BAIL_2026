@@ -84,6 +84,16 @@ export const Tabela = styled.table`
     background: ${({ theme }) => theme.cores.fundoSecundario};
   }
 
+  /* Registros inativos: fundo mais escuro e texto apagado (ficam ao final da tabela). */
+  tbody tr.inativo {
+    background: ${({ theme }) => theme.cores.fundoInativo};
+    color: ${({ theme }) => theme.cores.textoSecundario};
+  }
+
+  tbody tr.inativo:hover {
+    background: ${({ theme }) => theme.cores.borda};
+  }
+
   td:last-child {
     display: flex;
     gap: ${({ theme }) => theme.espacamento.sm};

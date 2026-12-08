@@ -28,7 +28,7 @@ import CompraForm from './CompraForm';
 import { notasFiscaisService } from '../../services/notasFiscais';
 import NotasEntrada, { type ModoNotaFiscal } from '../notasFiscais/NotasEntrada';
 import type { NotaFiscalDetalhe } from '../../services/notasFiscais';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper<Compra>();
 
@@ -171,7 +171,7 @@ export default function ComprasPage() {
       header: 'Ações',
       cell: ({ row }) => {
         const compra = row.original;
-        const cancelada = !!compra.justificativaCancelamento;
+        const cancelada = !compra.isActive;
         return (
           <GrupoBotoes>
             {/* A NF-e nasce com o lançamento: consultar a compra é consultar a nota. */}
@@ -258,6 +258,7 @@ export default function ComprasPage() {
           <tbody>
             {table.getRowModel().rows.map((row) => (
               <tr
+                className={classeLinha(row.original)}
                 key={`${row.original.numero}-${row.original.modelo}-${row.original.serie}-${row.original.codForn}`}
               >
                 {row.getVisibleCells().map((cell) => (

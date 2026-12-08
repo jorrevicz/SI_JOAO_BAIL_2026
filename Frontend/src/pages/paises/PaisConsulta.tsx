@@ -29,7 +29,7 @@ import {
 } from './style';
 import PaisForm from './PaisForm';
 import { InfoBlock } from '../../components/tabela/style';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
 interface Props {
   onSelecionar: (pais: Pais) => void;
@@ -212,6 +212,7 @@ export function PaisConsulta({ onSelecionar, onCancelar }: Props) {
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <TrSelecionavel
+                    className={classeLinha(row.original)}
                     key={row.id}
                     onClick={() => ToggleSel(row.original)}
                     $selecionado={paisSel?.codPais == row.original.codPais ? true : false}

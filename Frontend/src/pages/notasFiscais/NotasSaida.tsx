@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-table';
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 import { notasFiscaisService, type NotaFiscalSaida } from '../../services/notasFiscais';
 import { vendasService, type VendaDetalhe } from '../../services/vendas';
 import VendaConsulta from '../vendas/VendaConsulta';
@@ -157,6 +157,7 @@ export default function NotasSaida() {
           <tbody>
             {table.getRowModel().rows.map((row) => (
               <tr
+                className={classeLinha(row.original)}
                 key={`${row.original.numero}-${row.original.modelo}-${row.original.serie}-${row.original.codCliente}`}
               >
                 {row.getVisibleCells().map((cell) => (

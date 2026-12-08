@@ -20,7 +20,7 @@ import {
   Paginacao,
   PaginacaoInfo,
 } from '../tabela/style';
-import { classeAlinhamento } from '../tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../tabela/colunas';
 
 interface Props<T> {
   titulo: string;
@@ -120,6 +120,7 @@ export function ConsultaSelecao<T>({
             <tbody>
               {table.getRowModel().rows.map((row) => (
                 <TrSelecionavel
+                  className={classeLinha(row.original)}
                   key={row.id}
                   onClick={() => setSelecionada(row.original)}
                   onDoubleClick={() => onSelecionar(row.original)}
