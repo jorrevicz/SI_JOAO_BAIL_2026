@@ -90,16 +90,11 @@ export const createProdutoSchema = z
   .object(camposProduto)
   .superRefine((data, ctx) => validarCategorias(data.categorias, ctx));
 
-// `estoque` e `custoProd` são definidos no cadastro e imutáveis na edição (RN004);
-// `precoVenda` continua editável.
+// Na edição, só o preço de venda e as categorias mudam; os demais campos são definidos no
+// cadastro e imutáveis (RN004/RN005).
 const camposProdutoEdicao = {
-  produto: camposProduto.produto,
   categorias: camposProduto.categorias,
-  undProduto: camposProduto.undProduto,
-  pesoBruto: camposProduto.pesoBruto,
-  pesoLiq: camposProduto.pesoLiq,
   precoVenda: camposProduto.precoVenda,
-  isActive: z.boolean(),
 };
 
 export const updateProdutoSchema = z

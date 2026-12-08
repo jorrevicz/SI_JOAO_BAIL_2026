@@ -149,14 +149,16 @@ Ativação comum: **clicar no item de menu** correspondente.
   dentro do formulário de produto (mesmo padrão de Condição de Pagamento × Parcelas).
   Categoria repetida na mesma lista é recusada com 400. O botão "Salvar" fica bloqueado
   enquanto não houver ao menos uma categoria.
-- **RN004 — Estoque e custo imutáveis na edição:** `estoque` e o custo inicial (`custoProd`) são informados (opcionalmente — podem ficar nulos) no cadastro e **não podem ser alterados** por edição direta; `custoMedioProd` nasce 0 e não é informado. Após a criação, somente **compras lançadas** alteram esses valores (movimentação de estoque / custo médio ponderado / custo da última compra). O backend omite esses campos do schema de update. O **preço de venda** (`precoVenda`) é opcional e editável, mas segue o bloqueio da RN005 abaixo (RN004 transversal), como os demais campos.
-- **RN005 (transversal, ver [RN004 transversal](#regras-de-negócio-transversais)):** os
-  demais campos (`produto`, `undProduto`, `pesoBruto`, `pesoLiq`, `precoVenda`, `isActive`,
-  lista de categorias) ficam bloqueados para edição — e o produto não pode ser excluído —
-  quando houver compra ou nota fiscal vinculada ao produto. Como o sistema trabalha com
-  soft delete, o vínculo em `CompraProduto` permanece mesmo depois que a compra
-  é cancelada, e continua protegendo o produto (decisão do responsável pelo projeto). A categoria (`Categorias`) segue a mesma regra: sua edição fica
-  bloqueada enquanto houver produto ativo vinculado a ela.
+- **RN004 — Estoque e custo imutáveis na edição:** `estoque` e o custo inicial (`custoProd`) são informados (opcionalmente — podem ficar nulos) no cadastro e **não podem ser alterados** por edição direta; `custoMedioProd` nasce 0 e não é informado. Após a criação, somente **compras lançadas** alteram esses valores (movimentação de estoque / custo médio ponderado / custo da última compra). O backend omite esses campos do schema de update. O **preço de venda** (`precoVenda`) é opcional e editável (RN005).
+- **RN005 — Edição restrita:** na edição, só o **preço de venda** e a **lista de categorias**
+  podem mudar, inclusive em produto vinculado a compras, vendas ou notas fiscais (exceção ao
+  [RN004 transversal](#regras-de-negócio-transversais)). `produto`, `undProduto`, `pesoBruto`
+  e `isActive` ficam bloqueados na tela e são omitidos do schema de update. A exclusão segue
+  protegida pela RN002: como o sistema trabalha com soft delete, o vínculo em `CompraProduto`
+  permanece mesmo depois que a compra é cancelada. A categoria (`Categorias`) continua com a
+  edição bloqueada enquanto houver produto ativo vinculado a ela.
+- **Peso líquido calculado:** `pesoBruto` × `estoque`, calculado na tela (formulário e
+  listagem), sem ser informado nem gravado; sem um dos dois valores, fica em branco.
 - **Pós-condição:** cadastrar, consultar, editar, remover produtos e fornecedores/categorias vinculados.
 
 ### Gerenciar Transportadoras

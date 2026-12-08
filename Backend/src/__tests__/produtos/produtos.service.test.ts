@@ -156,13 +156,8 @@ describe('ProdutosService', () => {
       service.UpdateProduto(
         99,
         {
-          produto: 'X',
           categorias: [{ codCategoria: 1 }],
-          undProduto: 'UN',
-          pesoBruto: 1,
-          pesoLiq: 0.9,
           precoVenda: 10,
-          isActive: true,
         },
         1
       )
@@ -177,13 +172,8 @@ describe('ProdutosService', () => {
     await service.UpdateProduto(
       1,
       {
-        produto: 'X',
         categorias: [{ codCategoria: 4 }],
-        undProduto: 'UN',
-        pesoBruto: 1,
-        pesoLiq: 0.9,
         precoVenda: 10,
-        isActive: true,
       },
       1
     );
@@ -202,13 +192,8 @@ describe('ProdutosService', () => {
     await service.UpdateProduto(
       1,
       {
-        produto: 'X',
         categorias: [{ codCategoria: 4 }],
-        undProduto: 'UN',
-        pesoBruto: 1,
-        pesoLiq: 0.9,
         precoVenda: 10,
-        isActive: true,
       },
       1
     );
@@ -227,13 +212,8 @@ describe('ProdutosService', () => {
     await service.UpdateProduto(
       1,
       {
-        produto: 'X',
         categorias: [{ codCategoria: 4 }],
-        undProduto: 'UN',
-        pesoBruto: 1,
-        pesoLiq: 0.9,
         precoVenda: 10,
-        isActive: true,
       },
       1
     );
@@ -242,26 +222,16 @@ describe('ProdutosService', () => {
     expect(produtoCategoriasRepo.Delete).not.toHaveBeenCalled();
   });
 
-  it('UpdateProduto lança 409 quando há dependentes ativos (RN004 transversal)', async () => {
+  it('UpdateProduto aceita produto vinculado a compras (só preço e categorias mudam)', async () => {
     repo.HasDependents.mockResolvedValue(true);
+    repo.Update.mockResolvedValue({ codProd: 1 });
+    produtoCategoriasRepo.ListByProduto.mockResolvedValue([]);
+    categoriasRepo.FindById.mockResolvedValue({ codCategoria: 1 });
 
-    await expect(
-      service.UpdateProduto(
-        1,
-        {
-          produto: 'X',
-          categorias: [{ codCategoria: 1 }],
-          undProduto: 'UN',
-          pesoBruto: 1,
-          pesoLiq: 0.9,
-          precoVenda: 10,
-          isActive: true,
-        },
-        1
-      )
-    ).rejects.toMatchObject({ status: 409 });
+    await service.UpdateProduto(1, { categorias: [{ codCategoria: 1 }], precoVenda: 10 }, 1);
 
-    expect(repo.Update).not.toHaveBeenCalled();
+    expect(repo.Update).toHaveBeenCalled();
+    expect(produtoCategoriasRepo.Create).toHaveBeenCalledWith(1, 1, {});
   });
 
   it('DeleteProduto lança 404 quando não existe', async () => {

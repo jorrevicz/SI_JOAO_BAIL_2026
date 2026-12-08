@@ -90,7 +90,7 @@ Núcleo de mercadorias da empresa (equipamentos, periféricos, acessórios e cor
 removida do escopo do MVP — ver [Modelo de Dados](06-modelo-de-dados.md#princípios-de-modelagem).
 
 ### Produtos
-- **Atributos:** `codProd`, `produto`, `undProduto`, `estoque`, `pesoBruto`, `pesoLiq`, `custoProd`, `custoMedioProd`, `precoVenda`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
+- **Atributos:** `codProd`, `produto`, `undProduto`, `estoque`, `pesoBruto`, `pesoLiq` (a tela o calcula: `pesoBruto` × `estoque`; a coluna não é usada por ela), `custoProd`, `custoMedioProd`, `precoVenda`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Operações:** `consultarProdutos()`, `adicionarProduto()`, `editarProduto()`, `removerProduto()`, `consultarFornecedores()`, `consultarCategorias()`
 - **Campos opcionais (anuláveis):** `custoProd`, `estoque`, `precoVenda`, `pesoBruto` e
   `pesoLiq` podem ficar em branco no cadastro — `null` significa "não informado". Quando

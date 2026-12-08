@@ -99,19 +99,14 @@ describe('ProdutosRepository (rollback)', () => {
       const atualizado = await repoProdutos.Update(
         novo.codProd,
         {
-          produto: 'Monitor Atualizado',
-          undProduto: 'UN',
-          pesoBruto: 1,
-          pesoLiq: 0.9,
           precoVenda: 10,
-          isActive: true,
           ...SEM_CATEGORIAS,
         },
         1,
         transaction
       );
 
-      expect(atualizado?.produto).toBe('Monitor Atualizado');
+      expect(Number(atualizado!.precoVenda)).toBe(10);
     });
   });
 
@@ -182,12 +177,7 @@ describe('ProdutosRepository (rollback)', () => {
       const atualizado = await repoProdutos.Update(
         novo.codProd,
         {
-          produto: 'Notebook Atualizado',
-          undProduto: 'UN',
-          pesoBruto: 1,
-          pesoLiq: 0.9,
           precoVenda: 3500,
-          isActive: true,
           ...SEM_CATEGORIAS,
         },
         1,
@@ -198,7 +188,7 @@ describe('ProdutosRepository (rollback)', () => {
       expect(Number(atualizado!.custoProd)).toBe(2500);
       expect(parseFloat(atualizado!.custoMedioProd)).toBe(0);
       expect(Number(atualizado!.precoVenda)).toBe(3500);
-      expect(atualizado?.produto).toBe('Notebook Atualizado');
+      expect(atualizado?.produto).toBe('Notebook Teste');
     });
   });
 

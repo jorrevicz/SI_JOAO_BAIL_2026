@@ -25,6 +25,7 @@ import {
   Alerta,
 } from './style';
 import ProdutoForm from './ProdutoForm';
+import { CalcularPesoLiquido } from '../../utils/peso';
 import { InfoBlock } from '../../components/tabela/style';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
@@ -107,10 +108,11 @@ export default function ProdutosPage() {
       header: 'Peso bruto (kg)',
       cell: (info) => (info.getValue() != null ? parseFloat(info.getValue()!).toFixed(3) : '—'),
     }),
-    columnHelper.accessor('pesoLiq', {
+    columnHelper.accessor((row) => CalcularPesoLiquido(row.pesoBruto, row.estoque), {
+      id: 'pesoLiq',
       meta: { numerico: true },
       header: 'Peso líquido (kg)',
-      cell: (info) => (info.getValue() != null ? parseFloat(info.getValue()!).toFixed(3) : '—'),
+      cell: (info) => info.getValue()?.toFixed(3) ?? '—',
     }),
     columnHelper.accessor('custoProd', {
       meta: { numerico: true },

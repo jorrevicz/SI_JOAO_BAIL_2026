@@ -23,6 +23,7 @@ import {
 } from './style';
 import { InfoBlock } from '../../components/tabela/style';
 import { CaixaSelecao } from '../../components/caixaSelecao';
+import { CalcularPesoLiquido } from '../../utils/peso';
 import { ProdutoCategoriaForm, type CategoriaLocal } from './ProdutoCategoriaForm';
 
 interface Props {
@@ -51,7 +52,6 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
     custoProd: ParaNumeroOuNulo(inicial.custoProd),
     precoVenda: ParaNumeroOuNulo(inicial.precoVenda),
     pesoBruto: ParaNumeroOuNulo(inicial.pesoBruto),
-    pesoLiq: ParaNumeroOuNulo(inicial.pesoLiq),
     isActive: inicial.isActive ?? true,
   });
   const [categorias, setCategorias] = useState<CategoriaLocal[]>([]);
@@ -61,6 +61,8 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
   const [salvando, setSalvando] = useState(false);
 
   const editando = !!inicial.codProd;
+  // Calculado a cada digitação; não é enviado nem gravado
+  const pesoLiquido = CalcularPesoLiquido(form.pesoBruto, form.estoque);
 
   // Na edição, os vínculos já gravados vêm da associativa; num produto novo aberto a
   // partir de uma categoria, ela entra na lista já selecionada.
@@ -121,13 +123,8 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
 
       if (editando) {
         const dados: UpdateProdutoInput = {
-          produto: form.produto,
           categorias: categoriasMapeadas,
-          undProduto: form.undProduto,
-          pesoBruto: form.pesoBruto,
-          pesoLiq: form.pesoLiq,
           precoVenda: form.precoVenda,
-          isActive: form.isActive ?? true,
         };
         onSalvo(await produtosService.atualizar(inicial.codProd!, dados));
       } else {
@@ -139,7 +136,6 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
           custoProd: form.custoProd,
           precoVenda: form.precoVenda,
           pesoBruto: form.pesoBruto,
-          pesoLiq: form.pesoLiq,
           isActive: form.isActive ?? true,
         };
         onSalvo(await produtosService.criar(dados));
@@ -172,6 +168,7 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
         >
           <input
             id="produto"
+            disabled={editando}
             value={form.produto}
             onChange={(evento) => setForm({ ...form, produto: evento.target.value.toUpperCase() })}
             maxLength={100}
@@ -189,6 +186,7 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
         >
           <input
             id="undProduto"
+            disabled={editando}
             value={form.undProduto}
             onChange={(evento) =>
               setForm({ ...form, undProduto: evento.target.value.toUpperCase() })
@@ -255,7 +253,6 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
             onChange={(evento) =>
               setForm({ ...form, precoVenda: ParaNumeroOuNulo(evento.target.value) })
             }
-            disabled={true}
           />
         </FormCampo>
 
@@ -271,6 +268,7 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
         >
           <input
             id="pesoBruto"
+            disabled={editando}
             type="number"
             step="0.001"
             min="0.001"
@@ -281,22 +279,13 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
           />
         </FormCampo>
 
-        <FormCampo
-          label="Peso líquido (kg)"
-          colunas={1.5}
-          htmlFor="pesoLiq"
-          erro={errosCampo.pesoLiq}
-        >
+        <FormCampo label="Peso líquido (kg)" colunas={1.5} htmlFor="pesoLiq">
           <input
             id="pesoLiq"
             type="number"
-            step="0.001"
-            min="0.001"
-            value={ValorDoInput(form.pesoLiq)}
-            onChange={(evento) =>
-              setForm({ ...form, pesoLiq: ParaNumeroOuNulo(evento.target.value) })
-            }
-            disabled={true}
+            value={pesoLiquido?.toFixed(3) ?? ''}
+            disabled
+            readOnly
           />
         </FormCampo>
 
@@ -304,6 +293,7 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
           <CaixaSelecao
             value={form.isActive}
             onChange={(evento) => setForm({ ...form, isActive: evento })}
+            desabilitado={editando}
           />
         </FormCampo>
       </FormSecao>

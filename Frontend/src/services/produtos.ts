@@ -31,18 +31,13 @@ export interface CreateProdutoInput {
   custoProd: number | null;
   precoVenda: number | null;
   pesoBruto: number | null;
-  pesoLiq: number | null;
   isActive: boolean;
 }
 
+// Na edição, só o preço de venda e as categorias podem mudar
 export interface UpdateProdutoInput {
-  produto: string;
   categorias: CategoriaProdutoInput[];
-  undProduto: string;
-  pesoBruto: number | null;
-  pesoLiq: number | null;
   precoVenda: number | null;
-  isActive: boolean;
 }
 
 export const produtosService = {

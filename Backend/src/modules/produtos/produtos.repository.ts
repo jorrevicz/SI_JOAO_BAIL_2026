@@ -87,14 +87,9 @@ export class ProdutosRepository {
     const client = transaction ?? sql;
     const [row] = await client<Produtos[]>`
             UPDATE "Produtos"
-            SET "produto"      = ${prod.produto},
-                "undProduto"   = ${prod.undProduto ?? null},
-                "pesoBruto"    = ${prod.pesoBruto ?? null},
-                "pesoLiq"      = ${prod.pesoLiq ?? null},
-                "precoVenda"   = ${prod.precoVenda ?? null},
+            SET "precoVenda"   = ${prod.precoVenda ?? null},
                 "codUser"      = ${codUser},
-                "dtEdicao"     = CURRENT_TIMESTAMP,
-                "isActive"     = ${prod.isActive}
+                "dtEdicao"     = CURRENT_TIMESTAMP
             WHERE "codProd" = ${id}
             AND "isActive"  = true
             RETURNING *
