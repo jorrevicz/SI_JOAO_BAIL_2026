@@ -205,7 +205,8 @@ compra e financeiro. Web API REST + SPA.
 > (`dtAtendimento` nula); depois vira **Editar Diagnóstico** — só o checkbox das peças
 > pendentes é editável (equipamento, checklist e histórico num `fieldset` desabilitado) — e
 > só aparece com peça pendente (`situacao = 'Aguardando aprovação'`) e sem execução;
-> **Execução** só depois do primeiro diagnóstico. `registrarExecucaoOS()` passou a
+> **Execução** só depois do primeiro diagnóstico e até a execução ser salva (`dtExecucao`
+> preenchida; depois, só pela consulta). `registrarExecucaoOS()` passou a
 > preencher `dtExecucao` (primeira vez; método `RegistrarExecucao` do repository, antes
 > `AtualizarObsTecnica`) e, com ela preenchida, `registrarDiagnosticoOS()` responde 409 — o
 > diagnóstico fica só na consulta. Corrigido no

@@ -296,7 +296,8 @@ export default function OrdensServicoPage() {
               {AcaoDiagnostico(row.original)}
             </Botao>
           )}
-          {row.original.dtAtendimento !== null && (
+          {/* Execução só depois do diagnóstico e enquanto não registrada; depois, só pela consulta. */}
+          {row.original.dtAtendimento !== null && row.original.dtExecucao === null && (
             <Botao
               $variante="secundario"
               onClick={(evento) => {

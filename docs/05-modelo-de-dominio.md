@@ -566,7 +566,8 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   preenchida), a ação vira **Editar Diagnóstico** e só aparece enquanto houver peça
   pendente de aprovação (`situacao = 'Aguardando aprovação'`) e não houver execução; nela,
   só o checkbox de aprovação das peças pendentes é editável. A ação **Execução** só aparece
-  depois do primeiro diagnóstico.
+  depois do primeiro diagnóstico e some quando a execução é salva (`dtExecucao`
+  preenchida) — a partir daí a execução fica só na consulta.
 - **Execução (`registrarExecucaoOS()` — Lote OS-B):** operação dedicada que reconcilia,
   por diferença de conjuntos (mesmo padrão de `ProcedimentosOdS`/Parcelas), os serviços
   prestados ([ServicosOdS](#servicosods-associativa-os--servico), chave `codServico`) e
