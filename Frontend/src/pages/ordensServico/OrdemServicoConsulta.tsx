@@ -157,7 +157,6 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
           <Texto rotulo="Código da OS" valor={os.numOdS} colunas={1} />
           <Texto rotulo="Situação" valor={os.situacao} colunas={3} />
           <Texto rotulo="Tipo da OS" valor={os.tipoOdS} colunas={2.5} />
-          <Texto rotulo="Status" valor={os.isActive ? 'Ativo' : 'Inativo'} colunas={1} />
         </FormSecao>
 
         <FormSecao>
@@ -312,6 +311,12 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
           ])}
         />
         <ResumoOrcamentoPecas pecas={os.orcamentoPecas} />
+
+        <FormSecao>
+          <FormCampo label="Status" colunas={2}>
+            <CaixaSelecao value={os.isActive} onChange={() => undefined} desabilitado />
+          </FormCampo>
+        </FormSecao>
       </>
     );
   };

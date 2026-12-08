@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CaixaSelecao } from '../../components/caixaSelecao';
 import { ApiError } from '../../services/api';
 import {
   comprasService,
@@ -1015,6 +1016,16 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
             </FormCampo>
           </FormSecao>
         )}
+
+        <FormSecao>
+          <FormCampo label="Status" colunas={2}>
+            <CaixaSelecao
+              value={compra?.isActive ?? true}
+              onChange={() => undefined}
+              desabilitado
+            />
+          </FormCampo>
+        </FormSecao>
 
         <FormAcoes>
           <Botao type="button" $variante="secundario" onClick={onFechar}>

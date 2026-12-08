@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CaixaSelecao } from '../../components/caixaSelecao';
 import { ApiError } from '../../services/api';
 import { vendasService, type VendaDetalhe } from '../../services/vendas';
 import { transportadorasService } from '../../services/transportadoras';
@@ -280,6 +281,12 @@ export default function VendaConsulta({ modo, venda, onConcluido, onFechar }: Pr
             </FormCampo>
           </FormSecao>
         )}
+
+        <FormSecao>
+          <FormCampo label="Status" colunas={2}>
+            <CaixaSelecao value={venda.isActive} onChange={() => undefined} desabilitado />
+          </FormCampo>
+        </FormSecao>
 
         <FormAcoes>
           <Botao type="button" $variante="secundario" onClick={onFechar}>

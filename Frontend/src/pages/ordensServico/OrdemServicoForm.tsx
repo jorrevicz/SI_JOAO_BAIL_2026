@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CaixaSelecao } from '../../components/caixaSelecao';
 import { ApiError } from '../../services/api';
 import { ordensServicoService, type AbrirOrdemServicoInput } from '../../services/ordensServico';
 import { clientesService } from '../../services/clientes';
@@ -304,6 +305,12 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
           </FormCampo>
         </FormSecao>
       </fieldset>
+
+      <FormSecao>
+        <FormCampo label="Status" colunas={2}>
+          <CaixaSelecao value={true} onChange={() => undefined} desabilitado />
+        </FormCampo>
+      </FormSecao>
 
       <FormAcoes>
         <Botao type="button" $variante="secundario" onClick={onCancelar}>

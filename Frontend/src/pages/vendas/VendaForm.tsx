@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CaixaSelecao } from '../../components/caixaSelecao';
 import { ApiError } from '../../services/api';
 import { vendasService, type CalculoVenda, type ItemVendaInput } from '../../services/vendas';
 import { clientesService } from '../../services/clientes';
@@ -586,6 +587,12 @@ export default function VendaForm({ onConcluido, onFechar }: Props) {
             maxLength={2000}
             rows={2}
           />
+        </FormCampo>
+      </FormSecao>
+
+      <FormSecao>
+        <FormCampo label="Status" colunas={2}>
+          <CaixaSelecao value={true} onChange={() => undefined} desabilitado />
         </FormCampo>
       </FormSecao>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CaixaSelecao } from '../../components/caixaSelecao';
 import { ApiError } from '../../services/api';
 import { comprasService } from '../../services/compras';
 import { transportadorasService } from '../../services/transportadoras';
@@ -340,6 +341,12 @@ export default function NotasEntrada({ modo, nota, onConcluido, onFechar }: Prop
             </FormCampo>
           </FormSecao>
         )}
+
+        <FormSecao>
+          <FormCampo label="Status" colunas={2}>
+            <CaixaSelecao value={nota.isActive} onChange={() => undefined} desabilitado />
+          </FormCampo>
+        </FormSecao>
 
         <FormAcoes>
           <Botao type="button" $variante="secundario" onClick={onFechar}>
