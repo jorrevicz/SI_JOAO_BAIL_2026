@@ -56,7 +56,7 @@ export default function CargoForm({ inicial, onSalvo, onCancelar }: Props) {
           <input
             id="cargo"
             value={form.cargo}
-            onChange={(evento) => setForm({ ...form, cargo: evento.target.value })}
+            onChange={(evento) => setForm({ ...form, cargo: evento.target.value.toUpperCase() })}
             maxLength={15}
             placeholder="Ex.: Técnico"
             required

@@ -321,7 +321,9 @@ export default function ClienteForm({ inicial, onSalvo, onCancelar }: Props) {
                   id="inscEstClSubTrib"
                   type="text"
                   value={form.inscEstClSubTrib ?? ''}
-                  onChange={(evento) => setForm({ ...form, inscEstClSubTrib: evento.target.value })}
+                  onChange={(evento) =>
+                    setForm({ ...form, inscEstClSubTrib: evento.target.value.toUpperCase() })
+                  }
                   maxLength={15}
                 />
               </FormCampo>

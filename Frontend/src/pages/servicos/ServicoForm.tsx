@@ -67,7 +67,7 @@ export default function ServicoForm({ inicial, onSalvo, onCancelar }: Props) {
           <input
             id="servico"
             value={form.servico}
-            onChange={(evento) => setForm({ ...form, servico: evento.target.value })}
+            onChange={(evento) => setForm({ ...form, servico: evento.target.value.toUpperCase() })}
             maxLength={80}
             placeholder="Ex.: Formatação"
             required

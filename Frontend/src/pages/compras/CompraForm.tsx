@@ -984,7 +984,7 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
               <textarea
                 id="infoCompl"
                 value={infoCompl}
-                onChange={(evento) => setInfoCompl(evento.target.value)}
+                onChange={(evento) => setInfoCompl(evento.target.value.toUpperCase())}
                 maxLength={2000}
                 rows={2}
                 disabled={!camposLiberados}
@@ -1006,7 +1006,7 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
               <input
                 id="justificativaCancelamento"
                 value={justificativa}
-                onChange={(evento) => setJustificativa(evento.target.value)}
+                onChange={(evento) => setJustificativa(evento.target.value.toUpperCase())}
                 maxLength={255}
                 disabled={modo !== 'cancelar'}
                 required={modo === 'cancelar'}

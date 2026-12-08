@@ -104,7 +104,9 @@ export default function FuncionarioForm({ inicial, onSalvo, onCancelar }: Props)
           <input
             id="funcionario"
             value={form.funcionario}
-            onChange={(evento) => setForm({ ...form, funcionario: evento.target.value })}
+            onChange={(evento) =>
+              setForm({ ...form, funcionario: evento.target.value.toUpperCase() })
+            }
             maxLength={128}
             required
             autoFocus

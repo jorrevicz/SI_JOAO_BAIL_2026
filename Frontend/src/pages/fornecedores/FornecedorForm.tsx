@@ -342,7 +342,9 @@ export default function FornecedorForm({ inicial, onSalvo, onCancelar }: Props) 
                   id="inscEstSubTrib"
                   type="text"
                   value={form.inscEstSubTrib ?? ''}
-                  onChange={(evento) => setForm({ ...form, inscEstSubTrib: evento.target.value })}
+                  onChange={(evento) =>
+                    setForm({ ...form, inscEstSubTrib: evento.target.value.toUpperCase() })
+                  }
                   maxLength={15}
                 />
               </FormCampo>

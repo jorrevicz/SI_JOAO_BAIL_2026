@@ -255,7 +255,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                 id="equipamento"
                 value={equipamento.equipamento}
                 onChange={(evento) =>
-                  HandleAtualizarEquipamento({ equipamento: evento.target.value })
+                  HandleAtualizarEquipamento({ equipamento: evento.target.value.toUpperCase() })
                 }
                 maxLength={80}
               />
@@ -266,7 +266,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                 id="grupoUser"
                 value={equipamento.grupoUser ?? ''}
                 onChange={(evento) =>
-                  HandleAtualizarEquipamento({ grupoUser: evento.target.value })
+                  HandleAtualizarEquipamento({ grupoUser: evento.target.value.toUpperCase() })
                 }
                 maxLength={40}
               />
@@ -276,7 +276,9 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               <input
                 id="soEq"
                 value={equipamento.soEq}
-                onChange={(evento) => HandleAtualizarEquipamento({ soEq: evento.target.value })}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ soEq: evento.target.value.toUpperCase() })
+                }
                 maxLength={8}
               />
             </FormCampo>
@@ -285,7 +287,9 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               <input
                 id="socketEq"
                 value={equipamento.socketEq}
-                onChange={(evento) => HandleAtualizarEquipamento({ socketEq: evento.target.value })}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ socketEq: evento.target.value.toUpperCase() })
+                }
                 maxLength={15}
               />
             </FormCampo>
@@ -295,7 +299,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                 id="memoriaRam"
                 value={equipamento.memoriaRam}
                 onChange={(evento) =>
-                  HandleAtualizarEquipamento({ memoriaRam: evento.target.value })
+                  HandleAtualizarEquipamento({ memoriaRam: evento.target.value.toUpperCase() })
                 }
                 maxLength={15}
               />
@@ -306,7 +310,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                 id="tipoOffice"
                 value={equipamento.tipoOffice}
                 onChange={(evento) =>
-                  HandleAtualizarEquipamento({ tipoOffice: evento.target.value })
+                  HandleAtualizarEquipamento({ tipoOffice: evento.target.value.toUpperCase() })
                 }
                 maxLength={15}
               />
@@ -316,7 +320,9 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               <input
                 id="placaMae"
                 value={equipamento.placaMae}
-                onChange={(evento) => HandleAtualizarEquipamento({ placaMae: evento.target.value })}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ placaMae: evento.target.value.toUpperCase() })
+                }
                 maxLength={20}
               />
             </FormCampo>
@@ -325,7 +331,9 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               <input
                 id="bios"
                 value={equipamento.bios}
-                onChange={(evento) => HandleAtualizarEquipamento({ bios: evento.target.value })}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ bios: evento.target.value.toUpperCase() })
+                }
                 maxLength={15}
               />
             </FormCampo>
@@ -335,7 +343,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                 id="capacidadeRam"
                 value={equipamento.capacidadeRam}
                 onChange={(evento) =>
-                  HandleAtualizarEquipamento({ capacidadeRam: evento.target.value })
+                  HandleAtualizarEquipamento({ capacidadeRam: evento.target.value.toUpperCase() })
                 }
                 maxLength={10}
               />
@@ -346,7 +354,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                 id="capacidadeArmz"
                 value={equipamento.capacidadeArmz}
                 onChange={(evento) =>
-                  HandleAtualizarEquipamento({ capacidadeArmz: evento.target.value })
+                  HandleAtualizarEquipamento({ capacidadeArmz: evento.target.value.toUpperCase() })
                 }
                 maxLength={8}
               />
@@ -356,7 +364,9 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               <input
                 id="usoArmz"
                 value={equipamento.usoArmz}
-                onChange={(evento) => HandleAtualizarEquipamento({ usoArmz: evento.target.value })}
+                onChange={(evento) =>
+                  HandleAtualizarEquipamento({ usoArmz: evento.target.value.toUpperCase() })
+                }
                 maxLength={8}
                 placeholder="Ex.: 50%"
               />
@@ -418,7 +428,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                           value={item.posicao}
                           onChange={(evento) =>
                             HandleAtualizarProcedimento(item.codProcedimento, {
-                              posicao: evento.target.value,
+                              posicao: evento.target.value.toUpperCase(),
                             })
                           }
                           maxLength={8}
@@ -439,7 +449,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
                           value={item.obsProcedimento}
                           onChange={(evento) =>
                             HandleAtualizarProcedimento(item.codProcedimento, {
-                              obsProcedimento: evento.target.value,
+                              obsProcedimento: evento.target.value.toUpperCase(),
                             })
                           }
                           maxLength={244}
@@ -463,7 +473,7 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
             <textarea
               id="historicoManutencao"
               value={historicoManutencao}
-              onChange={(evento) => setHistoricoManutencao(evento.target.value)}
+              onChange={(evento) => setHistoricoManutencao(evento.target.value.toUpperCase())}
               maxLength={2000}
             />
           </FormCampo>

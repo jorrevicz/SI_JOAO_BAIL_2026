@@ -130,7 +130,9 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
           <input
             id="atendente"
             value={form.atendente}
-            onChange={(evento) => setForm({ ...form, atendente: evento.target.value })}
+            onChange={(evento) =>
+              setForm({ ...form, atendente: evento.target.value.toUpperCase() })
+            }
             maxLength={128}
             required
           />
@@ -145,7 +147,9 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
           <input
             id="solicitante"
             value={form.solicitante ?? ''}
-            onChange={(evento) => setForm({ ...form, solicitante: evento.target.value })}
+            onChange={(evento) =>
+              setForm({ ...form, solicitante: evento.target.value.toUpperCase() })
+            }
             maxLength={128}
           />
         </FormCampo>
@@ -162,7 +166,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
           <input
             id="tipoOdS"
             value={form.tipoOdS}
-            onChange={(evento) => setForm({ ...form, tipoOdS: evento.target.value })}
+            onChange={(evento) => setForm({ ...form, tipoOdS: evento.target.value.toUpperCase() })}
             maxLength={14}
             placeholder="Ex.: Garantia"
             disabled={!clienteSelecionado}
@@ -182,7 +186,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
                 onChange={(evento) =>
                   setForm({
                     ...form,
-                    aparelho: { ...form.aparelho, aparelho: evento.target.value },
+                    aparelho: { ...form.aparelho, aparelho: evento.target.value.toUpperCase() },
                   })
                 }
                 maxLength={80}
@@ -195,7 +199,10 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
                 id="serie"
                 value={form.aparelho.serie ?? ''}
                 onChange={(evento) =>
-                  setForm({ ...form, aparelho: { ...form.aparelho, serie: evento.target.value } })
+                  setForm({
+                    ...form,
+                    aparelho: { ...form.aparelho, serie: evento.target.value.toUpperCase() },
+                  })
                 }
                 maxLength={25}
               />
@@ -206,7 +213,10 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
                 id="modelo"
                 value={form.aparelho.modelo}
                 onChange={(evento) =>
-                  setForm({ ...form, aparelho: { ...form.aparelho, modelo: evento.target.value } })
+                  setForm({
+                    ...form,
+                    aparelho: { ...form.aparelho, modelo: evento.target.value.toUpperCase() },
+                  })
                 }
                 maxLength={50}
                 required
@@ -220,7 +230,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
                 onChange={(evento) =>
                   setForm({
                     ...form,
-                    aparelho: { ...form.aparelho, voltagem: evento.target.value },
+                    aparelho: { ...form.aparelho, voltagem: evento.target.value.toUpperCase() },
                   })
                 }
                 maxLength={6}
@@ -236,7 +246,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
                 onChange={(evento) =>
                   setForm({
                     ...form,
-                    aparelho: { ...form.aparelho, garantia: evento.target.value },
+                    aparelho: { ...form.aparelho, garantia: evento.target.value.toUpperCase() },
                   })
                 }
                 maxLength={20}
@@ -252,7 +262,9 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
             <input
               id="acessorio"
               value={form.acessorio ?? ''}
-              onChange={(evento) => setForm({ ...form, acessorio: evento.target.value })}
+              onChange={(evento) =>
+                setForm({ ...form, acessorio: evento.target.value.toUpperCase() })
+              }
               maxLength={80}
             />
           </FormCampo>
@@ -267,7 +279,9 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
             <input
               id="defeito"
               value={form.defeito}
-              onChange={(evento) => setForm({ ...form, defeito: evento.target.value })}
+              onChange={(evento) =>
+                setForm({ ...form, defeito: evento.target.value.toUpperCase() })
+              }
               maxLength={80}
               required
             />
@@ -282,7 +296,9 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
             <textarea
               id="obsBalcao"
               value={form.obsBalcao ?? ''}
-              onChange={(evento) => setForm({ ...form, obsBalcao: evento.target.value })}
+              onChange={(evento) =>
+                setForm({ ...form, obsBalcao: evento.target.value.toUpperCase() })
+              }
               maxLength={244}
             />
           </FormCampo>

@@ -66,7 +66,9 @@ export default function ProcedimentoForm({ inicial, onSalvo, onCancelar }: Props
           <input
             id="procedimento"
             value={form.procedimento}
-            onChange={(evento) => setForm({ ...form, procedimento: evento.target.value })}
+            onChange={(evento) =>
+              setForm({ ...form, procedimento: evento.target.value.toUpperCase() })
+            }
             maxLength={150}
             placeholder="Ex.: Há lacres?"
             required

@@ -351,7 +351,7 @@ export default function TransportadoraForm({ inicial, onSalvo, onCancelar }: Pro
                   type="text"
                   value={form.inscEstTranspSubTrib}
                   onChange={(evento) =>
-                    setForm({ ...form, inscEstTranspSubTrib: evento.target.value })
+                    setForm({ ...form, inscEstTranspSubTrib: evento.target.value.toUpperCase() })
                   }
                   maxLength={15}
                 />

@@ -278,7 +278,7 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
           <textarea
             id="obsTecnica"
             value={obsTecnica}
-            onChange={(evento) => setObsTecnica(evento.target.value)}
+            onChange={(evento) => setObsTecnica(evento.target.value.toUpperCase())}
             maxLength={244}
           />
         </FormCampo>

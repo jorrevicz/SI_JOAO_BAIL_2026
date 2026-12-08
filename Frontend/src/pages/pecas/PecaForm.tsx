@@ -56,7 +56,7 @@ export default function PecaForm({ inicial, onSalvo, onCancelar }: Props) {
           <input
             id="peca"
             value={form.peca}
-            onChange={(evento) => setForm({ ...form, peca: evento.target.value })}
+            onChange={(evento) => setForm({ ...form, peca: evento.target.value.toUpperCase() })}
             maxLength={20}
             placeholder="Ex.: Fonte ATX 500W"
             required
