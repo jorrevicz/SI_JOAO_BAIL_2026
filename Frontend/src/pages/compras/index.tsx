@@ -26,7 +26,7 @@ import {
 } from './style';
 import CompraForm from './CompraForm';
 import { notasFiscaisService } from '../../services/notasFiscais';
-import NotaFiscalForm, { type ModoNotaFiscal } from '../notasFiscais/NotaFiscalForm';
+import NotasEntrada, { type ModoNotaFiscal } from '../notasFiscais/NotasEntrada';
 import type { NotaFiscalDetalhe } from '../../services/notasFiscais';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
@@ -307,7 +307,7 @@ export default function ComprasPage() {
       )}
 
       {formularioNota !== null && (
-        <NotaFiscalForm
+        <NotasEntrada
           modo={formularioNota.modo}
           nota={formularioNota.nota}
           onConcluido={() => {

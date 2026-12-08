@@ -36,7 +36,7 @@ const TITULOS: Record<ModoNotaFiscal, string> = {
   cancelar: 'Cancelar compra',
 };
 
-export default function NotaFiscalForm({ modo, nota, onConcluido, onFechar }: Props) {
+export default function NotasEntrada({ modo, nota, onConcluido, onFechar }: Props) {
   const cancelando = modo === 'cancelar';
 
   const [veiculo, setVeiculo] = useState<Veiculo | null>(null);
@@ -155,7 +155,7 @@ export default function NotaFiscalForm({ modo, nota, onConcluido, onFechar }: Pr
 
         <FormSecao>
           <FormCampo colunas={12}>
-            <h4>Remetente</h4>
+            <h4>Emitente</h4>
           </FormCampo>
         </FormSecao>
 
@@ -163,7 +163,7 @@ export default function NotaFiscalForm({ modo, nota, onConcluido, onFechar }: Pr
           <FormCampo label="Cód. Fornecedor" colunas={1.5}>
             <input className="numerico" disabled readOnly value={nota.codFornecedor} />
           </FormCampo>
-          <FormCampo label="Emitente" colunas={6}>
+          <FormCampo label="Nome Emitente" colunas={6}>
             <input disabled readOnly value={nota.fornecedor} />
           </FormCampo>
         </FormSecao>
@@ -331,7 +331,7 @@ export default function NotaFiscalForm({ modo, nota, onConcluido, onFechar }: Pr
               <input
                 id="justificativaCancelamento"
                 value={justificativa}
-                onChange={(evento) => setJustificativa(evento.target.value)}
+                onChange={(evento) => setJustificativa(evento.target.value.toUpperCase())}
                 maxLength={255}
                 disabled={!cancelando}
                 required={cancelando}

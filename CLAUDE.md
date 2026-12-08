@@ -416,7 +416,7 @@ compra e financeiro. Web API REST + SPA.
 > (`notasFiscais.calculo.ts`). A compra expõe `situacaoNotaFiscal` (`'Gerada'`/
 > `'Cancelada'`/`null`) e **não pode ser cancelada** com nota gerada (409). Frontend:
 > **Gerar NF-e**/**Consultar NF-e** na listagem de Compras, página **Notas Fiscais** e
-> `NotaFiscalForm`. Corrigido no `errorHandler` o nome da constraint do postgres.js
+> `NotasEntrada` (antigo `NotaFiscalForm`). Corrigido no `errorHandler` o nome da constraint do postgres.js
 > (`constraint_name`). Pendentes do EP-09: fluxos por ator/vínculo de veículo (T-093) e
 > emissão SEFAZ (T-094).
 >

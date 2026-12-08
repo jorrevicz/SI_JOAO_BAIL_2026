@@ -409,7 +409,7 @@ soft-delete, auditoria e paginação por cursor.
 - [x] **T-115B — Telas de compras e NF-e** — ✓ parte de compras concluída (Lote C-4):
       registrar (botão Lançar compra no lugar do salvar), consultar e cancelar compras, com prévia dos totais
       calculada pelo Backend (`POST /api/compras/calculo`). ✓ NF-e (Lote C-5): página
-      **Notas Fiscais** e `NotaFiscalForm`. **Revisto:** `NotaFiscalForm` virou a consulta
+      **Notas Fiscais** e `NotasEntrada` (antigo `NotaFiscalForm`). **Revisto:** `NotaFiscalForm` virou a consulta
       da compra lançada (e a tela de cancelamento da compra); o `CompraForm` ganhou **Frete
       por conta** e **Informações complementares** da nota; a página Notas Fiscais só
       consulta. Telas de T-093/T-094 entram com essas tasks.

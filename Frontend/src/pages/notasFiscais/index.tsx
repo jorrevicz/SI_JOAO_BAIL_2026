@@ -28,7 +28,7 @@ import {
   PaginacaoInfo,
   Alerta,
 } from './style';
-import NotaFiscalForm, { type ModoNotaFiscal } from './NotaFiscalForm';
+import NotasEntrada, { type ModoNotaFiscal } from './NotasEntrada';
 import NotasSaida from './NotasSaida';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
@@ -41,7 +41,7 @@ interface FormularioAberto {
 
 // Notas fiscais de entrada, geradas automaticamente com o lançamento da compra e canceladas
 // junto com ela (listagem de Compras). Aqui só se consulta.
-function NotasEntrada() {
+function ListagemNotasEntrada() {
   'use no memo';
   const [dados, setDados] = useState<NotaFiscal[]>([]);
   const [formulario, setFormulario] = useState<FormularioAberto | null>(null);
@@ -236,7 +236,7 @@ function NotasEntrada() {
       </RodapeTabela>
 
       {formulario !== null && (
-        <NotaFiscalForm
+        <NotasEntrada
           modo={formulario.modo}
           nota={formulario.nota}
           onConcluido={() => {
@@ -269,7 +269,7 @@ export default function NotasFiscaisPage() {
         </label>
       </Toolbar>
 
-      {tipo === 'entrada' ? <NotasEntrada /> : <NotasSaida />}
+      {tipo === 'entrada' ? <ListagemNotasEntrada /> : <NotasSaida />}
     </section>
   );
 }

@@ -46,7 +46,7 @@ import {
 
 // novo: o botão "Lançar compra" faz o cadastro já lançado (a compra não tem rascunho nem
 // edição — RN013) e gera a NF-e da compra. consulta/cancelar: sem uso desde que a compra
-// passou a ser consultada e cancelada pela NF-e (`NotaFiscalForm`) — a consulta da compra
+// passou a ser consultada e cancelada pela NF-e (`NotasEntrada`) — a consulta da compra
 // pela chave foi desativada no Backend; os modos ficam aqui até a mudança se consolidar.
 export type ModoCompra = 'novo' | 'consulta' | 'cancelar';
 
