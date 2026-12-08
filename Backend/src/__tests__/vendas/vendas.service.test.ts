@@ -21,6 +21,7 @@ const PRODUTO = {
 
 // 2 × (50,00 − 1,00) + 10,00 + 5,00 = 113,00
 const PEDIDO = {
+  numero: '000000001',
   modelo: '55',
   serie: '01',
   codCliente: 1,
@@ -43,7 +44,7 @@ describe('VendasService', () => {
     FindById: vi.fn(),
     ListItens: vi.fn(),
     ListParcelas: vi.fn(),
-    ProximoNumero: vi.fn(),
+    ExisteDocumento: vi.fn(),
     Create: vi.fn(),
     CreateItem: vi.fn(),
     CreateParcela: vi.fn(),
@@ -60,7 +61,13 @@ describe('VendasService', () => {
   const parcelasCondicao = { List: vi.fn() };
   const formas = { FindById: vi.fn() };
   const contasReceber = { CreateRecebimentosPorVenda: vi.fn(), CancelarContasDaVenda: vi.fn() };
-  const notas = { Create: vi.fn(), CreateItem: vi.fn(), FindByVenda: vi.fn(), Cancelar: vi.fn() };
+  const notas = {
+    Create: vi.fn(),
+    CreateItem: vi.fn(),
+    FindByVenda: vi.fn(),
+    Cancelar: vi.fn(),
+    List: vi.fn(),
+  };
   let service: VendasService;
 
   beforeEach(() => {
@@ -69,7 +76,7 @@ describe('VendasService', () => {
     condicoes.FindById.mockResolvedValue({ codCondDePag: 1, juroCondPag: '0.00' });
     formas.FindById.mockResolvedValue({ codFormaDePag: 1 });
     produtos.FindByIdForUpdate.mockResolvedValue(PRODUTO);
-    repo.ProximoNumero.mockResolvedValue('000000001');
+    repo.ExisteDocumento.mockResolvedValue(false);
     repo.FindById.mockResolvedValue(VENDA);
     repo.ListItens.mockResolvedValue(ITENS);
     repo.ListParcelas.mockResolvedValue([{ numParcela: 1 }]);
@@ -100,7 +107,7 @@ describe('VendasService', () => {
 
     await expect(service.FindVenda(ID)).resolves.toMatchObject({
       vlrTotal: '113.00',
-      itens: ITENS,
+      itens: [{ codProduto: 1 }],
       parcelas: [{ numParcela: 1 }],
       notaFiscal: { fretePorConta: 'Sem frete' },
     });
@@ -112,7 +119,7 @@ describe('VendasService', () => {
     await expect(service.FindVenda(ID)).rejects.toMatchObject({ status: 404 });
   });
 
-  it('CreateVenda usa o número gerado e o preço do cadastro, e baixa o estoque', async () => {
+  it('CreateVenda usa o número informado e o preço do cadastro, e baixa o estoque', async () => {
     await service.CreateVenda(PEDIDO, 7);
 
     expect(repo.Create).toHaveBeenCalledWith(
@@ -177,6 +184,21 @@ describe('VendasService', () => {
     expect(repo.Create).not.toHaveBeenCalled();
   });
 
+  it('CreateVenda recusa documento já usado (409), sem gravar', async () => {
+    repo.ExisteDocumento.mockResolvedValue(true);
+
+    await expect(service.CreateVenda(PEDIDO, 7)).rejects.toMatchObject({ status: 409 });
+    expect(repo.Create).not.toHaveBeenCalled();
+  });
+
+  it('ValidarChave aceita documento inédito e recusa o já usado', async () => {
+    await expect(service.ValidarChave(ID)).resolves.toEqual({ valido: true });
+
+    repo.ExisteDocumento.mockResolvedValue(true);
+
+    await expect(service.ValidarChave(ID)).rejects.toMatchObject({ status: 409 });
+  });
+
   it('CreateVenda recusa cliente inexistente (400)', async () => {
     clientes.FindById.mockResolvedValue(null);
 
@@ -208,6 +230,22 @@ describe('VendasService', () => {
 
     await expect(service.CancelarVenda(ID, 'x', 7)).rejects.toMatchObject({ status });
     expect(repo.Cancelar).not.toHaveBeenCalled();
+  });
+
+  it('FindVenda devolve os totais e o valor líquido de cada item', async () => {
+    await expect(service.FindVenda(ID)).resolves.toMatchObject({
+      totalProdutos: '98.00',
+      totalDescontos: '1.00',
+      itens: [{ valorLiquido: '98.00' }],
+    });
+  });
+
+  it('ListNotasSaida calcula o total de cada nota pelos itens da venda', async () => {
+    notas.List.mockResolvedValue([VENDA]);
+
+    const [nota] = await service.ListNotasSaida();
+
+    expect(nota.vlrTotalNota).toBe('113.00');
   });
 
   it('SimularVenda calcula com o preço do cadastro, sem gravar', async () => {

@@ -17,7 +17,8 @@ describe('Vendas routes — lançamento', () => {
   let codFormaDePag: number;
   let codProduto: number;
 
-  const Pedido = (quantidade: number, valor: string) => ({
+  const Pedido = (quantidade: number, valor: string, numero = '000000001') => ({
+    numero,
     modelo: '55',
     serie: '77',
     codCliente,
@@ -58,7 +59,7 @@ describe('Vendas routes — lançamento', () => {
     await sql.end();
   });
 
-  it('POST lança a venda com número gerado, NF-e, conta em aberto e baixa de estoque', async () => {
+  it('POST lança a venda com o número informado, NF-e, conta em aberto e baixa de estoque', async () => {
     const res = await request(app).post(BASE).send(Pedido(2, '20.00'));
 
     expect(res.status).toBe(201);
@@ -79,14 +80,39 @@ describe('Vendas routes — lançamento', () => {
   });
 
   it('POST sem estoque retorna 409 e não grava nada', async () => {
-    const res = await request(app).post(BASE).send(Pedido(2, '20.00'));
+    const res = await request(app)
+      .post(BASE)
+      .send(Pedido(2, '20.00', '000000009'));
 
     expect(res.status).toBe(409);
     expect(await sql`SELECT 1 FROM "Vendas" WHERE "codCliente" = ${codCliente}`).toHaveLength(1);
   });
 
-  it('POST seguinte recebe o próximo número', async () => {
-    const res = await request(app).post(BASE).send(Pedido(1, '10.00'));
+  it('POST com número já usado retorna 409; GET /validar acompanha', async () => {
+    expect((await request(app).post(BASE).send(Pedido(1, '10.00'))).status).toBe(409);
+
+    const chave = { numero: '000000001', modelo: '55', serie: '77', codCliente };
+    expect((await request(app).get(`${BASE}/validar`).query(chave)).status).toBe(409);
+
+    const livre = await request(app)
+      .get(`${BASE}/validar`)
+      .query({ ...chave, numero: '000000002' });
+    expect(livre.body).toEqual({ valido: true });
+  });
+
+  it('POST sem número retorna 400 com erro no campo', async () => {
+    const res = await request(app)
+      .post(BASE)
+      .send({ ...Pedido(1, '10.00'), numero: undefined });
+
+    expect(res.status).toBe(400);
+    expect(res.body.erros).toHaveProperty('numero');
+  });
+
+  it('POST de outro número é lançado', async () => {
+    const res = await request(app)
+      .post(BASE)
+      .send(Pedido(1, '10.00', '000000002'));
 
     expect(res.status).toBe(201);
     expect(res.body.numero).toBe('000000002');
@@ -135,6 +161,17 @@ describe('Vendas routes — lançamento', () => {
     expect((await request(app).patch(url).send({ justificativaCancelamento: 'x' })).status).toBe(
       409
     );
+  });
+
+  it('GET /api/notas-fiscais/saidas lista a nota com cliente e total', async () => {
+    const res = await request(app).get(`/api/notas-fiscais/saidas?codCliente=${codCliente}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body[0]).toMatchObject({
+      numero: '000000001',
+      cliente: 'CLIENTE DE TESTE',
+      vlrTotalNota: '20.00',
+    });
   });
 
   it('POST sem itens retorna 400 com erro no campo', async () => {

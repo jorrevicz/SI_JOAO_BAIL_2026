@@ -7,8 +7,7 @@ import {
 import { CampoDecimal, parcelaCompraSchema, ValidarParcelas } from '../compras/compras.schema';
 import { camposNotaDaCompra } from '../notas-fiscais/notasFiscais.schema';
 
-// O cliente não informa o número (gerado pelo sistema) nem o preço e a unidade do item
-// (vêm do cadastro do produto): campos extras são descartados pelo Zod.
+// O preço e a unidade do item não são informados (vêm do cadastro do produto): campos extras são descartados pelo Zod.
 const itemVendaSchema = z.object({
   codProduto: z.coerce
     .number({ message: 'O produto do item é obrigatório.' })
@@ -59,14 +58,18 @@ export const gerarParcelasVendaSchema = z
   .object({ ...camposCondicao, ...camposTotais })
   .superRefine(ValidarProdutosUnicos);
 
+// Chave natural da venda, informada pelo usuário como na compra.
+export const chaveVendaSchema = z.object({
+  ...documentoFiscalSchema.shape,
+  codCliente: z.coerce
+    .number({ message: 'O cliente é obrigatório.' })
+    .int()
+    .positive('O cliente é obrigatório.'),
+});
+
 export const createVendaSchema = z
   .object({
-    modelo: documentoFiscalSchema.shape.modelo,
-    serie: documentoFiscalSchema.shape.serie,
-    codCliente: z.coerce
-      .number({ message: 'O cliente é obrigatório.' })
-      .int()
-      .positive('O cliente é obrigatório.'),
+    ...chaveVendaSchema.shape,
     codTransp: z.coerce
       .number({ message: 'O código da transportadora deve ser um número.' })
       .int()

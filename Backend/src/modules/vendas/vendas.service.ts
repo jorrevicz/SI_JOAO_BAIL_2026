@@ -1,6 +1,7 @@
 import type postgres from 'postgres';
 import { AppError } from '../../shared/errors/AppError';
 import { WithTransaction } from '../../shared/transaction/withTransaction';
+import { ValidarDocumentoFiscalInexistente } from '../../shared/documento-fiscal/documentoFiscal.service';
 import {
   CalcularCompra,
   CalcularParcelamento,
@@ -55,14 +56,42 @@ export class VendasService {
     }
 
     const itens = await this.repo.ListItens(id);
+    const { frete, seguro, despesas } = venda;
+    const calculo = CalcularCompra({ frete, seguro, despesas, itens });
 
     return {
       ...venda,
-      vlrTotal: this.CalcularTotal(venda, itens),
-      itens,
+      vlrTotal: calculo.vlrTotal,
+      totalProdutos: calculo.totalProdutos,
+      totalDescontos: calculo.totalDescontos,
+      itens: itens.map((item, indice) => ({
+        ...item,
+        valorLiquido: calculo.itens[indice].valorLiquido,
+      })),
       parcelas: await this.repo.ListParcelas(id),
       notaFiscal: await this.notasRepo.FindByVenda(id),
     };
+  }
+
+  /** Listagem das NF-e de saída; o total não é coluna e sai dos itens da venda. */
+  async ListNotasSaida(limit = 50, filtros: FiltrosVenda = {}) {
+    const notas = await this.notasRepo.List(limit, filtros);
+
+    return Promise.all(
+      notas.map(async (nota) => ({
+        ...nota,
+        vlrTotalNota: this.CalcularTotal(nota, await this.repo.ListItens(nota)),
+      }))
+    );
+  }
+
+  // A chave é validada antes de o formulário liberar os demais campos, como na compra.
+  async ValidarChave(chave: VendaId) {
+    await ValidarDocumentoFiscalInexistente(chave, (chaveConsultada) =>
+      this.repo.ExisteDocumento(chaveConsultada)
+    );
+
+    return { valido: true };
   }
 
   /** Prévia dos totais com o preço do cadastro e o estoque resultante. Nada é gravado. */
@@ -119,27 +148,28 @@ export class VendasService {
   }
 
   /**
-   * A venda nasce lançada: numa única transação (RNF06) gera o número, baixa o estoque e
+   * A venda nasce lançada: numa única transação (RNF06) baixa o estoque e
    * grava cabeçalho, itens, parcelas, NF-e de saída e as Contas a Receber em aberto. Preço e
    * unidade vêm do produto, travado (`FOR UPDATE`) durante o lançamento.
    */
   async CreateVenda(data: CreateVendaInput, codUser: number) {
+    const chave: VendaId = {
+      numero: data.numero,
+      modelo: data.modelo,
+      serie: data.serie,
+      codCliente: data.codCliente,
+    };
+
+    await this.ValidarChave(chave);
     await this.AssertReferencias(data);
 
-    const id = await WithTransaction(async (transaction) => {
+    await WithTransaction(async (transaction) => {
       const itens = await this.BaixarEstoque(data.itens, codUser, transaction);
       const { vlrTotal } = CalcularCompra({ ...data, itens });
 
       await this.AssertSomaParcelas(data, vlrTotal);
 
-      const chave: VendaId = {
-        numero: await this.repo.ProximoNumero(data.modelo, data.serie, transaction),
-        modelo: data.modelo,
-        serie: data.serie,
-        codCliente: data.codCliente,
-      };
-
-      await this.repo.Create({ ...data, ...chave }, codUser, transaction);
+      await this.repo.Create(data, codUser, transaction);
 
       for (const item of itens) {
         await this.repo.CreateItem(chave, item, codUser, transaction);
@@ -176,11 +206,9 @@ export class VendasService {
         codUser,
         transaction
       );
-
-      return chave;
     });
 
-    return this.FindVenda(id);
+    return this.FindVenda(chave);
   }
 
   /**

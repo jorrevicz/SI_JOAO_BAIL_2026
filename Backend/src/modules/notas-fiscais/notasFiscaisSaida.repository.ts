@@ -1,14 +1,39 @@
 import type postgres from 'postgres';
 import sql from '../../lib/db';
 import type NFeSaidas from '../../db/types/public/NFeSaidas';
-import type { VendaId } from '../vendas/vendas.repository';
+import type { VendaId, FiltrosVenda } from '../vendas/vendas.repository';
 import type {
   CabecalhoNotaFiscalGravacao,
   ItemNotaFiscalGravacao,
 } from './notasFiscais.repository';
 
 // NF-e de saída: gerada com o lançamento da venda, com as mesmas chaves dela.
+// Linha da listagem: a nota com o cliente e as despesas da venda, que entram no total.
+export interface NotaSaidaResumo extends NFeSaidas {
+  cliente: string;
+  frete: string;
+  seguro: string;
+  despesas: string;
+}
+
 export class NotasFiscaisSaidaRepository {
+  // Canceladas também são listadas, como as de entrada.
+  async List(limit: number, filtros: FiltrosVenda = {}): Promise<NotaSaidaResumo[]> {
+    return sql<NotaSaidaResumo[]>`
+            SELECT nota.*, cliente."cliente", venda."frete", venda."seguro", venda."despesas"
+            FROM   "NFeSaidas" nota
+            INNER JOIN "Vendas" venda
+                    ON venda."numero" = nota."numero" AND venda."modelo" = nota."modelo"
+                   AND venda."serie" = nota."serie" AND venda."codCliente" = nota."codCliente"
+            INNER JOIN "Clientes" cliente
+                    ON cliente."codCliente" = nota."codCliente"
+            WHERE  TRUE
+            ${filtros.codCliente ? sql`AND nota."codCliente" = ${filtros.codCliente}` : sql``}
+            ORDER BY nota."modelo", nota."numero", nota."serie"
+            LIMIT  ${limit}
+        `;
+  }
+
   async FindByVenda(id: VendaId, transaction?: postgres.TransactionSql): Promise<NFeSaidas | null> {
     const client = transaction ?? sql;
     const [row] = await client<NFeSaidas[]>`

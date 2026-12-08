@@ -138,29 +138,25 @@ export class VendasRepository {
         `;
   }
 
-  // Próximo número do modelo/série. O documento é da empresa: não depende do cliente, e a
-  // venda cancelada continua ocupando o número. Contas a Receber de outras origens também
-  // contam, para a conta gerada não colidir. O lock vale até o fim da transação e serializa
-  // lançamentos simultâneos.
-  async ProximoNumero(
-    modelo: string,
-    serie: string,
-    transaction: postgres.TransactionSql
-  ): Promise<string> {
-    await transaction`SELECT pg_advisory_xact_lock(hashtext(${`venda:${modelo}:${serie}`}))`;
-
-    const [row] = await transaction<{ numero: string }[]>`
-            SELECT LPAD((COALESCE(MAX(documento."numero"::int), 0) + 1)::text, 9, '0') AS "numero"
-            FROM   (
-                     SELECT "numero" FROM "Vendas"
-                     WHERE  "modelo" = ${modelo} AND "serie" = ${serie}
-                     UNION ALL
-                     SELECT "numero" FROM "ContasAReceber"
-                     WHERE  "modelo" = ${modelo} AND "serie" = ${serie}
-                   ) documento
+  // O documento é emitido pela empresa: (modelo, série, número) não se repete entre clientes,
+  // nem após cancelamento. Uma conta a receber do mesmo cliente com essa chave também a ocupa,
+  // pois a venda gera contas com ela.
+  async ExisteDocumento(chave: VendaId, transaction?: postgres.TransactionSql): Promise<boolean> {
+    const client = transaction ?? sql;
+    const [row] = await client`
+            SELECT 1
+            FROM   "Vendas"
+            WHERE  "modelo" = ${chave.modelo} AND "serie" = ${chave.serie}
+            AND    "numero" = ${chave.numero}
+            UNION ALL
+            SELECT 1
+            FROM   "ContasAReceber"
+            WHERE  "modelo" = ${chave.modelo} AND "serie" = ${chave.serie}
+            AND    "numero" = ${chave.numero} AND "codCliente" = ${chave.codCliente}
+            LIMIT  1
         `;
 
-    return row.numero;
+    return row !== undefined;
   }
 
   async Create(

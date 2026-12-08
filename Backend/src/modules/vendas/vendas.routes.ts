@@ -4,12 +4,13 @@ import { simularVendaSchema, gerarParcelasVendaSchema, createVendaSchema } from 
 import { cancelarCompraSchema } from '../compras/compras.schema';
 import { VendasController } from './vendas.controller';
 
-// Fase 5: consultas, prévias, lançamento (sem rascunho nem edição; o número é gerado pelo
-// sistema) e cancelamento.
+// Fase 5: consultas, prévias, lançamento (sem rascunho nem edição; o número é informado
+// pelo usuário) e cancelamento.
 const VendasRouter = Router();
 const controller = new VendasController();
 
 VendasRouter.get('/', controller.ListVendasController);
+VendasRouter.get('/validar', controller.ValidarChaveController);
 VendasRouter.post('/calculo', Validate(simularVendaSchema), controller.SimularVendaController);
 VendasRouter.post(
   '/parcelas',
