@@ -69,12 +69,32 @@ export interface NotaFiscalDetalhe extends NotaFiscal {
 const caminho = (id: NotaFiscalId) =>
   `/api/notas-fiscais/${id.numero}/${id.modelo}/${id.serie}/${id.codFornecedor}`;
 
+// Linha da listagem de NF-e de saída (GET /api/notas-fiscais/saidas); a consulta é a da venda.
+export interface NotaFiscalSaida {
+  numero: string;
+  modelo: string;
+  serie: string;
+  codCliente: number;
+  cliente: string;
+  dhEmiNfe: string;
+  dhSaiNfe: string | null;
+  fretePorConta: string;
+  vlrTotalNota: string;
+  justificativaCancelamento: string | null;
+  isActive: boolean;
+}
+
 // Só consultas: a nota é gerada com o lançamento da compra e cancelada junto com ela
 // (`comprasService.criar` / `comprasService.cancelar`).
 export const notasFiscaisService = {
   listar: (params?: { codFornecedor?: number; limit?: number }) =>
     api
       .get<NotaFiscal[]>('/api/notas-fiscais', { params: { limit: 100, ...params } })
+      .then((resposta) => resposta.data),
+
+  listarSaidas: () =>
+    api
+      .get<NotaFiscalSaida[]>('/api/notas-fiscais/saidas', { params: { limit: 100 } })
       .then((resposta) => resposta.data),
 
   obter: (id: NotaFiscalId) =>

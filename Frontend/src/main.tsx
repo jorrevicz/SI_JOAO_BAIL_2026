@@ -21,6 +21,7 @@ import ContasPagamentoPage from './pages/contasPagamento';
 import ContasReceberPage from './pages/contasReceber';
 import ComprasPage from './pages/compras';
 import NotasFiscaisPage from './pages/notasFiscais';
+import VendasPage from './pages/vendas';
 import ProcedimentosPage from './pages/procedimentos';
 import OrdensServicoPage from './pages/ordensServico';
 import CargosPage from './pages/cargos';
@@ -50,6 +51,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="/contas-pagamento" element={<ContasPagamentoPage />} />
             <Route path="/contas-receber" element={<ContasReceberPage />} />
             <Route path="/compras" element={<ComprasPage />} />
+            <Route path="/vendas" element={<VendasPage />} />
             <Route path="/notas-fiscais" element={<NotasFiscaisPage />} />
             <Route path="/procedimentos" element={<ProcedimentosPage />} />
             <Route path="/ordens-servico" element={<OrdensServicoPage />} />

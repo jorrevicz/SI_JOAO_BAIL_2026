@@ -56,6 +56,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <NavSubLink as={NavLink} to="/compras">
               Compras
             </NavSubLink>
+            <NavSubLink as={NavLink} to="/vendas">
+              Vendas
+            </NavSubLink>
             <NavSubLink as={NavLink} to="/notas-fiscais">
               Notas Fiscais
             </NavSubLink>

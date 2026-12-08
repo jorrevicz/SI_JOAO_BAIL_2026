@@ -29,6 +29,7 @@ import {
   Alerta,
 } from './style';
 import NotaFiscalForm, { type ModoNotaFiscal } from './NotaFiscalForm';
+import NotasSaida from './NotasSaida';
 import { classeAlinhamento } from '../../components/tabela/colunas';
 
 const columnHelper = createColumnHelper<NotaFiscal>();
@@ -40,7 +41,7 @@ interface FormularioAberto {
 
 // Notas fiscais de entrada, geradas automaticamente com o lançamento da compra e canceladas
 // junto com ela (listagem de Compras). Aqui só se consulta.
-export default function NotasFiscaisPage() {
+function NotasEntrada() {
   'use no memo';
   const [dados, setDados] = useState<NotaFiscal[]>([]);
   const [formulario, setFormulario] = useState<FormularioAberto | null>(null);
@@ -164,11 +165,7 @@ export default function NotasFiscaisPage() {
   });
 
   return (
-    <section>
-      <Toolbar>
-        <h2>Notas Fiscais</h2>
-      </Toolbar>
-
+    <>
       <InputBusca
         placeholder="Buscar notas fiscais…"
         value={globalFilter}
@@ -249,6 +246,30 @@ export default function NotasFiscaisPage() {
           onFechar={() => setFormulario(null)}
         />
       )}
+    </>
+  );
+}
+
+export default function NotasFiscaisPage() {
+  const [tipo, setTipo] = useState<'entrada' | 'saida'>('entrada');
+
+  return (
+    <section>
+      <Toolbar>
+        <h2>Notas Fiscais</h2>
+        <label>
+          Tipo{' '}
+          <select
+            value={tipo}
+            onChange={(evento) => setTipo(evento.target.value as 'entrada' | 'saida')}
+          >
+            <option value="entrada">Entrada (compras)</option>
+            <option value="saida">Saída (vendas)</option>
+          </select>
+        </label>
+      </Toolbar>
+
+      {tipo === 'entrada' ? <NotasEntrada /> : <NotasSaida />}
     </section>
   );
 }

@@ -20,6 +20,8 @@ interface Props {
   juros: string | null;
   totalAPrazo: string | null;
   erro?: string;
+  // A venda reaproveita a tabela de parcelas.
+  rotuloTotal?: string;
 }
 
 const paraReais = (centavos: number) => (centavos / 100).toFixed(2);
@@ -32,6 +34,7 @@ export function CompraParcelas({
   juros,
   totalAPrazo,
   erro,
+  rotuloTotal = 'Total da compra',
 }: Props) {
   const [formas, setFormas] = useState<FormaPagamento[]>([]);
 
@@ -252,7 +255,7 @@ export function CompraParcelas({
         <div style={{ marginTop: '0.5rem', fontWeight: 600 }}>
           {totalCompra !== null && juros !== null && total !== null && (
             <div>
-              Total da compra: R$ {totalCompra} · Juros do parcelamento: R$ {juros} · Total a prazo:
+              {rotuloTotal}: R$ {totalCompra} · Juros do parcelamento: R$ {juros} · Total a prazo:
               R$ {totalAPrazo}
             </div>
           )}
