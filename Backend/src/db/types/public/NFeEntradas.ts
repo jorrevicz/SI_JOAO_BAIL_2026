@@ -4,8 +4,8 @@
 import type { FornecedoresCodForn } from './Fornecedores';
 import type { ComprasNumero, ComprasModelo, ComprasSerie } from './Compras';
 
-/** Represents the table public.NotasFiscaisEletronicas */
-export default interface NotasFiscaisEletronicas {
+/** Represents the table public.NFeEntradas */
+export default interface NFeEntradas {
   codFornecedor: FornecedoresCodForn;
 
   numero: ComprasNumero;
@@ -16,15 +16,13 @@ export default interface NotasFiscaisEletronicas {
 
   infoCompl: string | null;
 
-  chaveAcessoNfe: string;
-
   fretePorConta: string;
 
   dtReciboNfe: Date | null;
 
-  dhEmiNfe: Date;
+  dhEmiNfe: string;
 
-  dhSaiNfe: Date | null;
+  dhSaiNfe: string | null;
 
   dtAcessoProduto: Date | null;
 
@@ -39,8 +37,8 @@ export default interface NotasFiscaisEletronicas {
   justificativaCancelamento: string | null;
 }
 
-/** Represents the initializer for the table public.NotasFiscaisEletronicas */
-export interface NotasFiscaisEletronicasInitializer {
+/** Represents the initializer for the table public.NFeEntradas */
+export interface NFeEntradasInitializer {
   codFornecedor: FornecedoresCodForn;
 
   numero: ComprasNumero;
@@ -51,15 +49,13 @@ export interface NotasFiscaisEletronicasInitializer {
 
   infoCompl?: string | null;
 
-  chaveAcessoNfe: string;
-
   fretePorConta: string;
 
   dtReciboNfe?: Date | null;
 
-  dhEmiNfe: Date;
+  dhEmiNfe: string;
 
-  dhSaiNfe?: Date | null;
+  dhSaiNfe?: string | null;
 
   dtAcessoProduto?: Date | null;
 
@@ -77,8 +73,8 @@ export interface NotasFiscaisEletronicasInitializer {
   justificativaCancelamento?: string | null;
 }
 
-/** Represents the mutator for the table public.NotasFiscaisEletronicas */
-export interface NotasFiscaisEletronicasMutator {
+/** Represents the mutator for the table public.NFeEntradas */
+export interface NFeEntradasMutator {
   codFornecedor?: FornecedoresCodForn;
 
   numero?: ComprasNumero;
@@ -89,15 +85,13 @@ export interface NotasFiscaisEletronicasMutator {
 
   infoCompl?: string | null;
 
-  chaveAcessoNfe?: string;
-
   fretePorConta?: string;
 
   dtReciboNfe?: Date | null;
 
-  dhEmiNfe?: Date;
+  dhEmiNfe?: string;
 
-  dhSaiNfe?: Date | null;
+  dhSaiNfe?: string | null;
 
   dtAcessoProduto?: Date | null;
 

@@ -28,7 +28,7 @@ export default interface ContasAPagar {
 
   parcela: ContasAPagarParcela;
 
-  dtVencimento: Date;
+  dtVencimento: string;
 
   valor: string;
 
@@ -48,9 +48,9 @@ export default interface ContasAPagar {
 
   multa: string;
 
-  valorBaixa: string;
+  valorBaixa: string | null;
 
-  dtBaixa: Date;
+  dtBaixa: string | null;
 
   justificativaCancelamento: string | null;
 }
@@ -67,7 +67,7 @@ export interface ContasAPagarInitializer {
 
   parcela: ContasAPagarParcela;
 
-  dtVencimento: Date;
+  dtVencimento: string;
 
   valor: string;
 
@@ -90,9 +90,9 @@ export interface ContasAPagarInitializer {
 
   multa: string;
 
-  valorBaixa: string;
+  valorBaixa?: string | null;
 
-  dtBaixa: Date;
+  dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
 }
@@ -109,7 +109,7 @@ export interface ContasAPagarMutator {
 
   parcela?: ContasAPagarParcela;
 
-  dtVencimento?: Date;
+  dtVencimento?: string;
 
   valor?: string;
 
@@ -129,9 +129,9 @@ export interface ContasAPagarMutator {
 
   multa?: string;
 
-  valorBaixa?: string;
+  valorBaixa?: string | null;
 
-  dtBaixa?: Date;
+  dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
 }

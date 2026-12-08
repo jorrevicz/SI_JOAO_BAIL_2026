@@ -3,6 +3,7 @@
 
 import type { ServicosCodServico } from './Servicos';
 import type { OrdemDeServicosNumOdS } from './OrdemDeServicos';
+import type { FuncionariosCodFuncionario } from './Funcionarios';
 
 /** Represents the table public.ServicosOdS */
 export default interface ServicosOdS {
@@ -19,6 +20,10 @@ export default interface ServicosOdS {
   codUser: number | null;
 
   isActive: boolean;
+
+  codFuncionario: FuncionariosCodFuncionario;
+
+  vlrUnitario: string;
 }
 
 /** Represents the initializer for the table public.ServicosOdS */
@@ -39,6 +44,10 @@ export interface ServicosOdSInitializer {
 
   /** Default value: true */
   isActive?: boolean;
+
+  codFuncionario: FuncionariosCodFuncionario;
+
+  vlrUnitario: string;
 }
 
 /** Represents the mutator for the table public.ServicosOdS */
@@ -56,4 +65,8 @@ export interface ServicosOdSMutator {
   codUser?: number | null;
 
   isActive?: boolean;
+
+  codFuncionario?: FuncionariosCodFuncionario;
+
+  vlrUnitario?: string;
 }

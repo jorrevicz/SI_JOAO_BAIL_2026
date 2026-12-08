@@ -10,8 +10,9 @@ Passo-a-passo de desenvolvimento do sistema, organizado em **épicos** (`EP-NN`)
   dados), e então EP-04 → EP-09. EP-12 é contínuo/transversal; EP-10/EP-11 conforme suas notas.
   **Concluídos até aqui:** EP-00→EP-07, EP-11 e EP-13 (cadastros, financeiro e Contas
   a Pagar/Receber com telas). **Fase 4 (Compras) e Lote C-5:** T-079 a T-083 e T-090
-  a T-092 concluídas (NF-e de entrada da compra); T-093/T-094 pendentes. Próximo: retomar
-  a Fase OS (a confirmar com o responsável).
+  a T-092 concluídas (NF-e de entrada da compra); T-093/T-094 pendentes, sem prioridade.
+  EP-15 (Vendas e NF-e de saída) concluído. O restante do EP-14 (T-144 a T-146) está
+  **pendente** — ver [Roadmap](09-roadmap.md).
 - Dentro de um CRUD, siga sempre **consultas (Read) primeiro**, depois Create/Update/Delete.
 - Marque `[x]` ao concluir. Uma task só está "pronta" quando seus **critérios de aceite**
   passam (inclui testes Vitest quando aplicável).
@@ -369,6 +370,10 @@ soft-delete, auditoria e paginação por cursor.
   - **Feito (Lote C-5):** a listagem de Compras mostra **Gerar NF-e** para compra não
     cancelada sem nota e **Consultar NF-e** quando já há nota (`situacaoNotaFiscal` na API
     da compra); compra com nota ativa não é cancelável (409) até a nota ser cancelada.
+  - **Revisto:** a nota é **gerada automaticamente com o lançamento da compra** — não há
+    mais botão Gerar NF-e; a listagem de Compras tem **Consultar** (a nota — a compra é
+    consultada só por ela) e **Cancelar** (cancela compra, contas a pagar e nota juntas;
+    409 se alguma parcela já foi paga).
   - **Aceite:** opção de gerar NF aparece/oculta conforme estado da compra. **Dep:** T-081, EP-09
 
 ---
@@ -379,17 +384,23 @@ soft-delete, auditoria e paginação por cursor.
 
 - [x] **T-090 — NF-e: consultas** — `GET /api/notas-fiscais[/:id]` com itens e dados de transporte; testes. **Dep:** EP-08
   - **Feito:** a nota é identificada pelas chaves da compra —
-    `GET /api/notas-fiscais/:numero/:modelo/:serie/:codFornecedor` — e há
-    `POST /api/notas-fiscais/calculo` (prévia dos impostos).
+    `GET /api/notas-fiscais/:numero/:modelo/:serie/:codFornecedor`, que é também a consulta
+    da compra lançada (traz condição de pagamento e parcelas). A prévia dos impostos
+    (`POST /calculo`) foi removida junto com os impostos.
 - [x] **T-091 — NF-e: criar com itens (transacional)** — `adicionarNotaFiscal` + `ProdutoNfe` (ICMS/IPI por item); cálculo de totais. **Dep:** T-090, T-032
   - **Feito:** `POST /api/notas-fiscais` gera a nota **a partir da compra** (itens copiados,
     tributação informada); base/ICMS/IPI/totais em `notasFiscais.calculo.ts`, nunca
     persistidos. Migrations `nfe-entrada-da-compra` (normalização) e `nfe-chave-da-compra`
     (PK = chaves da compra; `codNfe` removido). **Edição fica para
     a T-093** (a nota de entrada não é editada neste escopo).
+  - **Revisto:** `POST /api/notas-fiscais` removido — a nota é gerada por
+    `NotasFiscaisService.GerarNotaDaCompra`, chamado no lançamento da compra (mesma
+    transação), sem chave de acesso nem tributação (migration `nfe-gerada-com-a-compra`).
 - [x] **T-092 — NF-e: cancelar** — `cancelarNotaFiscal` com RN002. **Dep:** T-091
   - **Feito:** `PATCH /api/notas-fiscais/:numero/:modelo/:serie/:codFornecedor/cancelar` (justificativa, `isActive = false`;
     409 se já cancelada); popup de senha só no Frontend até o EP-10.
+  - **Revisto:** rota avulsa removida — a nota é cancelada só junto com a compra
+    (`NotasFiscaisService.CancelarNotaDaCompra`, chamado por `CancelarCompra`).
 - [ ] **T-093 — Fluxos por ator** — `solicitarNotaFiscal`, `confirmarEntregaProduto`, `vincularVeiculoNfe` (Fornecedor/Cliente/Transportadora). **Dep:** T-091
 - [ ] **T-094 — Emissão (RNF10)** — interface de emissão; integração real com SEFAZ marcada como fora do MVP ([Visão Geral](01-visao-geral.md#fora-de-escopo-por-enquanto)). **Dep:** T-091
 
@@ -398,14 +409,127 @@ soft-delete, auditoria e paginação por cursor.
 - [x] **T-115B — Telas de compras e NF-e** — ✓ parte de compras concluída (Lote C-4):
       registrar (botão Lançar compra no lugar do salvar), consultar e cancelar compras, com prévia dos totais
       calculada pelo Backend (`POST /api/compras/calculo`). ✓ NF-e (Lote C-5): página
-      **Notas Fiscais** (consultar/cancelar) e `NotaFiscalForm` (gerar a partir da compra,
-      com prévia dos impostos pelo Backend). Telas de T-093/T-094 entram com essas tasks.
+      **Notas Fiscais** e `NotasEntrada` (antigo `NotaFiscalForm`). **Revisto:** `NotaFiscalForm` virou a consulta
+      da compra lançada (e a tela de cancelamento da compra); o `CompraForm` ganhou **Frete
+      por conta** e **Informações complementares** da nota; a página Notas Fiscais só
+      consulta. Telas de T-093/T-094 entram com essas tasks.
       **Dep:** T-082 (parte compras), T-091/T-092 (parte NF-e), EP-11 (T-112)
 
 ---
 
+## EP-14 — Ordem de Serviço: telas pendentes e encerramento (NFS-e + Contas a Receber)
+**Fase:** OS (Lotes OS-B/OS-C) · **Docs:** [Roadmap](09-roadmap.md#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega), [Domínio](05-modelo-de-dominio.md#8-atendimento-ordem-de-serviço)
+**Objetivo:** concluir o frontend do Lote OS-B e encerrar a OS no modelo do lançamento de
+Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF06).
+
+### Frontend pendente do Lote OS-B
+
+- [x] **T-140 — Telas dos catálogos de apoio da OS** — CRUD de Cargos, Funcionários,
+      Serviços e Peças (mesmo padrão de tabela + modal dos demais cadastros). **Dep:** backend do OS-B
+  - **Feito:** páginas **Cargos**, **Funcionários**, **Serviços** e **Peças**; consultas com
+    cadastro embutido (`CargoConsulta`, `ServicoConsulta`, `PecaConsulta`);
+    `GET /api/funcionarios` traz `cidade`/`cargo` (LEFT JOIN). Serviço e peça dos itens
+    embutidos do diagnóstico e da execução da OS passaram a ser escolhidos por
+    `CampoConsulta`.
+  - **Revisto:** o responsável saiu do catálogo de serviços e passou a ser definido a cada
+    execução (`ServicosOdS.codFuncionario`, migration `responsavel-do-servico-na-execucao`);
+    o serviço tem só descrição e valor.
+- [x] **T-141 — Aprovação do orçamento de peças** — aprovar/reprovar por item
+      (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`), refletindo a `situacao` da OS. **Dep:** backend do OS-B
+  - **Feito:** checkbox de aprovação na tabela do orçamento do diagnóstico (`aprovado` em
+    cada item de `PATCH .../diagnostico`), resumo de pendentes/total aprovado no diagnóstico
+    e na consulta, coluna Situação na listagem; 409 ao desmarcar ou retirar peça já
+    substituída; substituição na execução restrita a peças aprovadas. Corrigida a
+    reativação de peça removida orçada de novo (antes, violação de PK).
+
+### Lote OS-C — backend
+
+> ⏸ **T-144 a T-146 pendentes para depois:** o desenvolvimento passa ao EP-15 (Vendas).
+
+- [x] **T-142 — Migration de encerramento** — `codCondDePag` na OS, parcelas próprias da OS
+      (padrão `CompraParcelas`), estados finais `Concluída`/`Entregue`/`Cancelada`; valor
+      total calculado a cada leitura (3FN). **Dep:** EP-07
+  - **Feito:** migration `encerramento-da-os` (`codCondDePag` anulável e `ParcelasOdS`);
+    `GET /api/ordens-servico/:numOdS` devolve `valorTotal` (serviços ao preço gravado no
+    lançamento, `ServicosOdS.vlrUnitario`, + peças substituídas; `vlrUnitarioPeca` passou a
+    `DECIMAL(10,2)` — migration `valores-unitarios-da-os`); condição e forma de pagamento usadas por OS não são excluídas. Os
+    estados finais já existiam em `SITUACAO_ODS` (sem DDL). A gravação de condição e
+    parcelas fica para a T-144.
+- [x] **T-143 — Contas a Receber geradas pela origem** — remover `POST` manual e
+      `PATCH .../cancelar` avulso; `valorBaixa`/`dtBaixa` anuláveis (conta nasce em aberto);
+      baixa com multa/desconto pela condição da origem (`PATCH .../baixar`,
+      `POST .../baixar/previa`); cancelamento só pela origem.
+  - **Aceite:** igual a Contas a Pagar — sem rota de cadastro/cancelamento avulso (404). **Dep:** T-142
+  - **Feito:** migration `contas-a-receber-em-aberto`; rotas `POST` e `.../cancelar` removidas;
+    `.../baixar` e `.../baixar/previa`; tela só com Consultar/Registrar baixa. Passam para a
+    primeira origem implementada (Vendas, T-152/T-153): geração das contas, cancelamento pela origem e multa/desconto
+    pela condição (hoje a baixa mantém os valores gravados).
+- [ ] **T-144 — `encerrarOS()` com NFS-e** — tabela de NFS-e própria (separada da NF-e de
+      produtos) com os serviços da OS como itens; na mesma transação gera a nota e uma Conta
+      a Receber por parcela (chave `numero`, `modelo`, `serie`, `codCliente`, `parcela`).
+  - **Aceite:** falha em qualquer etapa faz rollback total. **Dep:** T-142, T-143
+- [ ] **T-145 — Entrega e cancelamento da OS** — `entreguePara` (a `dtExecucao` já é
+      preenchida no registro da execução); cancelar a OS
+      cancela NFS-e e contas (409 se alguma parcela já foi recebida). **Dep:** T-144
+
+### Lote OS-C — frontend
+
+- [ ] **T-146 — Telas de encerramento, NFS-e e Contas a Receber** — encerramento com
+      condição e parcelas ajustáveis, entrega, cancelamento; página Notas de Serviço (só
+      consulta); Contas a Receber só com Consultar/Baixar. **Dep:** T-145
+
+---
+
+## EP-15 — Vendas e NF-e de saída
+**Fase:** 5 · **Docs:** [Roadmap](09-roadmap.md#fase-5--vendas-e-nf-e-de-saída)
+**Objetivo:** venda de produtos ao cliente no modelo de Compras: lançamento atômico que baixa
+o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
+
+- [x] **T-150 — NF-e de entrada separada (Lote V-0)** — renomear `NotasFiscaisEletronicas`,
+      `ProdutoNfe` e `VeiculoNfe` para `NFeEntradas`, `ProdutoNfeEntradas` e
+      `VeiculoNfeEntradas` (migration, tipos e repository), mantendo chaves e FKs. Sem supertipo:
+      a NF-e de saída tem tabelas próprias (T-152).
+  - **Aceite:** consultas das notas de entrada sem mudança de contrato. **Dep:** EP-09
+  - **Feito:** migration `renomear-nfe-entrada` (tabelas, constraints e índices), tipos,
+    repositórios, `errorHandler`, seed e docs 05/06. Módulo e rotas `notas-fiscais` inalterados.
+- [x] **T-151 — Vendas: consultas (Lote V-1)** — migration `Vendas`/`VendaProduto`/
+      `VendaParcelas` com chave (`numero`, `modelo`, `serie`, `codCliente`); `GET` e
+      `/validar`; seed. **Dep:** T-150
+  - **Feito:** migration `vendas` (com (`modelo`, `serie`, `numero`) único entre clientes),
+    módulo `vendas` (`GET` lista/chave/`validar`, `vlrTotal` calculado), RN002 em clientes,
+    produtos, transportadoras, condições e formas de pagamento; venda de exemplo no seed (sem
+    NF-e nem contas, que chegam na T-152).
+- [x] **T-152 — Lançar venda (Lote V-2)** — `POST /api/vendas`: o número é gerado pelo sistema
+      (próximo por `modelo` e `serie`, sem o usuário informar; `GET /api/vendas/validar` deixa de
+      ser necessário e sai) e o preço do item é o `precoVenda` do cadastro, não editável (só
+      desconto por item; produto sem preço não pode ser vendido); baixa de estoque (409 se
+      insuficiente), totais e parcelas calculados no Backend, NF-e de saída e Contas a
+      Receber na mesma transação; a baixa de Contas a Receber passa a calcular multa/desconto
+      pela condição da venda. A NF-e de saída ganha tabelas próprias
+      (`NFeSaidas` e itens), chave (`modelo`, `numero`, `serie`, `codCliente`), FK para `Vendas`,
+      sem repetir (`modelo`, `serie`, `numero`) entre clientes. **Dep:** T-151, T-143
+  - **Feito:** migration `nfe-saidas`; `POST /api/vendas`, `/calculo` e `/parcelas`; `/validar`
+    removida; contas geradas e multa/desconto na baixa; seed. A NF-e de saída só é consultada
+    dentro da venda (`notaFiscal`); a listagem de notas de saída fica para a T-154.
+- [x] **T-153 — Cancelar venda (Lote V-3)** — estorno de estoque e cancelamento da nota e
+      das contas (409 se parcela recebida) — contas canceladas só pela origem. **Dep:** T-152
+  - **Feito:** `PATCH /api/vendas/:numero/:modelo/:serie/:codCliente/cancelar`; o estoque volta
+    sem alterar o custo médio.
+
+### Frontend
+
+- [x] **T-154 — Telas de vendas (Lote V-4)** — página Vendas, `VendaForm` no padrão de
+      `CompraForm` (cliente na chave, número gerado, preço somente leitura), parcelas ajustáveis; Notas Fiscais com filtro
+      entrada/saída. **Dep:** T-153
+  - **Ajuste posterior (vale sobre T-152/T-154):** o número da venda deixou de ser gerado pelo
+    sistema e é informado manualmente, como na compra; `GET /api/vendas/validar` voltou.
+  - **Feito:** páginas Vendas (`VendaForm` e `VendaConsulta`) e filtro entrada/saída em Notas
+    Fiscais; `GET /api/notas-fiscais/saidas`; consulta da venda com totais e valor líquido.
+
+---
+
 ## EP-10 — Acesso e autenticação ⚠️ decisão adiada
-**Fase:** 5 · **Docs:** [Segurança](08-seguranca-e-autenticacao.md), [Casos de Uso](07-casos-de-uso.md#gerenciamento-do-usuário-cadastro)
+**Fase:** 6 · **Docs:** [Segurança](08-seguranca-e-autenticacao.md), [Casos de Uso](07-casos-de-uso.md#gerenciamento-do-usuário-cadastro)
 **Objetivo:** `Users`, perfis e login. **Método de autenticação a decidir com o usuário antes de iniciar.**
 
 - [ ] **T-100 — Users: CRUD** — `registrarConta`, `editarConta`, `excluirConta`; perfis. **Dep:** EP-03
@@ -453,6 +577,8 @@ EP-00 → EP-01 → EP-02
                                 EP-06 ─────┤
                                   ↓        │
                                 EP-07 ─────┘
+EP-09 + EP-07 ──→ EP-15 (Vendas e NF-e de saída)
+EP-07 ──→ EP-14 (encerramento da OS — adiado)
 EP-13 (Prisma → postgres.js) ──→ habilita o padrão de repository de EP-04+
 EP-10 (após decisão de auth) ──→ ativa segurança em todos
 EP-11 (bootstrap frontend) ────→ habilita telas em EP-04 a EP-10

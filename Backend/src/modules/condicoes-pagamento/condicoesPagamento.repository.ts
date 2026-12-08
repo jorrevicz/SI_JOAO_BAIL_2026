@@ -1,53 +1,49 @@
 import type postgres from 'postgres';
 import sql from '../../lib/db';
 import type CondicaoDePagamento from '../../db/types/public/CondicaoDePagamento';
-import type { CreateCondicaoPagamentoInput, UpdateCondicaoPagamentoInput } from './condicoesPagamento.schema';
+import type {
+  CreateCondicaoPagamentoInput,
+  UpdateCondicaoPagamentoInput,
+} from './condicoesPagamento.schema';
 
-export class CondicoesPagamentoRepository
-{
-    async List
-    (
-        limit: number,
-        afterId = 0,
-        transaction?: postgres.TransactionSql
-    ): Promise < CondicaoDePagamento[] >
-    {
-        const client = transaction ?? sql;
+export class CondicoesPagamentoRepository {
+  async List(
+    limit: number,
+    afterId = 0,
+    transaction?: postgres.TransactionSql
+  ): Promise<CondicaoDePagamento[]> {
+    const client = transaction ?? sql;
 
-        return client < CondicaoDePagamento[] >`
+    return client<CondicaoDePagamento[]>`
             SELECT *
             FROM   "CondicaoDePagamento"
-            WHERE  "codCondDePag"  > ${ afterId }
+            WHERE  "codCondDePag"  > ${afterId}
             ORDER BY "codCondDePag"
-            LIMIT  ${ limit }
+            LIMIT  ${limit}
         `;
-    }
+  }
 
-    async FindById
-    (
-        id: number,
-        transaction?: postgres.TransactionSql
-    ): Promise < CondicaoDePagamento | null >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client < CondicaoDePagamento[] >`
+  async FindById(
+    id: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<CondicaoDePagamento | null> {
+    const client = transaction ?? sql;
+    const [row] = await client<CondicaoDePagamento[]>`
             SELECT *
             FROM   "CondicaoDePagamento"
-            WHERE  "codCondDePag" = ${ id }
+            WHERE  "codCondDePag" = ${id}
         `;
 
-        return row ?? null;
-    }
+    return row ?? null;
+  }
 
-    async Create
-    (
-        condPag: CreateCondicaoPagamentoInput,
-        codUser: number,
-        transaction?: postgres.TransactionSql
-    ): Promise < CondicaoDePagamento >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client < CondicaoDePagamento[] >`
+  async Create(
+    condPag: CreateCondicaoPagamentoInput,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<CondicaoDePagamento> {
+    const client = transaction ?? sql;
+    const [row] = await client<CondicaoDePagamento[]>`
             INSERT INTO "CondicaoDePagamento"
             (
                 "descricao",
@@ -58,81 +54,76 @@ export class CondicoesPagamentoRepository
             )
             VALUES
             (
-                ${ condPag.descricao       ?? null },
-                ${ condPag.juroCondPag     ?? null },
-                ${ condPag.multaCondPag    ?? null },
-                ${ condPag.descontoCondPag ?? null },
-                ${ codUser }
+                ${condPag.descricao ?? null},
+                ${condPag.juroCondPag ?? null},
+                ${condPag.multaCondPag ?? null},
+                ${condPag.descontoCondPag ?? null},
+                ${codUser}
             )
             RETURNING *
         `;
 
-        return row;
-    }
+    return row;
+  }
 
-    async Update
-    (
-        id: number,
-        condPag: UpdateCondicaoPagamentoInput,
-        codUser: number,
-        transaction?: postgres.TransactionSql
-    ): Promise < CondicaoDePagamento | null >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client < CondicaoDePagamento[] >`
+  async Update(
+    id: number,
+    condPag: UpdateCondicaoPagamentoInput,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<CondicaoDePagamento | null> {
+    const client = transaction ?? sql;
+    const [row] = await client<CondicaoDePagamento[]>`
             UPDATE "CondicaoDePagamento"
-            SET    "descricao" = ${ condPag.descricao ?? null },
-                   "codUser"   = ${ codUser },
+            SET    "descricao" = ${condPag.descricao ?? null},
+                   "codUser"   = ${codUser},
                    "dtEdicao"  = CURRENT_TIMESTAMP,
-                   "isActive"  = ${ condPag.isActive }
-            WHERE  "codCondDePag" = ${ id }
+                   "isActive"  = ${condPag.isActive}
+            WHERE  "codCondDePag" = ${id}
             AND    "isActive"     = true
             RETURNING *
         `;
 
-        return row ?? null;
-    }
+    return row ?? null;
+  }
 
-    async Delete
-    (
-        id: number,
-        codUser: number,
-        transaction?: postgres.TransactionSql
-    ): Promise < { codCondDePag: number } | null >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client < { codCondDePag: number }[] >`
+  async Delete(
+    id: number,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<{ codCondDePag: number } | null> {
+    const client = transaction ?? sql;
+    const [row] = await client<{ codCondDePag: number }[]>`
             UPDATE "CondicaoDePagamento"
             SET    "isActive"  = false,
-                   "codUser"   = ${ codUser },
+                   "codUser"   = ${codUser},
                    "dtEdicao"  = CURRENT_TIMESTAMP
-            WHERE  "codCondDePag" = ${ id }
+            WHERE  "codCondDePag" = ${id}
             AND    "isActive"     = true
             RETURNING "codCondDePag"
         `;
 
-        return row ?? null;
-    }
+    return row ?? null;
+  }
 
-    /**
-     * Só considera referências externas (Clientes e Compras). "Parcelas" ficam de fora de
-     * propósito: são filho embutido da condição, gerenciado de forma atômica junto dela
-     * (RN003–RN006) e removido em cascata quando a condição é excluída.
-     */
-    async HasExternalReferences
-    (
-        id: number,
-        transaction?: postgres.TransactionSql
-    ): Promise < boolean >
-    {
-        const client = transaction ?? sql;
-        const [ row ] = await client`
-            SELECT 1 FROM "Clientes" WHERE "codCondDePag" = ${ id } AND "isActive" = true
+  /**
+   * Só considera referências externas (Clientes, Compras, OS e Vendas). "Parcelas" ficam de fora de
+   * propósito: são filho embutido da condição, gerenciado de forma atômica junto dela
+   * (RN003–RN006) e removido em cascata quando a condição é excluída.
+   */
+  async HasExternalReferences(id: number, transaction?: postgres.TransactionSql): Promise<boolean> {
+    const client = transaction ?? sql;
+    const [row] = await client`
+            SELECT 1 FROM "Clientes" WHERE "codCondDePag" = ${id} AND "isActive" = true
             UNION ALL
-            SELECT 1 FROM "Compras"  WHERE "codCondDePag" = ${ id } AND "isActive" = true
+            SELECT 1 FROM "Compras"  WHERE "codCondDePag" = ${id} AND "isActive" = true
+            UNION ALL
+            SELECT 1 FROM "OrdemDeServicos" WHERE "codCondDePag" = ${id} AND "isActive" = true
+            UNION ALL
+            SELECT 1 FROM "Vendas" WHERE "codCondDePag" = ${id} AND "isActive" = true
             LIMIT 1
         `;
 
-        return !!row;
-    }
+    return !!row;
+  }
 }

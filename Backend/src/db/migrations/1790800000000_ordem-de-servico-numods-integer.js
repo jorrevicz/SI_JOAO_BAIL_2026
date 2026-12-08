@@ -13,8 +13,8 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "ProcedimentosOdS"
             DROP CONSTRAINT "ProcedimentosOdS_numOdS_fkey";
         ALTER TABLE "SubstituirPecasOdS"
@@ -53,7 +53,7 @@ export const up = ( pgm ) => {
             ADD CONSTRAINT "SubstituirPecasOdS_numOdS_fkey" FOREIGN KEY ( "numOdS" ) REFERENCES "OrdemDeServicos" ( "numOdS" ) ON DELETE RESTRICT ON UPDATE CASCADE;
         ALTER TABLE "ProcedimentosOdS"
             ADD CONSTRAINT "ProcedimentosOdS_numOdS_fkey" FOREIGN KEY ( "numOdS" ) REFERENCES "OrdemDeServicos" ( "numOdS" ) ON DELETE RESTRICT ON UPDATE CASCADE;
-    ` );
+    `);
 };
 
 /**
@@ -61,8 +61,8 @@ export const up = ( pgm ) => {
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "ProcedimentosOdS"
             DROP CONSTRAINT "ProcedimentosOdS_numOdS_fkey";
         ALTER TABLE "SubstituirPecasOdS"
@@ -101,5 +101,5 @@ export const down = ( pgm ) => {
             ADD CONSTRAINT "SubstituirPecasOdS_numOdS_fkey" FOREIGN KEY ( "numOdS" ) REFERENCES "OrdemDeServicos" ( "numOdS" ) ON DELETE RESTRICT ON UPDATE CASCADE;
         ALTER TABLE "ProcedimentosOdS"
             ADD CONSTRAINT "ProcedimentosOdS_numOdS_fkey" FOREIGN KEY ( "numOdS" ) REFERENCES "OrdemDeServicos" ( "numOdS" ) ON DELETE RESTRICT ON UPDATE CASCADE;
-    ` );
+    `);
 };

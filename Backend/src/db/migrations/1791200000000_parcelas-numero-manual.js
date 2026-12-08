@@ -16,9 +16,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) =>
-{
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Parcelas" DROP CONSTRAINT "Parcelas_pkey";
         ALTER TABLE "Parcelas" RENAME COLUMN "codParcela" TO "numParcela";
         ALTER TABLE "Parcelas" ALTER COLUMN "numParcela" DROP IDENTITY;
@@ -37,7 +36,7 @@ export const up = ( pgm ) =>
         ALTER TABLE "Parcelas"
             ADD CONSTRAINT "Parcelas_pkey" PRIMARY KEY ( "codCondDePag", "numParcela" );
         DROP INDEX "Parcelas_codCondDePag_idx";
-    ` );
+    `);
 };
 
 /**
@@ -46,9 +45,8 @@ export const up = ( pgm ) =>
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) =>
-{
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Parcelas" DROP CONSTRAINT "Parcelas_pkey";
 
         UPDATE "Parcelas" parcela
@@ -76,5 +74,5 @@ export const down = ( pgm ) =>
                 proximo
             );
         END $$;
-    ` );
+    `);
 };

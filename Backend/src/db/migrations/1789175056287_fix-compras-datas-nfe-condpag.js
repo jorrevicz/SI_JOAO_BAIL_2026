@@ -10,8 +10,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     -- "Compras": datas de chegada, emissão e operação de entrada da mercadoria
     ALTER TABLE "Compras"
       ADD COLUMN "dtChegada" TIMESTAMP(3),
@@ -26,14 +26,14 @@ export const up = ( pgm ) => {
     -- "Compras": condição de pagamento passa a ser obrigatória
     ALTER TABLE "Compras"
       ALTER COLUMN "codCondDePag" SET NOT NULL;
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     -- "Compras": condição de pagamento volta a ser opcional
     ALTER TABLE "Compras"
       ALTER COLUMN "codCondDePag" DROP NOT NULL;
@@ -52,5 +52,5 @@ export const down = ( pgm ) => {
       DROP COLUMN "dtChegada",
       DROP COLUMN "dtEmissao",
       DROP COLUMN "dtEntrada";
-  ` );
+  `);
 };

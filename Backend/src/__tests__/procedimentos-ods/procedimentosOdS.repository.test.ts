@@ -11,167 +11,233 @@ import { CondicoesPagamentoRepository } from '../../modules/condicoes-pagamento/
 import { ProcedimentosRepository } from '../../modules/procedimentos/procedimentos.repository';
 
 const procedimentosOdSRepo = new ProcedimentosOdSRepository();
-const osRepo            = new OrdensServicoRepository();
-const aparelhosRepo     = new AparelhosRepository();
-const clientesRepo      = new ClientesRepository();
-const condicoesRepo     = new CondicoesPagamentoRepository();
+const osRepo = new OrdensServicoRepository();
+const aparelhosRepo = new AparelhosRepository();
+const clientesRepo = new ClientesRepository();
+const condicoesRepo = new CondicoesPagamentoRepository();
 const procedimentosRepo = new ProcedimentosRepository();
 
-async function CriarOSDeTeste
-(
-    transaction: postgres.TransactionSql
-)
-{
-    const codCidade = await criarCidadeDeTeste ( transaction );
-    const condicao = await condicoesRepo.Create
-    ( { descricao: 'À Vista', juroCondPag: 0, multaCondPag: 0, descontoCondPag: 0, parcelas: [] }, 1, transaction );
-    const cliente = await clientesRepo.Create
-    (
-        {
-            tipoPessoa: 'FISICA',
-            cliente: 'Cliente Teste',
-            codCidade: codCidade,
-            codCondDePag: condicao.codCondDePag,
-            enderecoCl: 'Rua X',
-            bairroCl: 'Centro',
-            cepCl: '13000000',
-            foneCl: '19999999999',
-        } as never,
+async function CriarOSDeTeste(transaction: postgres.TransactionSql) {
+  const codCidade = await criarCidadeDeTeste(transaction);
+  const condicao = await condicoesRepo.Create(
+    { descricao: 'À Vista', juroCondPag: 0, multaCondPag: 0, descontoCondPag: 0, parcelas: [] },
+    1,
+    transaction
+  );
+  const cliente = await clientesRepo.Create(
+    {
+      tipoPessoa: 'FISICA',
+      cliente: 'Cliente Teste',
+      codCidade: codCidade,
+      codCondDePag: condicao.codCondDePag,
+      enderecoCl: 'Rua X',
+      bairroCl: 'Centro',
+      cepCl: '13000000',
+      foneCl: '19999999999',
+    } as never,
+    1,
+    transaction
+  );
+  const aparelho = await aparelhosRepo.Create(
+    { modelo: 'Inspiron 15', voltagem: 'Bivolt', garantia: '12 meses' },
+    1,
+    transaction
+  );
+
+  return osRepo.Create(
+    {
+      codCliente: cliente.codCliente,
+      atendente: 'Ana',
+      defeito: 'Não liga',
+      tipoOdS: 'Garantia',
+      codAparelho: aparelho.codAparelho,
+    },
+    1,
+    transaction
+  );
+}
+
+describe('ProcedimentosOdSRepository (rollback)', () => {
+  afterAll(async () => {
+    await sql.end();
+  });
+
+  it('CreateEstrutura insere a linha só com procedimento e ordem, checagem nasce nula', async () => {
+    await withTestTransaction(async (transaction) => {
+      const os = await CriarOSDeTeste(transaction);
+      const procedimento = await procedimentosRepo.Create(
+        { procedimento: 'Testar bateria' },
         1,
         transaction
-    );
-    const aparelho = await aparelhosRepo.Create
-    ( { modelo: 'Inspiron 15', voltagem: 'Bivolt', garantia: '12 meses' }, 1, transaction );
+      );
 
-    return osRepo.Create
-    (
+      const linha = await procedimentosOdSRepo.CreateEstrutura(
+        os.numOdS,
+        { codProcedimento: procedimento.codProcedimento, ordem: 1 },
+        1,
+        transaction
+      );
+
+      expect(linha.ordem).toBe(1);
+      expect(linha.posicao).toBeNull();
+      expect(linha.checagem).toBeNull();
+      expect(linha.dthFim).toBeNull();
+    });
+  });
+
+  it('ListByOS retorna a checklist ordenada pela coluna ordem', async () => {
+    await withTestTransaction(async (transaction) => {
+      const os = await CriarOSDeTeste(transaction);
+      const primeiro = await procedimentosRepo.Create(
+        { procedimento: 'Testar bateria' },
+        1,
+        transaction
+      );
+      const segundo = await procedimentosRepo.Create(
+        { procedimento: 'Limpar cooler' },
+        1,
+        transaction
+      );
+
+      await procedimentosOdSRepo.CreateEstrutura(
+        os.numOdS,
+        { codProcedimento: segundo.codProcedimento, ordem: 2 },
+        1,
+        transaction
+      );
+      await procedimentosOdSRepo.CreateEstrutura(
+        os.numOdS,
+        { codProcedimento: primeiro.codProcedimento, ordem: 1 },
+        1,
+        transaction
+      );
+
+      const lista = await procedimentosOdSRepo.ListByOS(os.numOdS, transaction);
+
+      expect(lista.map((item) => item.codProcedimento)).toEqual([
+        primeiro.codProcedimento,
+        segundo.codProcedimento,
+      ]);
+    });
+  });
+
+  it('UpdateOrdem troca a posição de um item sem tocar nos campos de checagem', async () => {
+    await withTestTransaction(async (transaction) => {
+      const os = await CriarOSDeTeste(transaction);
+      const procedimento = await procedimentosRepo.Create(
+        { procedimento: 'Testar bateria' },
+        1,
+        transaction
+      );
+      await procedimentosOdSRepo.CreateEstrutura(
+        os.numOdS,
+        { codProcedimento: procedimento.codProcedimento, ordem: 1 },
+        1,
+        transaction
+      );
+
+      const atualizada = await procedimentosOdSRepo.UpdateOrdem(
+        os.numOdS,
+        procedimento.codProcedimento,
+        3,
+        1,
+        transaction
+      );
+
+      expect(atualizada?.ordem).toBe(3);
+      expect(atualizada?.checagem).toBeNull();
+    });
+  });
+
+  it('UpdateChecagem preenche os campos de execução sem alterar a ordem', async () => {
+    await withTestTransaction(async (transaction) => {
+      const os = await CriarOSDeTeste(transaction);
+      const procedimento = await procedimentosRepo.Create(
+        { procedimento: 'Testar bateria' },
+        1,
+        transaction
+      );
+      await procedimentosOdSRepo.CreateEstrutura(
+        os.numOdS,
+        { codProcedimento: procedimento.codProcedimento, ordem: 5 },
+        1,
+        transaction
+      );
+
+      const dthFim = new Date('2026-01-10T10:00:00Z');
+      const atualizada = await procedimentosOdSRepo.UpdateChecagem(
+        os.numOdS,
+        procedimento.codProcedimento,
         {
-            codCliente: cliente.codCliente, atendente: 'Ana',
-            defeito: 'Não liga', tipoOdS: 'Garantia',
-            codAparelho: aparelho.codAparelho,
+          codProcedimento: procedimento.codProcedimento,
+          posicao: 'Embaixo',
+          checagem: true,
+          dthFim,
+          obsProcedimento: null,
         },
         1,
         transaction
-    );
-}
+      );
 
-describe ( 'ProcedimentosOdSRepository (rollback)', () =>
-{
-    afterAll ( async () =>
-    {
-        await sql.end();
+      expect(atualizada?.posicao).toBe('Embaixo');
+      expect(atualizada?.checagem).toBe(true);
+      expect(atualizada?.dthFim?.toISOString()).toBe(dthFim.toISOString());
+      expect(atualizada?.ordem).toBe(5);
     });
+  });
 
-    it ( 'CreateEstrutura insere a linha só com procedimento e ordem, checagem nasce nula', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
+  it('UpdateChecagem aceita posição ausente (campo opcional) e grava nulo', async () => {
+    await withTestTransaction(async (transaction) => {
+      const os = await CriarOSDeTeste(transaction);
+      const procedimento = await procedimentosRepo.Create(
+        { procedimento: 'Testar fonte' },
+        1,
+        transaction
+      );
+      await procedimentosOdSRepo.CreateEstrutura(
+        os.numOdS,
+        { codProcedimento: procedimento.codProcedimento, ordem: 1 },
+        1,
+        transaction
+      );
+
+      const atualizada = await procedimentosOdSRepo.UpdateChecagem(
+        os.numOdS,
+        procedimento.codProcedimento,
         {
-            const os = await CriarOSDeTeste ( transaction );
-            const procedimento = await procedimentosRepo.Create ( { procedimento: 'Testar bateria' }, 1, transaction );
+          codProcedimento: procedimento.codProcedimento,
+          posicao: null,
+          checagem: true,
+          dthFim: new Date('2026-01-10T10:00:00Z'),
+        },
+        1,
+        transaction
+      );
 
-            const linha = await procedimentosOdSRepo.CreateEstrutura
-            ( os.numOdS, { codProcedimento: procedimento.codProcedimento, ordem: 1 }, 1, transaction );
-
-            expect ( linha.ordem ).toBe ( 1 );
-            expect ( linha.posicao ).toBeNull();
-            expect ( linha.checagem ).toBeNull();
-            expect ( linha.dthFim ).toBeNull();
-        });
+      expect(atualizada?.posicao).toBeNull();
+      expect(atualizada?.checagem).toBe(true);
     });
+  });
 
-    it ( 'ListByOS retorna a checklist ordenada pela coluna ordem', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const os = await CriarOSDeTeste ( transaction );
-            const primeiro  = await procedimentosRepo.Create ( { procedimento: 'Testar bateria' }, 1, transaction );
-            const segundo   = await procedimentosRepo.Create ( { procedimento: 'Limpar cooler' }, 1, transaction );
+  it('Delete remove (soft delete) a linha da checklist', async () => {
+    await withTestTransaction(async (transaction) => {
+      const os = await CriarOSDeTeste(transaction);
+      const procedimento = await procedimentosRepo.Create(
+        { procedimento: 'Testar bateria' },
+        1,
+        transaction
+      );
+      await procedimentosOdSRepo.CreateEstrutura(
+        os.numOdS,
+        { codProcedimento: procedimento.codProcedimento, ordem: 1 },
+        1,
+        transaction
+      );
 
-            await procedimentosOdSRepo.CreateEstrutura ( os.numOdS, { codProcedimento: segundo.codProcedimento, ordem: 2 }, 1, transaction );
-            await procedimentosOdSRepo.CreateEstrutura ( os.numOdS, { codProcedimento: primeiro.codProcedimento, ordem: 1 }, 1, transaction );
+      await procedimentosOdSRepo.Delete(os.numOdS, procedimento.codProcedimento, 1, transaction);
 
-            const lista = await procedimentosOdSRepo.ListByOS ( os.numOdS, transaction );
-
-            expect ( lista.map ( ( item ) => item.codProcedimento ) ).toEqual
-            ( [ primeiro.codProcedimento, segundo.codProcedimento ] );
-        });
+      const lista = await procedimentosOdSRepo.ListByOS(os.numOdS, transaction);
+      expect(lista).toEqual([]);
     });
-
-    it ( 'UpdateOrdem troca a posição de um item sem tocar nos campos de checagem', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const os = await CriarOSDeTeste ( transaction );
-            const procedimento = await procedimentosRepo.Create ( { procedimento: 'Testar bateria' }, 1, transaction );
-            await procedimentosOdSRepo.CreateEstrutura ( os.numOdS, { codProcedimento: procedimento.codProcedimento, ordem: 1 }, 1, transaction );
-
-            const atualizada = await procedimentosOdSRepo.UpdateOrdem
-            ( os.numOdS, procedimento.codProcedimento, 3, 1, transaction );
-
-            expect ( atualizada?.ordem ).toBe ( 3 );
-            expect ( atualizada?.checagem ).toBeNull();
-        });
-    });
-
-    it ( 'UpdateChecagem preenche os campos de execução sem alterar a ordem', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const os = await CriarOSDeTeste ( transaction );
-            const procedimento = await procedimentosRepo.Create ( { procedimento: 'Testar bateria' }, 1, transaction );
-            await procedimentosOdSRepo.CreateEstrutura ( os.numOdS, { codProcedimento: procedimento.codProcedimento, ordem: 5 }, 1, transaction );
-
-            const dthFim = new Date ( '2026-01-10T10:00:00Z' );
-            const atualizada = await procedimentosOdSRepo.UpdateChecagem
-            (
-                os.numOdS,
-                procedimento.codProcedimento,
-                { codProcedimento: procedimento.codProcedimento, posicao: 'Embaixo', checagem: true, dthFim, obsProcedimento: null },
-                1,
-                transaction
-            );
-
-            expect ( atualizada?.posicao ).toBe ( 'Embaixo' );
-            expect ( atualizada?.checagem ).toBe ( true );
-            expect ( atualizada?.dthFim?.toISOString() ).toBe ( dthFim.toISOString() );
-            expect ( atualizada?.ordem ).toBe ( 5 );
-        });
-    });
-
-    it ( 'UpdateChecagem aceita posição ausente (campo opcional) e grava nulo', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const os = await CriarOSDeTeste ( transaction );
-            const procedimento = await procedimentosRepo.Create ( { procedimento: 'Testar fonte' }, 1, transaction );
-            await procedimentosOdSRepo.CreateEstrutura ( os.numOdS, { codProcedimento: procedimento.codProcedimento, ordem: 1 }, 1, transaction );
-
-            const atualizada = await procedimentosOdSRepo.UpdateChecagem
-            (
-                os.numOdS,
-                procedimento.codProcedimento,
-                { codProcedimento: procedimento.codProcedimento, posicao: null, checagem: true, dthFim: new Date ( '2026-01-10T10:00:00Z' ) },
-                1,
-                transaction
-            );
-
-            expect ( atualizada?.posicao ).toBeNull();
-            expect ( atualizada?.checagem ).toBe ( true );
-        });
-    });
-
-    it ( 'Delete remove (soft delete) a linha da checklist', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const os = await CriarOSDeTeste ( transaction );
-            const procedimento = await procedimentosRepo.Create ( { procedimento: 'Testar bateria' }, 1, transaction );
-            await procedimentosOdSRepo.CreateEstrutura ( os.numOdS, { codProcedimento: procedimento.codProcedimento, ordem: 1 }, 1, transaction );
-
-            await procedimentosOdSRepo.Delete ( os.numOdS, procedimento.codProcedimento, 1, transaction );
-
-            const lista = await procedimentosOdSRepo.ListByOS ( os.numOdS, transaction );
-            expect ( lista ).toEqual ( [] );
-        });
-    });
+  });
 });

@@ -3,159 +3,98 @@ import { ContasReceberService } from './contasReceber.service';
 import type { ContaAReceberId } from './contasReceber.repository';
 import { chaveContaAReceberSchema } from './contasReceber.schema';
 
-function ExtrairId ( req: Request ): ContaAReceberId
-{
-    return {
-        numero:  String ( req.params.numero ),
-        modelo:  String ( req.params.modelo ),
-        serie:   String ( req.params.serie ),
-        codCliente: Number ( req.params.codCliente ),
-        parcela: Number ( req.params.parcela ),
-    };
+function ExtrairId(req: Request): ContaAReceberId {
+  return {
+    numero: String(req.params.numero),
+    modelo: String(req.params.modelo),
+    serie: String(req.params.serie),
+    codCliente: Number(req.params.codCliente),
+    parcela: Number(req.params.parcela),
+  };
 }
 
-export class ContasReceberController
-{
-    constructor
-    (
-        private readonly service: ContasReceberService = new ContasReceberService()
-    ) {}
+export class ContasReceberController {
+  constructor(private readonly service: ContasReceberService = new ContasReceberService()) {}
 
-    ListContasController = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) =>
-    {
-        try
-        {
-            const limit = Math.min ( Number ( req.query.limit ) || 50, 100 );
+  ListContasController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const limit = Math.min(Number(req.query.limit) || 50, 100);
 
-            const { afterNumero, afterModelo, afterSerie, afterCodCliente, afterParcela } = req.query;
-            const afterCursor = ( afterNumero && afterModelo && afterSerie && afterCodCliente && afterParcela )
-                ? {
-                    numero:  String ( afterNumero ),
-                    modelo:  String ( afterModelo ),
-                    serie:   String ( afterSerie ),
-                    codCliente: Number ( afterCodCliente ),
-                    parcela: Number ( afterParcela ),
-                }
-                : undefined;
-
-            res.status ( 200 ).json ( await this.service.ListContas ( limit, afterCursor ) );
-        }
-        catch ( err )
-        {
-            next ( err );
-        }
-    }
-
-    ValidarChaveController = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) =>
-    {
-        try
-        {
-            const resultado = chaveContaAReceberSchema.safeParse ( req.query );
-
-            if ( !resultado.success )
-            {
-                const erros: Record < string, string > = {};
-
-                for ( const issue of resultado.error.issues )
-                {
-                    const campo = String ( issue.path[ 0 ] ?? '_' );
-                    if ( !( campo in erros ) )
-                    {
-                        erros[ campo ] = issue.message;
-                    }
-                }
-
-                const mensagem = resultado.error.issues.map ( ( issue ) => issue.message ).join ( '; ' );
-
-                res.status ( 400 ).json ( { mensagem, erros } );
-                return;
+      const { afterNumero, afterModelo, afterSerie, afterCodCliente, afterParcela } = req.query;
+      const afterCursor =
+        afterNumero && afterModelo && afterSerie && afterCodCliente && afterParcela
+          ? {
+              numero: String(afterNumero),
+              modelo: String(afterModelo),
+              serie: String(afterSerie),
+              codCliente: Number(afterCodCliente),
+              parcela: Number(afterParcela),
             }
+          : undefined;
 
-            res.status ( 200 ).json ( await this.service.ValidarChave ( resultado.data ) );
-        }
-        catch ( err )
-        {
-            next ( err );
-        }
+      res.status(200).json(await this.service.ListContas(limit, afterCursor));
+    } catch (err) {
+      next(err);
     }
+  };
 
-    CalcularTotalController = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) =>
-    {
-        try
-        {
-            res.status ( 200 ).json ( this.service.CalcularTotal ( req.body ) );
-        }
-        catch ( err )
-        {
-            next ( err );
-        }
-    }
+  ValidarChaveController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const resultado = chaveContaAReceberSchema.safeParse(req.query);
 
-    GetByIdContasController = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) =>
-    {
-        try
-        {
-            res.status ( 200 ).json ( await this.service.FindConta ( ExtrairId ( req ) ) );
-        }
-        catch ( err )
-        {
-            next ( err );
-        }
-    }
+      if (!resultado.success) {
+        const erros: Record<string, string> = {};
 
-    CreateContaController = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) =>
-    {
-        try
-        {
-            res.status ( 201 ).json ( await this.service.CreateConta ( req.body, req.codUser! ) );
+        for (const issue of resultado.error.issues) {
+          const campo = String(issue.path[0] ?? '_');
+          if (!(campo in erros)) {
+            erros[campo] = issue.message;
+          }
         }
-        catch ( err )
-        {
-            next ( err );
-        }
-    }
 
-    CancelarContaController = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) =>
-    {
-        try
-        {
-            res.status ( 200 ).json
-            (
-                await this.service.CancelarConta
-                (
-                    ExtrairId ( req ),
-                    req.body.justificativaCancelamento,
-                    req.codUser!
-                )
-            );
-        }
-        catch ( err )
-        {
-            next ( err );
-        }
+        const mensagem = resultado.error.issues.map((issue) => issue.message).join('; ');
+
+        res.status(400).json({ mensagem, erros });
+        return;
+      }
+
+      res.status(200).json(await this.service.ValidarChave(resultado.data));
+    } catch (err) {
+      next(err);
     }
+  };
+
+  CalcularTotalController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.status(200).json(this.service.CalcularTotal(req.body));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  GetByIdContasController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.status(200).json(await this.service.FindConta(ExtrairId(req)));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  PreviaBaixaController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.status(200).json(await this.service.PreviaBaixa(ExtrairId(req), req.body.dtBaixa));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  BaixarContaController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res
+        .status(200)
+        .json(await this.service.BaixarConta(ExtrairId(req), req.body.dtBaixa, req.codUser!));
+    } catch (err) {
+      next(err);
+    }
+  };
 }

@@ -19,8 +19,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         TRUNCATE "VeiculoNfe", "ProdutoNfe", "NotasFiscaisEletronicas";
 
         ALTER TABLE "NotasFiscaisEletronicas"
@@ -81,14 +81,14 @@ export const up = ( pgm ) => {
             ALTER COLUMN "prodVlrDescNfe"  SET NOT NULL,
             ALTER COLUMN "prodAliqIcmsNfe" SET NOT NULL,
             ALTER COLUMN "prodAliqIpiNfe"  SET NOT NULL;
-    ` );
+    `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         TRUNCATE "VeiculoNfe", "ProdutoNfe", "NotasFiscaisEletronicas";
 
         ALTER TABLE "ProdutoNfe"
@@ -151,5 +151,5 @@ export const down = ( pgm ) => {
             ON "NotasFiscaisEletronicas" ( "codTransportadora" );
         CREATE INDEX "NotasFiscaisEletronicas_codProduto_idx"
             ON "NotasFiscaisEletronicas" ( "codProduto" );
-    ` );
+    `);
 };

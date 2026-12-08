@@ -24,7 +24,7 @@ export default interface CompraParcelas {
 
   valor: string;
 
-  dtVencimento: Date;
+  dtVencimento: string;
 
   dtCriacao: Date;
 
@@ -49,7 +49,7 @@ export interface CompraParcelasInitializer {
 
   valor: string;
 
-  dtVencimento: Date;
+  dtVencimento: string;
 
   /** Default value: CURRENT_TIMESTAMP */
   dtCriacao?: Date;
@@ -76,7 +76,7 @@ export interface CompraParcelasMutator {
 
   valor?: string;
 
-  dtVencimento?: Date;
+  dtVencimento?: string;
 
   dtCriacao?: Date;
 

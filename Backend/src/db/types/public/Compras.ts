@@ -36,9 +36,9 @@ export default interface Compras {
 
   isActive: boolean;
 
-  dtChegada: Date;
+  dtChegada: string;
 
-  dtEmissao: Date;
+  dtEmissao: string;
 
   dtEntrada: Date;
 
@@ -76,9 +76,9 @@ export interface ComprasInitializer {
   /** Default value: true */
   isActive?: boolean;
 
-  dtChegada: Date;
+  dtChegada: string;
 
-  dtEmissao: Date;
+  dtEmissao: string;
 
   dtEntrada: Date;
 
@@ -113,9 +113,9 @@ export interface ComprasMutator {
 
   isActive?: boolean;
 
-  dtChegada?: Date;
+  dtChegada?: string;
 
-  dtEmissao?: Date;
+  dtEmissao?: string;
 
   dtEntrada?: Date;
 

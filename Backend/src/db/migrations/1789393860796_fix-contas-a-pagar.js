@@ -15,8 +15,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     -- "ContasAPagar": adiciona as colunas da chave natural composta (documento + parcela)
     ALTER TABLE "ContasAPagar"
       ADD COLUMN "numero"  VARCHAR(8) NOT NULL,
@@ -48,14 +48,14 @@ export const up = ( pgm ) => {
       ADD CONSTRAINT "ContasAPagar_codFormaDePag_fkey"
       FOREIGN KEY ( "codFormaDePag" ) REFERENCES "FormaDePagamento" ( "codFormaDePag" )
       ON DELETE RESTRICT ON UPDATE CASCADE;
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     -- "ContasAPagar": desfaz o vínculo com a forma de pagamento
     ALTER TABLE "ContasAPagar"
       DROP CONSTRAINT "ContasAPagar_codFormaDePag_fkey",
@@ -88,5 +88,5 @@ export const down = ( pgm ) => {
       DROP COLUMN "modelo",
       DROP COLUMN "serie",
       DROP COLUMN "parcela";
-  ` );
+  `);
 };

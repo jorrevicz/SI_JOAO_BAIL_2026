@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import
-{
+import {
   getSortedRowModel,
   type Row,
   type RowData,
@@ -10,28 +9,21 @@ import
 } from '@tanstack/react-table';
 
 // Aceita uma coluna ou várias (ordenação composta, na ordem informada).
-export function useTabelaOrdenada ( colunasPadrao: string | string[] )
-{
-  const [ sorting, setSorting ] = useState < SortingState >
-  (
-    [ colunasPadrao ].flat().map ( ( id ) => ( { id, desc: false } ) )
+export function useTabelaOrdenada(colunasPadrao: string | string[]) {
+  const [sorting, setSorting] = useState<SortingState>(
+    [colunasPadrao].flat().map((id) => ({ id, desc: false }))
   );
 
   return { sorting, setSorting };
 }
 
-function estaInativo < TData > ( row: Row < TData > )
-{
-  return ( row.original as { isActive?: boolean | null } ).isActive === false;
+function estaInativo<TData>(row: Row<TData>) {
+  return (row.original as { isActive?: boolean | null }).isActive === false;
 }
 
 // Mantém a ordem relativa e só desloca os inativos para o fim.
-function inativosAoFinal < TData > ( rows: Row < TData >[] )
-{
-  return [
-    ...rows.filter ( ( row ) => !estaInativo ( row ) ),
-    ...rows.filter ( ( row ) => estaInativo ( row ) ),
-  ];
+function inativosAoFinal<TData>(rows: Row<TData>[]) {
+  return [...rows.filter((row) => !estaInativo(row)), ...rows.filter((row) => estaInativo(row))];
 }
 
 /**
@@ -40,26 +32,21 @@ function inativosAoFinal < TData > ( rows: Row < TData >[] )
  * lista (antes da paginação, então eles ficam nas últimas páginas). O resultado é
  * memorizado pelo modelo de origem para não recriar as linhas a cada renderização.
  */
-export function getSortedRowModelInativosAoFinal < TData extends RowData > ()
-{
-  return ( table: Table < TData > ) =>
-  {
-    const ordenarLinhas = getSortedRowModel < TData > () ( table );
-    let modeloAnterior: RowModel < TData > | undefined;
-    let resultadoAnterior: RowModel < TData > | undefined;
+export function getSortedRowModelInativosAoFinal<TData extends RowData>() {
+  return (table: Table<TData>) => {
+    const ordenarLinhas = getSortedRowModel<TData>()(table);
+    let modeloAnterior: RowModel<TData> | undefined;
+    let resultadoAnterior: RowModel<TData> | undefined;
 
-    return () =>
-    {
+    return () => {
       const modelo = ordenarLinhas();
 
-      if ( modelo !== modeloAnterior || !resultadoAnterior )
-      {
-        modeloAnterior    = modelo;
-        resultadoAnterior =
-        {
-          rows:      inativosAoFinal ( modelo.rows ),
-          flatRows:  inativosAoFinal ( modelo.flatRows ),
-          rowsById:  modelo.rowsById,
+      if (modelo !== modeloAnterior || !resultadoAnterior) {
+        modeloAnterior = modelo;
+        resultadoAnterior = {
+          rows: inativosAoFinal(modelo.rows),
+          flatRows: inativosAoFinal(modelo.flatRows),
+          rowsById: modelo.rowsById,
         };
       }
 

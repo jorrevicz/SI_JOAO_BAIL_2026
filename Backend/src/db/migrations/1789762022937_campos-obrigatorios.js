@@ -10,8 +10,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     -- Clientes — tipo de pessoa, CEP e telefone
     UPDATE "Clientes" SET "tipoPessoa" = 'FISICA' WHERE "tipoPessoa" IS NULL;
     UPDATE "Clientes" SET "cepCl"      = '00000000' WHERE "cepCl" IS NULL;
@@ -77,14 +77,14 @@ export const up = ( pgm ) => {
     UPDATE "FormaDePagamento" SET "prazoCompensacao" = 0 WHERE "prazoCompensacao" IS NULL;
     ALTER TABLE "FormaDePagamento"
       ALTER COLUMN "prazoCompensacao" SET NOT NULL;
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Clientes"
       ALTER COLUMN "tipoPessoa" DROP NOT NULL,
       ALTER COLUMN "cepCl"      DROP NOT NULL,
@@ -121,5 +121,5 @@ export const down = ( pgm ) => {
 
     ALTER TABLE "FormaDePagamento"
       ALTER COLUMN "prazoCompensacao" DROP NOT NULL;
-  ` );
+  `);
 };

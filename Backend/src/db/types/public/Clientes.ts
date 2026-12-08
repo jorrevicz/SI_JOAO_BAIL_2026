@@ -14,7 +14,7 @@ export default interface Clientes {
 
   codCidade: CidadesCodCidade;
 
-  codCondDePag: CondicaoDePagamentoCodCondDePag | null;
+  codCondDePag: CondicaoDePagamentoCodCondDePag;
 
   cliente: string;
 
@@ -42,9 +42,9 @@ export default interface Clientes {
 
   rg: string | null;
 
-  dtNascimento: Date | null;
+  dtNascimento: string | null;
 
-  dtFundacao: Date | null;
+  dtFundacao: string | null;
 
   genero: Genero | null;
 
@@ -54,7 +54,7 @@ export default interface Clientes {
 
   cpfCnpjCl: string | null;
 
-  inscEstCl: string | null;
+  inscEstClSubTrib: string | null;
 
   numeroCl: number | null;
 }
@@ -65,7 +65,7 @@ export interface ClientesInitializer {
 
   codCidade: CidadesCodCidade;
 
-  codCondDePag?: CondicaoDePagamentoCodCondDePag | null;
+  codCondDePag: CondicaoDePagamentoCodCondDePag;
 
   cliente: string;
 
@@ -96,9 +96,9 @@ export interface ClientesInitializer {
 
   rg?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 
@@ -108,7 +108,7 @@ export interface ClientesInitializer {
 
   cpfCnpjCl?: string | null;
 
-  inscEstCl?: string | null;
+  inscEstClSubTrib?: string | null;
 
   numeroCl?: number | null;
 }
@@ -119,7 +119,7 @@ export interface ClientesMutator {
 
   codCidade?: CidadesCodCidade;
 
-  codCondDePag?: CondicaoDePagamentoCodCondDePag | null;
+  codCondDePag?: CondicaoDePagamentoCodCondDePag;
 
   cliente?: string;
 
@@ -147,9 +147,9 @@ export interface ClientesMutator {
 
   rg?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 
@@ -159,7 +159,7 @@ export interface ClientesMutator {
 
   cpfCnpjCl?: string | null;
 
-  inscEstCl?: string | null;
+  inscEstClSubTrib?: string | null;
 
   numeroCl?: number | null;
 }

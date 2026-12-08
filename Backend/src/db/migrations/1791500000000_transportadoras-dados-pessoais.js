@@ -13,8 +13,8 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Transportadoras"
       ADD COLUMN "bairroTransp" VARCHAR(100),
       ADD COLUMN "cepTransp"    VARCHAR(8),
@@ -26,7 +26,7 @@ export const up = ( pgm ) => {
       ADD COLUMN "dtNascimento" DATE,
       ADD COLUMN "dtFundacao"   DATE,
       ADD COLUMN "genero"       "Genero";
-  ` );
+  `);
 };
 
 /**
@@ -34,8 +34,8 @@ export const up = ( pgm ) => {
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Transportadoras"
       DROP COLUMN "genero",
       DROP COLUMN "dtFundacao",
@@ -47,5 +47,5 @@ export const down = ( pgm ) => {
       DROP COLUMN "foneTransp",
       DROP COLUMN "cepTransp",
       DROP COLUMN "bairroTransp";
-  ` );
+  `);
 };

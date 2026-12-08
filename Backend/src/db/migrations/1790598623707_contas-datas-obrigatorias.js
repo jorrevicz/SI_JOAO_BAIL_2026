@@ -13,8 +13,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     -- ContasAPagar
     UPDATE "ContasAPagar" SET "dtEmissao" = "dtCriacao"::date WHERE "dtEmissao" IS NULL;
     UPDATE "ContasAPagar" SET "dtVencimento" = "dtEmissao" WHERE "dtVencimento" IS NULL;
@@ -28,14 +28,14 @@ export const up = ( pgm ) => {
     ALTER TABLE "ContasAReceber"
       ALTER COLUMN "dtEmissao"    SET NOT NULL,
       ALTER COLUMN "dtVencimento" SET NOT NULL;
-  ` );
+  `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "ContasAPagar"
       ALTER COLUMN "dtEmissao"    DROP NOT NULL,
       ALTER COLUMN "dtVencimento" DROP NOT NULL;
@@ -43,5 +43,5 @@ export const down = ( pgm ) => {
     ALTER TABLE "ContasAReceber"
       ALTER COLUMN "dtEmissao"    DROP NOT NULL,
       ALTER COLUMN "dtVencimento" DROP NOT NULL;
-  ` );
+  `);
 };

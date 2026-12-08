@@ -60,7 +60,7 @@ Pessoas/empresas com quem a empresa transaciona. Todos referenciam **Cidade**
 - **Liga-se a:** [Produtos](#3-produtos-e-catálogo) (via [ProdutoFornecedor](#produtofornecedor)), [Contas a Pagar](#contasapagar), [Compras](#6-compras), [NF-e](#7-fiscal-nf-e).
 
 ### Clientes
-- **Atributos:** `codCliente`, `codCidade`, `codCondDePag`, `cliente`, `enderecoCl`, `numeroCl`, `bairroCl`, `cepCl`, `foneCl`, `cpfCnpjCl`, `inscEstCl`, `tipoPessoa`, `apelido`, `nomeFantasia`, `rg`, `dtNascimento`, `dtFundacao`, `genero`, `foneFixo`, `email`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
+- **Atributos:** `codCliente`, `codCidade`, `codCondDePag`, `cliente`, `enderecoCl`, `numeroCl`, `bairroCl`, `cepCl`, `foneCl`, `cpfCnpjCl`, `inscEstClSubTrib`, `tipoPessoa`, `apelido`, `nomeFantasia`, `rg`, `dtNascimento`, `dtFundacao`, `genero`, `foneFixo`, `email`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Relacionamento:** referencia **Cidade** (`codCidade`) e **Condição de Pagamento** (`codCondDePag`).
 - **Operações:** `consultarClientes()`, `adicionarCliente()`, `editarCliente()`, `removerCliente()`
 - **Liga-se a:** [Contas a Receber](#contasareceber), [NF-e](#7-fiscal-nf-e).
@@ -70,13 +70,15 @@ Pessoas/empresas com quem a empresa transaciona. Todos referenciam **Cidade**
 > e `genero` (enum `Genero`: `MASCULINO`/`FEMININO`/`OUTRO`). **Jurídica:** `nomeFantasia` e `dtFundacao`.
 > **Todos esses campos do tipo de pessoa são anuláveis** — nenhum é obrigatório, nem no Zod nem no
 > formulário; quando informados, só o formato é validado. Continuam obrigatórios, para os dois tipos,
-> `cpfCnpjCl`/`cpfCnpjForn`/`cpfCnpjTransp` (11 ou 14 dígitos), a inscrição estadual e o `email`;
+> `cpfCnpjCl`/`cpfCnpjForn`/`cpfCnpjTransp` (11 ou 14 dígitos) e o `email`;
+> a inscrição estadual (`inscEstClSubTrib`, `inscEstSubTrib`, `inscEstTranspSubTrib`) é opcional e só existe para
+> pessoa jurídica;
 > `foneFixo` é opcional. Campos do outro tipo são descartados (gravados como `NULL`,
 > `limparCamposDoOutroTipo`). Datas são `DATE`, não podem estar no futuro.
 
 
 ### Transportadoras
-- **Atributos:** `codTransp`, `codCidade`, `codVeiculo`, `transportadora`, `nomeFantasia`, `tipoPessoa`, `enderecoTransp`, `numeroTransp`, `bairroTransp`, `cepTransp`, `foneTransp`, `cpfCnpjTransp`, `inscEstTransp`, `tipoPessoa`, `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero`, `foneFixo`, `email`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
+- **Atributos:** `codTransp`, `codCidade`, `codVeiculo`, `transportadora`, `nomeFantasia`, `tipoPessoa`, `enderecoTransp`, `numeroTransp`, `bairroTransp`, `cepTransp`, `foneTransp`, `cpfCnpjTransp`, `inscEstTranspSubTrib`, `tipoPessoa`, `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero`, `foneFixo`, `email`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Operações:** `consultarTransportadoras()`, `adicionarTransportadora()`, `editarTransportadora()`, `removerTransportadora()`, `consultarVeiculos()`
 - **Liga-se a:** [Veículos](#4-logística-e-veículos), [NF-e](#7-fiscal-nf-e).
 
@@ -88,7 +90,7 @@ Núcleo de mercadorias da empresa (equipamentos, periféricos, acessórios e cor
 removida do escopo do MVP — ver [Modelo de Dados](06-modelo-de-dados.md#princípios-de-modelagem).
 
 ### Produtos
-- **Atributos:** `codProd`, `produto`, `undProduto`, `estoque`, `pesoBruto`, `pesoLiq`, `custoProd`, `custoMedioProd`, `precoVenda`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
+- **Atributos:** `codProd`, `produto`, `undProduto`, `estoque`, `pesoBruto`, `pesoLiq` (a tela o calcula: `pesoBruto` × `estoque`; a coluna não é usada por ela), `custoProd`, `custoMedioProd`, `precoVenda`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Operações:** `consultarProdutos()`, `adicionarProduto()`, `editarProduto()`, `removerProduto()`, `consultarFornecedores()`, `consultarCategorias()`
 - **Campos opcionais (anuláveis):** `custoProd`, `estoque`, `precoVenda`, `pesoBruto` e
   `pesoLiq` podem ficar em branco no cadastro — `null` significa "não informado". Quando
@@ -139,12 +141,12 @@ removida do escopo do MVP — ver [Modelo de Dados](06-modelo-de-dados.md#princ�
 ### Veiculos
 - **Atributos:** `codVeiculo`, `codEstado`, `modeloVeiculo`, `marca`, `placaVeiculo`, `placaMercoSul`, `codAntt`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Operações:** `consultarVeiculos()`, `adicionarVeiculo()`, `editarVeiculo()`, `removerVeiculo()`, `consultarEstados()`
-- **Liga-se a:** [Transportadoras](#transportadoras), [NF-e](#7-fiscal-nf-e) (via [VeiculoNfe](#veiculonfe)).
+- **Liga-se a:** [Transportadoras](#transportadoras), [NF-e](#7-fiscal-nf-e) (via [VeiculoNfeEntradas](#veiculonfeentradas)).
 
-### VeiculoNfe *(associativa Veículo × NF-e — FK puras)*
+### VeiculoNfeEntradas *(associativa Veículo × NF-e — FK puras)*
 - **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`
 - Chave composta (`modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`): a chave da
-  [NF-e](#notasfiscaiseletronicas-nf-e-de-entrada-gerada-a-partir-da-compra--lote-c-5) mais o veículo.
+  [NF-e](#nfeentradas-nf-e-de-entrada-gerada-com-o-lançamento-da-compra) mais o veículo.
 - **Operações:** `vincularVeiculoNfe()`, `desvincularVeiculoNfe()`
 
 ---
@@ -157,6 +159,13 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 ### CondicaoDePagamento
 - **Atributos:** `codCondDePag`, `descricao`, `juroCondPag`, `multaCondPag`, `descontoCondPag`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - **Operações:** `consultarCondicaoPagamento()`, `adicionarCondicaoPagamento()`, `editarCondicaoPagamento()`, `consultarParcelas()`, `removerCondicaoPagamento()`
+- **Percentuais (`DECIMAL(5,2)`, em %):** `juroCondPag` refere-se ao **parcelamento** (um
+  parcelamento pode ou não ter juros), independente de atraso: é a taxa **por parcela**
+  aplicada pela Tabela Price ponderada na geração das parcelas da compra
+  ([RN022](07-casos-de-uso.md#gerenciar-compras)) e separada em `ContasAPagar.juro`; `multaCondPag` e
+  `descontoCondPag` são aplicados **na baixa** de cada conta a pagar gerada pela compra —
+  multa se paga depois do vencimento, desconto se paga antes, nenhum no dia (ver RN009 de
+  [Gerenciar Contas a Pagar](07-casos-de-uso.md#gerenciar-contas-a-pagar)).
 - **Invariantes do plano de parcelamento** (validadas no backend, Zod):
   - Toda condição deve ter **≥ 1 parcela** (RN003).
   - Os `numDias` das parcelas devem ser **estritamente crescentes** — sem dias repetidos (RN004).
@@ -195,8 +204,13 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 - `dtVencimento` e `valor` são a nomenclatura unificada dos antigos `vencFatura`/`vlrFatura`
   — mesmo nome usado em `ContasAReceber`.
 - `juro`, `desconto` e `multa` são os encargos apurados no título. `valorBaixa` e `dtBaixa`
-  registram o valor e a data em que o título foi efetivamente quitado — **obrigatórios no
-  cadastro**: a conta nasce já baixada (sem estado "em aberto") e não há baixa posterior. `justificativaCancelamento`
+  registram o valor e a data em que o título foi efetivamente quitado — **nulos até a
+  baixa**: a conta é **gerada automaticamente em aberto** por `adicionarCompra()` (uma por parcela da compra,
+  com `dtVencimento` e `codFormaDePag` da parcela, `valor` = amortização e `juro` = juro daquela parcela
+  (a soma é a prestação; juro 0 se a condição não tiver juros), `desconto`/`multa` = 0); o responsável
+  financeiro a consulta e registra a baixa (`registrarBaixa()`) informando a `dtBaixa` — o
+  Backend calcula a `multa` (atraso) ou o `desconto` (antecipação) pelos percentuais da
+  condição da compra e grava o `valorBaixa` (valor + juro + multa − desconto). `justificativaCancelamento`
   é preenchida pelo cancelamento da **compra** do mesmo documento, com a justificativa dela.
 - **Exclusão só pela compra cancelada:** não há edição, baixa, exclusão nem cancelamento
   avulso de conta a pagar (nem pela API — `PATCH .../cancelar` removido —, nem por botão na
@@ -208,7 +222,7 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
   fornecedor + `parcela`). Conta a pagar sem compra correspondente não pode ser excluída.
 - **Ordenação da listagem:** fornecedor → número da nota (`numero`) → número da parcela (`parcela`).
 - `vlrTotal` *(calculado, não persistido — 3FN)* — `valor + juro + multa − desconto`, calculado pelo Backend a cada leitura (`shared/conta/contaTotal.ts`) e devolvido junto da conta; `POST .../calcular` dá a prévia ao formulário, que o exibe sob os campos de valor e encargos.
-- **Operações:** `consultarContasPagar()`, `adicionarContaPagar()` (já baixada); a exclusão é interna a `cancelarCompra()` (`CancelarContasDaCompra`)
+- **Operações:** `consultarContasPagar()`, `registrarBaixa()` (financeiro); a criação é interna a `adicionarCompra()` (uma conta por parcela, sem cadastro manual); a exclusão é interna a `cancelarCompra()` (`CancelarContasDaCompra`)
 
 ### ContasAReceber
 - **Atributos:** `numero`, `modelo`, `serie`, `parcela`, `codCliente`, `codFormaDePag`, `dtVencimento`, `valor`, `juro`, `desconto`, `multa`, `valorBaixa`, `dtBaixa`, `justificativaCancelamento`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
@@ -223,16 +237,25 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 - `dtVencimento` e `valor` são a nomenclatura unificada dos antigos `vencRecibo`/`vlrRecibo`
   — mesmo nome usado em `ContasAPagar`.
 - `juro`, `desconto` e `multa` são os encargos apurados no título. `valorBaixa` e `dtBaixa`
-  registram o valor e a data em que o título foi efetivamente quitado — **obrigatórios no
-  cadastro**: a conta nasce já baixada (sem estado "em aberto").
-  `justificativaCancelamento` é preenchida por `cancelarContaReceber()` (mesma dinâmica de
-  `Compras`/`ContasAPagar`).
-- **Cancelamento:** `cancelarContaReceber()` é a única operação após o cadastro (sem edição,
-  exclusão ou baixa) e vale mesmo para conta baixada, uma única vez; exige também **reautenticação** do usuário (RN003 transversal, ver
-  [Segurança](08-seguranca-e-autenticacao.md#reautenticação-para-cancelamento-rn003)).
+  registram o valor e a data da quitação — **nulos enquanto a conta está em aberto**.
+  `justificativaCancelamento` é preenchida no cancelamento pela origem.
+- **Geração, baixa e cancelamento:** não há cadastro nem cancelamento avulso. A conta é gerada
+  em aberto pela origem (Vendas; encerramento da OS, adiado) e cancelada só por ela; a única operação
+  do usuário é a baixa, uma vez, que grava `valorBaixa` = `vlrTotal`.
 - **Ordenação da listagem:** cliente → número da nota (`numero`) → número da parcela (`parcela`).
 - `vlrTotal` *(calculado, não persistido — 3FN)* — `valor + juro + multa − desconto`, calculado pelo Backend a cada leitura (`shared/conta/contaTotal.ts`) e devolvido junto da conta; `POST .../calcular` dá a prévia ao formulário, que o exibe sob os campos de valor e encargos.
-- **Operações:** `consultarContasReceber()`, `adicionarContaReceber()` (já baixada), `cancelarContaReceber()`
+- **Operações:** `consultarContasReceber()`, `registrarBaixa()`; criação e cancelamento são internos à origem
+
+---
+
+## Vendas *(Fase 5 — backend implementado)*
+
+### Vendas
+- **Atributos:** `numero`, `modelo`, `serie`, `codCliente`, `codTransp`, `codCondDePag`, `dtEmissao`, `dtSaida`, `frete`, `seguro`, `despesas`, `justificativaCancelamento` e auditoria; itens em `VendaProduto` e parcelas em `VendaParcelas`.
+- Chave (`numero`, `modelo`, `serie`, `codCliente`). O documento é emitido pela empresa: (`modelo`, `serie`, `numero`) não se repete entre clientes, nem após cancelamento.
+- `vlrTotal` não é persistido: produtos + frete + seguro + despesas, calculado a cada leitura.
+- **Lançamento (`adicionarVenda()`):** o `numero` é informado pelo usuário e a chave é validada antes (`validarChave()`, `GET /api/vendas/validar`; 409 se o documento já foi usado); preço e unidade do item vêm do produto, travados (só desconto por unidade); baixa o estoque sem alterar o custo médio; na mesma transação gera a NF-e de saída e uma Conta a Receber por parcela (`valor` = amortização, `juro` = juro da parcela).
+- **Operações:** `consultarVendas()`, `simularVenda()`, `gerarParcelas()`, `adicionarVenda()`, `cancelarVenda()` (desativa venda, NF-e e contas e devolve o estoque sem alterar o custo médio; 409 se alguma parcela foi recebida).
 
 ---
 
@@ -251,7 +274,9 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
   `CompraProduto` o replica na FK composta para `Compras`.
 - `dtChegada`, `dtEmissao` e `dtEntrada` — datas de chegada da mercadoria, emissão do
   documento de compra e da operação de entrada (registro no estoque), respectivamente;
-  a data da operação equivale à entrada da compra (RN018). `dtEmissao`, `dtChegada` e
+  a data da operação equivale à entrada da compra (RN018). `dtEmissao` e `dtChegada` são
+  datas só com dia, mês e ano (`AAAA-MM-DD`, sem horário nem fuso); `dtEntrada` segue
+  com data e hora. `dtEmissao`, `dtChegada` e
   `dtEntrada` são obrigatórias; `dtEntrada` é preenchida com a data da operação no cadastro,
   que já é o lançamento.
 - **Sem estado "aberto" (RN013):** a compra não tem rascunho nem edição e **não há coluna
@@ -260,8 +285,8 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
 - **Lançamento (`adicionarCompra()`):** o cadastro é o lançamento; numa única transação, soma a `quantidade`
   de cada item ao `estoque` do produto, recalcula `custoMedioProd` (média ponderada; se
   ainda for 0, a média parte de `custoProd`), grava `custoProd` com o custo unitário do
-  item e preenche `dtEntrada` (além de gravar cabeçalho, itens e parcelas). **Não gera Contas a Pagar** — os títulos continuam
-  cadastrados manualmente. Cancelar uma compra lançada estorna estoque e custo médio.
+  item e preenche `dtEntrada` (além de gravar cabeçalho, itens e parcelas). **Gera uma Conta a Pagar por parcela da compra**
+  (em aberto, na mesma transação). Cancelar uma compra lançada estorna estoque e custo médio.
 - **Totais e fechamento (RN012, RN015):** o total dos produtos aparece logo após a
   tabela de itens; o total da compra vem depois dos subtotais; ao final, o formulário
   apresenta **saldo** e **preço de venda**.
@@ -283,7 +308,8 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
   Backend a cada leitura a partir dos itens e das despesas e só exibido ao Frontend: **total dos produtos** (Σ `quantidade × valorUnitario −
   desconto` de cada `CompraProduto`) **+ `frete` + `seguro` + `despesas`**. Os encargos
   da condição de pagamento (`juroCondPag`/`multaCondPag`/`descontoCondPag`) **não**
-  entram no total — aplicam-se a títulos em atraso, não ao valor da compra. É o campo
+  entram no total — o juro vai para as parcelas e para o `juro` das contas a pagar (RN022), e
+  multa e desconto aplicam-se na baixa de cada conta, não ao valor da compra. É o campo
   exibido como total geral da compra, logo abaixo das despesas.
 - `justificativaCancelamento` — preenchida por `cancelarCompra()`, registra o motivo do
   cancelamento da compra; `cancelarCompra()` exige **reautenticação** do usuário
@@ -300,18 +326,22 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
   no formulário e podem ser **ajustadas só para a compra**, sem alterar a condição nem
   suas `Parcelas` originais (RN023). Ficam persistidas em `CompraParcelas` (ver abaixo),
   gravadas junto com a compra e sem edição posterior, como `CompraProduto`; a compra
-  exige **≥ 1 parcela**, vencimentos crescentes e posteriores à emissão e **soma = `vlrTotal`**
-  (400 se divergir). Continua valendo: lançar a compra **não gera Contas a Pagar**.
+  exige **≥ 1 parcela**, vencimentos crescentes e posteriores à emissão e **soma = total a prazo**
+  (`vlrTotal` + juros da condição — RN023; 400 se divergir). Lançar a compra **gera uma Conta a Pagar para cada parcela** (vencimento e forma de pagamento da parcela; a prestação dividida em `valor` = amortização e `juro`).
 - **Validação prévia do documento (RN007):** numa compra nova, `numero`/`modelo`/`serie`
   devem ser validados (formato e inexistência prévia no banco, via
   `validarDocumentoCompra()`) antes de liberar os demais campos do formulário.
 - Compra **não referencia NF-e diretamente** (sem coluna de nota em `Compras`): é a
-  [NF-e](#notasfiscaiseletronicas-nf-e-de-entrada-gerada-a-partir-da-compra--lote-c-5) que
-  usa **a mesma chave da compra** como chave primária (relação 1:1 opcional). A API da
-  compra devolve `situacaoNotaFiscal` (`'Gerada'`, `'Cancelada'` ou `null`), derivada por
-  subconsulta — usada pela RN002/RN003 da tela de Compras. Compra com nota gerada (ativa)
-  não pode ser cancelada (409) até a nota ser cancelada.
-- **Operações:** `consultarCompras()`, `validarDocumentoCompra()`, `adicionarCompra()` (já lança), `cancelarCompra()`, `consultarNotaFiscal()`, `consultarCondicoesPagamento()`, `consultarProdutos()`, `consultarFornecedores()`, `consultarClientes()`, `consultarTransportadoras()`, `realizarCompra()`, `gerarNotaFiscal()`
+  [NF-e](#nfeentradas-nf-e-de-entrada-gerada-com-o-lançamento-da-compra) que
+  usa **a mesma chave da compra** como chave primária (relação 1:1). **Lançar a compra gera
+  a nota** na mesma transação (RN002 de Compras); `fretePorConta` e `infoCompl` são
+  informados no formulário da compra, mas gravados só na nota. A API da compra devolve
+  `situacaoNotaFiscal` (`'Gerada'`, `'Cancelada'` ou `null` — só em dado anterior à
+  geração automática), derivada por subconsulta. A compra lançada é **consultada pela
+  nota** (a rota de consulta da compra pela chave está desativada — RN003). **Cancelar a
+  compra** (soft delete) cancela, na mesma transação, as contas a pagar e a nota; é
+  recusado (409) se alguma parcela já foi paga.
+- **Operações:** `consultarCompras()`, `validarDocumentoCompra()`, `adicionarCompra()` (já lança e gera contas a pagar e NF-e), `cancelarCompra()` (cancela também contas e NF-e), `consultarNotaFiscal()` (= consulta da compra lançada), `consultarCondicoesPagamento()`, `consultarProdutos()`, `consultarFornecedores()`, `consultarClientes()`, `consultarTransportadoras()`, `realizarCompra()`. ~~`consultarCompra()`~~ (por chave — desativada), ~~`gerarNotaFiscal()`~~ (manual — substituída pela geração no lançamento)
 - **Liga-se a:** [Fornecedores](#fornecedores), [Transportadoras](#transportadoras), [Condição de Pagamento](#condicaodepagamento), [NF-e](#7-fiscal-nf-e).
 
 ### CompraProduto *(associativa Compra × Produto)*
@@ -345,8 +375,9 @@ Registro de compras a fornecedores e os itens comprados. Operação transacional
 
 ## 7. Fiscal (NF-e)
 
-Modelagem da **Nota Fiscal Eletrônica** com campos tributários brasileiros. Termos
-fiscais explicados no [Glossário](10-glossario.md). Suporte à emissão é
+Modelagem da **Nota Fiscal Eletrônica** de entrada, gerada com o lançamento da compra.
+Chave de acesso e campos tributários (CFOP, CSOSN, ICMS, IPI) foram retirados do escopo
+atual — termos fiscais explicados no [Glossário](10-glossario.md). Suporte à emissão é
 [RNF10](04-requisitos.md#requisitos-não-funcionais).
 
 
@@ -354,26 +385,30 @@ fiscais explicados no [Glossário](10-glossario.md). Suporte à emissão é
 - **Atributos:** `numero`, `modelo`, `serie`, `codForn`, `numParcela`, `codFormaDePag`, `valor`, `dtVencimento`, `dtCriacao`, `dtEdicao`, `codUser`
 - Chave composta (`numero`, `modelo`, `serie`, `codForn`, `numParcela`); FK composta para [Compras](#compras) e FK para `FormaDePagamento`. Filha embutida da compra (sem `isActive`; remoção física na reconciliação), como `CompraProduto`.
 - Nasce da condição de pagamento (`valor = vlrTotal × percentual` arredondado ao centavo, com a diferença de centavos na última parcela — parcelas de mesmo percentual têm sempre o mesmo valor; `dtVencimento = dtEmissao + numDias`), mas é **independente** dela: ajustar uma parcela da compra nunca altera `CondicaoDePagamento`/`Parcelas`.
-### NotasFiscaisEletronicas *(NF-e de entrada gerada a partir da compra — Lote C-5)*
-- **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `chaveAcessoNfe`, `dhEmiNfe`, `dhSaiNfe`, `fretePorConta`, `infoCompl`, `dtReciboNfe`, `dtAcessoProduto`, `justificativaCancelamento`
-- **Chave primária composta (`modelo`, `numero`, `serie`, `codFornecedor`)** — as mesmas chaves da [compra](#compras) de origem, que também são FK composta para `Compras` (o documento da compra **é** a nota do fornecedor). Não há código gerado (`codNfe` foi removido): cada compra tem **no máximo uma NF-e, para sempre** — a nota cancelada continua ocupando a chave (como a compra cancelada), então não é possível gerar outra para a mesma compra.
-- `chaveAcessoNfe` — Char(44), única, 44 dígitos com dígito verificador (módulo 11), contendo o modelo (posições 21–22), a série (23–25) e o número (26–34) da compra.
-- `dhEmiNfe` e `dhSaiNfe` — DateTime (data + hora unificados); `dhSaiNfe`, se informada, não é anterior à emissão.
-- `fretePorConta` — Emitente, Destinatário, Terceiros, Próprio remetente, Próprio destinatário ou Sem frete.
-- Emitente (fornecedor, CPF/CNPJ, IE), transportadora e despesas (frete, seguro, outras) **vêm da compra** — não são colunas da nota (3FN). Os campos tributários por item vivem só em [ProdutoNfe](#produtonfe-itens-da-nf-e--associativa-produto--nf-e).
-- **Totais (calculados, não persistidos):** total dos produtos, base do ICMS, ICMS, IPI e `vlrTotalNota` = produtos + IPI + frete + seguro + outras despesas (o ICMS é "por dentro").
-- **Atributos (controle):** `dtCriacao`, `dtEdicao`, `codUser`, `isActive` — cancelar grava a justificativa e `isActive = false`.
-- **Operações (implementadas):** `consultarNotaFiscal()`, `gerarNotaFiscal()` (= `adicionarNotaFiscal()` a partir da compra), `cancelarNotaFiscal()`. **Pendentes (T-093/T-094):** `editarNotaFiscal()`, `solicitarNotaFiscal()`, `confirmarEntregaProduto()` (preenche `dtReciboNfe`/`dtAcessoProduto`), emissão junto à SEFAZ.
+### NFeEntradas *(NF-e de entrada gerada com o lançamento da compra)*
+- **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `dhEmiNfe`, `dhSaiNfe`, `fretePorConta`, `infoCompl`, `dtReciboNfe`, `dtAcessoProduto`, `justificativaCancelamento`
+- **Geração automática:** criada por `adicionarCompra()` na mesma transação do lançamento
+  (sem geração manual). `fretePorConta` e `infoCompl` vêm do formulário da compra; as datas
+  e os itens, da própria compra.
+- **Chave primária composta (`modelo`, `numero`, `serie`, `codFornecedor`)** — as mesmas chaves da [compra](#compras) de origem, que também são FK composta para `Compras` (o documento da compra **é** a nota do fornecedor). Não há código gerado (`codNfe` foi removido): cada compra tem **exatamente uma NF-e, para sempre** — a nota cancelada continua ocupando a chave (como a compra cancelada).
+- **Sem chave de acesso:** `chaveAcessoNfe` foi removida (migration `nfe-gerada-com-a-compra`).
+- `dhEmiNfe` e `dhSaiNfe` — datas só com dia, mês e ano (`AAAA-MM-DD`, sem horário nem fuso), **preenchidas com as datas de emissão e chegada da compra** na geração.
+- `fretePorConta` — Emitente, Destinatário, Terceiros, Próprio remetente, Próprio destinatário ou Sem frete; obrigatório no formulário da compra.
+- `infoCompl` — informações complementares (bloco de notas), até 2000 caracteres, opcional no formulário da compra.
+- Emitente (fornecedor, CPF/CNPJ, IE), transportadora, despesas (frete, seguro, outras), condição de pagamento e parcelas **vêm da compra** — não são colunas da nota (3FN).
+- **Totais (calculados, não persistidos):** total dos produtos, total dos descontos e `vlrTotalNota` = produtos + frete + seguro + outras despesas (o mesmo `vlrTotal` da compra). Sem impostos.
+- **Atributos (controle):** `dtCriacao`, `dtEdicao`, `codUser`, `isActive` — o cancelamento da compra grava a mesma justificativa na nota e `isActive = false`.
+- **Operações (implementadas):** `consultarNotaFiscal()` (é também a consulta da compra lançada: traz itens, totais, condição de pagamento e parcelas), `gerarNotaDaCompra()` (interna, chamada por `adicionarCompra()`), `cancelarNotaDaCompra()` (interna, chamada por `cancelarCompra()`). Sem endpoints de geração, prévia de impostos ou cancelamento avulsos. **Pendentes (T-093/T-094):** `editarNotaFiscal()`, `solicitarNotaFiscal()`, `confirmarEntregaProduto()` (preenche `dtReciboNfe`/`dtAcessoProduto`), emissão junto à SEFAZ.
 
-### ProdutoNfe *(itens da NF-e — associativa Produto × NF-e)*
-- **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`, `prodCfopNfe`, `prodCsosnNfe`, `prodQtdNfe`, `prodVlrUnNfe`, `prodVlrDescNfe`, `prodAliqIcmsNfe`, `prodAliqIpiNfe`, `dtCriacao`, `dtEdicao`, `codUser`
+### ProdutoNfeEntradas *(itens da NF-e — associativa Produto × NF-e)*
+- **Atributos:** `modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`, `prodQtdNfe`, `prodVlrUnNfe`, `prodVlrDescNfe`, `dtCriacao`, `dtEdicao`, `codUser`
 - Chave composta (`modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`): a chave da nota mais o produto.
-- Os itens são **exatamente** os produtos da compra: quantidade, valor unitário e desconto são copiados de `CompraProduto`; CFOP (4 dígitos, de entrada — inicia com 1, 2 ou 3), CSOSN e alíquotas de ICMS/IPI (0–100%) são informados pelo usuário.
-- **Calculados a cada leitura (não persistidos):** valor do produto (`quantidade × valorUnitario − desconto`), base do ICMS (= valor do produto), ICMS (`base × alíquota`) e IPI (`valor × alíquota`), arredondados em centavos.
+- Os itens são **exatamente** os produtos da compra: quantidade, valor unitário e desconto são copiados de `CompraProduto` na geração. Sem tributação: `prodCfopNfe`, `prodCsosnNfe`, `prodAliqIcmsNfe` e `prodAliqIpiNfe` foram removidos.
+- **Calculado a cada leitura (não persistido):** valor do produto (`quantidade × valorUnitario − desconto`), em centavos.
 - **Operações:** `adicionarProdutoNfe()` (na geração da nota), `listarProdutosNfe()`
 
-### VeiculoNfe
-Documentada em [Logística e Veículos](#veiculonfe) — vincula o veículo de transporte à nota.
+### VeiculoNfeEntradas
+Documentada em [Logística e Veículos](#veiculonfeentradas) — vincula o veículo de transporte à nota.
 
 ---
 
@@ -463,7 +498,7 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
 ### OrdemDeServico
 - **Atributos:** `numOdS`, `codCliente`, `atendente`, `dtAtendimento`, `dtExecucao`,
   `codAparelho`, `acessorio`, `defeito`, `obsBalcao`, `obsTecnica`, `entreguePara`,
-  `tipoOdS`, `situacao`, `codEquipamento`, `historicoManutencao`, `solicitante`,
+  `tipoOdS`, `situacao`, `codEquipamento`, `historicoManutencao`, `solicitante`, `codCondDePag`,
   `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - `numOdS` — **inteiro auto-incrementado pelo banco** (`INTEGER GENERATED BY DEFAULT AS
   IDENTITY`), mesmo padrão das demais tabelas (`codX`), diferente da chave natural
@@ -476,6 +511,11 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   e, a partir do Lote OS-B, [ServicosOdS](#servicosods-associativa-os--servico),
   [OrcamentoPecasOdS](#orcamentopecasods-associativa-os--peca---orçamento) e
   [SubstituirPecasOdS](#substituirpecasods-associativa-os--peca---substituição-efetiva).
+- `codCondDePag` (anulável) é a condição de pagamento definida no encerramento; as parcelas
+  próprias da OS ficam em `ParcelasOdS` (`numOdS`, `numParcela`, `codFormaDePag`, `valor`,
+  `dtVencimento`). O `valorTotal` **não é persistido**: é calculado a cada consulta (Σ
+  serviços × `ServicosOdS.vlrUnitario`, preço copiado do catálogo no lançamento, + Σ peças
+  substituídas).
 - `atendente` (quem abriu a OS) e `solicitante` (quem solicitou o serviço, pode diferir
   do cliente cadastrado) são texto livre; `acessorio`, `obsBalcao`, `entreguePara` e
   `historicoManutencao` são opcionais.
@@ -520,12 +560,20 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   (opcional: cria e vincula a `codEquipamento` na primeira vez, atualiza nas seguintes).
   Na primeira chamada (enquanto `situacao = 'Aberta'`), avança a
   OS para `Em execução`; ao final, recalcula `situacao` (`Aguardando aprovação` se restar
-  peça orçada não decidida, `Em execução` caso contrário).
+  peça orçada não decidida, `Em execução` caso contrário). **Depois da execução registrada
+  (`dtExecucao` preenchida) o diagnóstico é recusado (409)** e só pode ser consultado.
+- **Edição do diagnóstico (Frontend):** com o diagnóstico já registrado (`dtAtendimento`
+  preenchida), a ação vira **Editar Diagnóstico** e só aparece enquanto houver peça
+  pendente de aprovação (`situacao = 'Aguardando aprovação'`) e não houver execução; nela,
+  só o checkbox de aprovação das peças pendentes é editável. A ação **Execução** só aparece
+  depois do primeiro diagnóstico e some quando a execução é salva (`dtExecucao`
+  preenchida) — a partir daí a execução fica só na consulta.
 - **Execução (`registrarExecucaoOS()` — Lote OS-B):** operação dedicada que reconcilia,
   por diferença de conjuntos (mesmo padrão de `ProcedimentosOdS`/Parcelas), os serviços
   prestados ([ServicosOdS](#servicosods-associativa-os--servico), chave `codServico`) e
   atualiza `obsTecnica` — as observações técnicas finais do atendimento, registradas ao
-  fim da execução, depois que o trabalho foi concluído (não mais no diagnóstico).
+  fim da execução, depois que o trabalho foi concluído (não mais no diagnóstico). Preenche
+  também `dtExecucao` (data da primeira execução, se ainda nula), que fecha o diagnóstico.
 - **Aprovação por item (Lote OS-B):** `aprovarOrcamentoPeca()` marca
   `OrcamentoPecasOdS.aprovado = true` para aquela peça; `reprovarOrcamentoPeca()` remove
   (soft delete) a linha — o cliente recusou aquele item. As duas recalculam `situacao` em
@@ -565,20 +613,24 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
 - Substitui `Users` como referência de técnico responsável nas linhas de serviço —
   recursos humanos (quem presta o serviço), não login/autenticação (`Users` continua
   sendo a entidade de acesso ao sistema).
+- **Dependentes (RN002):** o funcionário que é responsável por algum serviço executado em OS
+  (`ServicosOdS` ativa) não pode ser editado nem excluído.
 - **Operações:** `consultarFuncionarios()`, `adicionarFuncionario()`,
   `editarFuncionario()`, `removerFuncionario()`
 - **Liga-se a:** [Cidades](#cidades), [Cargos](#cargos-cadastro-de-apoio-de-cargos-internos),
-  [Servicos](#servicos-catálogo-de-serviços).
+  [ServicosOdS](#servicosods-associativa-os--servico) (como responsável pela execução).
 
 ### Servicos *(catálogo de serviços)*
-- **Atributos:** `codServico`, `servico`, `valor`, `codFuncionario` → `Funcionarios`,
-  `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
-- Catálogo de serviços com preço fixo por linha de catálogo (não varia por OS — ao
-  contrário do orçamento de peças, que é cotado por atendimento).
+- **Atributos:** `codServico`, `servico`, `valor`, `dtCriacao`, `dtEdicao`, `codUser`,
+  `isActive`
+- Catálogo de serviços só com **descrição e valor** — preço fixo por linha de catálogo (não
+  varia por OS, ao contrário do orçamento de peças, que é cotado por atendimento).
+- **Responsável fora do catálogo:** `codFuncionario` foi removido (migration
+  `responsavel-do-servico-na-execucao`); quem executa o serviço é definido a cada execução,
+  em [ServicosOdS](#servicosods-associativa-os--servico).
 - **Operações:** `consultarServicos()`, `adicionarServico()`, `editarServico()`,
   `removerServico()`
-- **Liga-se a:** [Funcionarios](#funcionarios-recursos-humanos-não-login),
-  [OrdemDeServico](#ordemdeservico) (via ServicosOdS).
+- **Liga-se a:** [OrdemDeServico](#ordemdeservico) (via ServicosOdS).
 
 ### Pecas *(catálogo de peças da OS)*
 - **Atributos:** `codPeca`, `peca`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
@@ -588,12 +640,20 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
 - **Liga-se a:** [OrdemDeServico](#ordemdeservico) (via OrcamentoPecasOdS/SubstituirPecasOdS).
 
 ### ServicosOdS *(associativa OS × Servico)*
-- **Atributos:** `codServico`, `numOdS`, `qtdServico`, `dtCriacao`, `dtEdicao`,
-  `codUser`, `isActive`
+- **Atributos:** `codServico`, `numOdS`, `qtdServico`, `codFuncionario` → `Funcionarios`,
+  `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - Chave composta (`codServico`, `numOdS`) — serviços efetivamente executados na OS.
   Gerenciada de forma embutida e atômica dentro de `registrarExecucaoOS()`, reconciliada
   por diferença de conjuntos pela chave `codServico` (mesmo padrão de ProcedimentosOdS).
-- **Liga-se a:** [Servicos](#servicos-catálogo-de-serviços), [OrdemDeServico](#ordemdeservico).
+- `codFuncionario` *(obrigatório)* — técnico responsável por aquele serviço **nesta
+  execução**, informado em cada item do formulário de execução e gravado ao submetê-lo
+  (criação ou atualização da linha). O service confere que o funcionário existe **e tem
+  cargo Técnico** (comparação sem acento nem maiúsculas — `EhCargoTecnico`, em
+  `modules/cargos/cargoTecnico.ts`); senão, 400. A consulta do Frontend aplica o mesmo
+  filtro. A leitura da OS devolve também o nome do responsável (`funcionario`, via LEFT
+  JOIN).
+- **Liga-se a:** [Servicos](#servicos-catálogo-de-serviços), [OrdemDeServico](#ordemdeservico),
+  [Funcionarios](#funcionarios-recursos-humanos-não-login).
 
 ### OrcamentoPecasOdS *(associativa OS × Peca — orçamento)*
 - **Atributos:** `codPeca`, `numOdS`, `vlrPv`, `aprovado`, `dtCriacao`, `dtEdicao`,
@@ -606,6 +666,14 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   (`aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()`) — não passa pelo `Update`
   genérico nem por uma aprovação em bloco. Reprovar remove (soft delete) a linha: o
   vocabulário de remoção já usado no resto do sistema representa a recusa do item.
+- **Aprovação no diagnóstico:** cada item de `orcamentoPecas` de `registrarDiagnosticoOS()`
+  leva `aprovado` (checkbox na tabela do orçamento; ausente = `false`), gravado na criação
+  e na atualização da linha; a `situacao` é recalculada em seguida. As operações dedicadas
+  `aprovarOrcamentoPeca()`/`reprovarOrcamentoPeca()` seguem no backend, sem uso pela tela.
+- **Peça substituída:** enquanto houver substituição ativa da peça na execução, ela não pode
+  ser desmarcada nem retirada do orçamento (409) — a substituição exige orçamento aprovado.
+- **Peça removida orçada de novo:** a linha removida mantém a chave; incluí-la outra vez no
+  diagnóstico reativa essa linha com o novo `vlrPv` e a aprovação informada.
 - **Liga-se a:** [Pecas](#pecas-catálogo-de-peças-da-os), [OrdemDeServico](#ordemdeservico).
 
 ### SubstituirPecasOdS *(associativa OS × Peca — substituição efetiva)*

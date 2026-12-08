@@ -15,7 +15,7 @@ conforme DER) e ao requisito de **formas normais**.
 - **Formas normais (até 3FN):** sem grupos repetitivos (1FN); todos os atributos não-chave
   dependem da chave inteira (2FN); sem dependências transitivas (3FN).
 - **Relações N:N via tabelas associativas com FK puras:** `ProdutoFornecedor`,
-  `ProdutoCategoria`, `CompraProduto`, `ProdutoNfe`, `VeiculoNfe` — nenhuma carrega
+  `ProdutoCategoria`, `CompraProduto`, `ProdutoNfeEntradas`, `VeiculoNfeEntradas` — nenhuma carrega
   atributos redundantes copiados da entidade-pai nem valores calculados. Valores
   derivados — `Compras.vlrTotal` e, em `CompraProduto`, `percentualRateio`/`valorRateio`/
   `custoMedioProduto` — **não são colunas**: o Backend os calcula a cada leitura
@@ -33,8 +33,7 @@ conforme DER) e ao requisito de **formas normais**.
 - **Dados sem máscara no banco:** CPF/CNPJ, CEP e telefone são armazenados como
   **dígitos puros**, sem pontuação ou formatação. A máscara de exibição é aplicada
   exclusivamente no front-end.
-- **Tamanhos de campo explícitos:** todos os campos `String` possuem `@db.VarChar(n)`;
-  a `chaveAcessoNfe` usa `@db.Char(44)` por ser sempre exatamente 44 dígitos.
+- **Tamanhos de campo explícitos:** todos os campos `String` possuem `@db.VarChar(n)`.
 - **NCM/SH fora do escopo:** a tabela `NCM_SH` foi removida do banco; o campo
   `codNcmSH` foi removido de `Produtos`. A classificação fiscal não é requisito do MVP.
 - **Auditoria denormalizada de forma controlada:** `dtCriacao`, `dtEdicao`, `codUser`,
@@ -43,19 +42,27 @@ conforme DER) e ao requisito de **formas normais**.
   anulável sem FK formal até EP-10 ativar a autenticação.
 - **Exclusão lógica (soft delete):** `isActive = false` — preserva histórico fiscal e
   financeiro; exclusão física bloqueada por `ON DELETE RESTRICT` nas FKs.
-- **Datas de NF-e como `DateTime`:** `dhEmiNfe` e `dhSaiNfe` armazenam data e hora
-  em campo único (tipo `DateTime`), substituindo os campos separados `dtEmissaoNfe`,
-  `hrEmissaoNfe`, `dtSaidaNfe`, `hrSaidaNfe` que existiam no diagrama original.
+- **Datas de NF-e como `Date`:** `dhEmiNfe` e `dhSaiNfe` armazenam só dia, mês e ano
+  (tipo `Date`, sem horário nem fuso — migration `datas-de-negocio-somente-dia`),
+  substituindo os campos separados `dtEmissaoNfe`, `hrEmissaoNfe`, `dtSaidaNfe`,
+  `hrSaidaNfe` que existiam no diagrama original. O nome `dh…` foi mantido.
 - **NF-e normalizada (migration `nfe-entrada-da-compra`):** o cabeçalho da nota perdeu os
   campos de item (`codProduto`, `cfopNfe`, `qtdProdNfe`, alíquotas e valores de ICMS/IPI —
-  já vivem em `ProdutoNfe`), o `codVeiculo` (vive em `VeiculoNfe`), a transportadora e os
+  já vivem em `ProdutoNfeEntradas`), o `codVeiculo` (vive em `VeiculoNfeEntradas`), a transportadora e os
   documentos do emitente (vêm da compra e do fornecedor) e `modelo`/`numSerie` (substituídos
-  pela chave da compra). Os valores calculados de `ProdutoNfe` (`prodBcIcms`,
+  pela chave da compra). Os valores calculados de `ProdutoNfeEntradas` (`prodBcIcms`,
   `prodVlrIcmsNfe`, `prodVlrIpiNfe`) também saíram — mesma decisão de Compras.
 - **NF-e com a chave da compra (migration `nfe-chave-da-compra`):** o código gerado
-  `codNfe` foi removido; a PK de `NotasFiscaisEletronicas` é a chave natural da compra
-  (`modelo`, `numero`, `serie`, `codFornecedor`), e `ProdutoNfe`/`VeiculoNfe` passaram a
+  `codNfe` foi removido; a PK de `NFeEntradas` é a chave natural da compra
+  (`modelo`, `numero`, `serie`, `codFornecedor`), e `ProdutoNfeEntradas`/`VeiculoNfeEntradas` passaram a
   referenciá-la por FK composta — mesmo padrão de `CompraProduto`/`CompraParcelas`.
+- **NF-e gerada com a compra (migration `nfe-gerada-com-a-compra`):** a nota nasce no
+  lançamento da compra e perdeu os campos que eram informados à mão — `chaveAcessoNfe` (e o
+  índice único) e a tributação de `ProdutoNfeEntradas` (`prodCfopNfe`, `prodCsosnNfe`,
+  `prodAliqIcmsNfe`, `prodAliqIpiNfe`). As datas das notas existentes foram alinhadas às da
+  compra, e cada compra que ainda não tinha nota recebeu uma (itens copiados de
+  `CompraProduto`; frete por conta "Destinatário" com transportadora e "Sem frete" sem ela;
+  compra cancelada → nota cancelada com a mesma justificativa).
 - **Toda coluna de data/hora é `TimestampTz` (UTC), nunca `Timestamp` sem fuso:** um
   valor "sem fuso" depende implicitamente do `TimeZone` da sessão do Postgres para ser
   reinterpretado corretamente — frágil a um dump/restore ou a uma sessão com fuso
@@ -66,6 +73,15 @@ conforme DER) e ao requisito de **formas normais**.
   exibição no padrão brasileiro `dd/mm/aa` (e `dd/mm/aa HH:mm` onde a hora é
   relevante — [RNF14](04-requisitos.md#requisitos-não-funcionais)) a partir dos componentes UTC da data, nunca do fuso do navegador — ver
   `formatarData`/`formatarDataHora` em `Frontend/src/utils/formatters.ts`.
+- **Datas de negócio são `Date` (só dia, mês e ano), sem horário nem fuso:** a exceção ao
+  princípio acima — `Compras.dtEmissao`/`dtChegada`, `CompraParcelas.dtVencimento`,
+  `ContasAPagar`/`ContasAReceber` (`dtVencimento`, `dtBaixa`) e
+  `NFeEntradas.dhEmiNfe`/`dhSaiNfe` (migration `datas-de-negocio-somente-dia`;
+  a conversão usou o dia UTC já gravado). `dtEntrada` (instante da operação) e a auditoria
+  continuam `TimestampTz`. Na API essas datas trafegam como texto `AAAA-MM-DD` (o cliente
+  postgres.js devolve `DATE` como string — `types.dateOnly` em `Backend/src/lib/db.ts` — e o
+  kanel gera `string`; o Zod valida com `z.iso.date()`, rejeitando horário e dias
+  inexistentes) e o `<input type="date">` do Frontend é enviado sem conversão.
 
 ## Tabelas e chaves
 
@@ -81,9 +97,9 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 ### Parceiros
 | Tabela | PK | FKs | Campos notáveis |
 |--------|----|-----|-----------------|
-| `Fornecedores` | `codForn` | `codCidade` → `Cidades` | `nomeFantasia`, `enderecoForn`, `numeroForn` (Int, opcional, > 0), `bairroForn`, `cepForn` (8 díg.), `foneForn`, `cpfCnpjForn` (14 díg.), `inscEstSubTrib`, `tipoPessoa`, `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
-| `Clientes` | `codCliente` | `codCidade` → `Cidades`, `codCondDePag` → `CondicaoDePagamento` | `enderecoCl`, `numeroCl` (Int, opcional, > 0), `bairroCl`, `cepCl` (8 díg.), `foneCl`, `cpfCnpjCl` (11/14 díg.), `inscEstCl`, `tipoPessoa`, `apelido`, `nomeFantasia`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
-| `Transportadoras` | `codTransp` | `codCidade` → `Cidades`, `codVeiculo` → `Veiculos` | `nomeFantasia`, `tipoPessoa`, `enderecoTransp`, `numeroTransp` (Int, opcional, > 0), `bairroTransp`, `cepTransp` (8 díg.), `foneTransp`, `cpfCnpjTransp`, `inscEstTransp` (opcional), `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
+| `Fornecedores` | `codForn` | `codCidade` → `Cidades` | `nomeFantasia`, `enderecoForn`, `numeroForn` (Int, opcional, > 0), `bairroForn`, `cepForn` (8 díg.), `foneForn`, `cpfCnpjForn` (14 díg.), `inscEstSubTrib` (opcional, só pessoa jurídica), `tipoPessoa`, `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
+| `Clientes` | `codCliente` | `codCidade` → `Cidades`, `codCondDePag` → `CondicaoDePagamento` (obrigatória — migration `cliente-condicao-pagamento-obrigatoria`; a venda a pré-preenche) | `enderecoCl`, `numeroCl` (Int, opcional, > 0), `bairroCl`, `cepCl` (8 díg.), `foneCl`, `cpfCnpjCl` (11/14 díg.), `inscEstClSubTrib` (opcional, só pessoa jurídica), `tipoPessoa`, `apelido`, `nomeFantasia`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
+| `Transportadoras` | `codTransp` | `codCidade` → `Cidades`, `codVeiculo` → `Veiculos` | `nomeFantasia`, `tipoPessoa`, `enderecoTransp`, `numeroTransp` (Int, opcional, > 0), `bairroTransp`, `cepTransp` (8 díg.), `foneTransp`, `cpfCnpjTransp`, `inscEstTranspSubTrib` (opcional, só pessoa jurídica), `apelido`, `rg`, `dtNascimento`, `dtFundacao`, `genero` (enum `Genero`), `foneFixo`, `email` |
 
 ### Produtos e Catálogo
 | Tabela | PK | FKs | Campos notáveis |
@@ -97,7 +113,7 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 | Tabela | PK | FKs | Campos notáveis |
 |--------|----|-----|-----------------|
 | `Veiculos` | `codVeiculo` | `codEstado` → `Estados` | `modeloVeiculo`, `marca`, `placaVeiculo` VarChar(7), `placaMercoSul`, `codAntt` |
-| `VeiculoNfe` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`) | → `NotasFiscaisEletronicas` (composta de 4 colunas), → `Veiculos` | associativa N:N — herda a chave composta da NF-e (`codForn` virou `codFornecedor`, parte da FK) |
+| `VeiculoNfeEntradas` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codVeiculo`) | → `NFeEntradas` (composta de 4 colunas), → `Veiculos` | associativa N:N — herda a chave composta da NF-e (`codForn` virou `codFornecedor`, parte da FK) |
 
 ### Financeiro
 | Tabela | PK | FKs | Campos notáveis |
@@ -105,8 +121,8 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 | `CondicaoDePagamento` | `codCondDePag` | — | `descricao` VarChar(60), `juroCondPag`, `multaCondPag`, `descontoCondPag` |
 | `FormaDePagamento` | `codFormaDePag` | — | `formaDePag` VarChar(50), `prazoCompensacao` |
 | `Parcelas` | (`codCondDePag`, `numParcela`) | `codCondDePag` → `CondicaoDePagamento`, `codFormaDePag` → `FormaDePagamento` | `numParcela` Int **informado manualmente, sem identity** (por condição, único), `percentual` Decimal(5,2), `numDias` |
-| `ContasAPagar` | (`numero`, `modelo`, `serie`, `codFornecedor`, `parcela`) | `codFornecedor` → `Fornecedores`, `codFormaDePag` → `FormaDePagamento` | `numero` VarChar(9), `modelo` VarChar(2), `serie` VarChar(2), `parcela` Int, `dtVencimento` `TimestampTz(3)` obrigatória (sem `dtEmissao`: a `dtBaixa` ocupa o lugar), `valor`, `juro`, `desconto`, `multa`, `valorBaixa`/`dtBaixa` obrigatórias (a conta nasce baixada), `justificativaCancelamento` VarChar(255) |
-| `ContasAReceber` | (`numero`, `modelo`, `serie`, `codCliente`, `parcela`) | `codCliente` → `Clientes`, `codFormaDePag` → `FormaDePagamento` | `numero` VarChar(9), `modelo` VarChar(2), `serie` VarChar(2), `parcela` Int, `dtVencimento` `TimestampTz(3)` obrigatória (sem `dtEmissao`: a `dtBaixa` ocupa o lugar), `valor`, `juro`, `desconto`, `multa`, `valorBaixa`/`dtBaixa` obrigatórias (a conta nasce baixada), `justificativaCancelamento` VarChar(255) |
+| `ContasAPagar` | (`numero`, `modelo`, `serie`, `codFornecedor`, `parcela`) | `codFornecedor` → `Fornecedores`, `codFormaDePag` → `FormaDePagamento` | `numero` VarChar(9), `modelo` VarChar(2), `serie` VarChar(2), `parcela` Int, `dtVencimento` `TimestampTz(3)` obrigatória (sem `dtEmissao`: a `dtBaixa` ocupa o lugar), `valor` (amortização), `juro` (do parcelamento), `desconto`, `multa`, `valorBaixa`, `dtBaixa` anulável (a conta nasce em aberto), `justificativaCancelamento` VarChar(255) |
+| `ContasAReceber` | (`numero`, `modelo`, `serie`, `codCliente`, `parcela`) | `codCliente` → `Clientes`, `codFormaDePag` → `FormaDePagamento` | `numero` VarChar(9), `modelo` VarChar(2), `serie` VarChar(2), `parcela` Int, `dtVencimento` `DATE` obrigatória (sem `dtEmissao`), `valor`, `juro`, `desconto`, `multa`, `valorBaixa`/`dtBaixa` anuláveis (a conta nasce em aberto), `justificativaCancelamento` VarChar(255) |
 
 ### Atendimento (Ordem de Serviço)
 | Tabela | PK | FKs | Campos notáveis |
@@ -115,14 +131,15 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 | `Equipamentos` | `codEquipamento` | — | `equipamento`, `grupoUser` (opcional), `soEq`, `socketEq`, `memoriaRam`, `tipoOffice`, `placaMae`, `bios`, `capacidadeRam`, `possuiSSD`, `possuiHD`, `capacidadeArmz`, `usoArmz` — ficha técnica da máquina daquela OS; opcional, criada no diagnóstico (não na abertura) |
 | `Procedimentos` | `codProcedimento` | — | `procedimento` VarChar(150) — catálogo de checagens padrão |
 | `ProcedimentosOdS` | (`numOdS`, `codProcedimento`) | → `OrdemDeServicos`, → `Procedimentos` | associativa N:N — `posicao` VarChar(8) opcional, `checagem` VarChar(8), `obsProcedimento` VarChar(244) opcional, `dthFim` — checklist respondido por OS |
-| `OrdemDeServicos` | `numOdS` INTEGER (`GENERATED BY DEFAULT AS IDENTITY`) | `codCliente` → `Clientes`, `codAparelho` → `Aparelhos`, `codEquipamento` → `Equipamentos` (anulável — preenchida no diagnóstico) | `atendente`, `solicitante`, `defeito` obrigatórios; `dtAtendimento`, `obsTecnica`, `historicoManutencao`, `entreguePara`, `dtExecucao`, `acessorio`, `obsBalcao` opcionais; `tipoOdS` (classificação livre, ex.: "Garantia"); `situacao` VarChar(24) (máquina de estados — Lote OS-B, `DEFAULT 'Aberta'`, domínio fechado só em Zod, sem tabela de apoio) |
+| `OrdemDeServicos` | `numOdS` INTEGER (`GENERATED BY DEFAULT AS IDENTITY`) | `codCliente` → `Clientes`, `codAparelho` → `Aparelhos`, `codEquipamento` → `Equipamentos` (anulável — preenchida no diagnóstico), `codCondDePag` → `CondicaoDePagamento` (anulável — definida no encerramento) | `atendente`, `solicitante`, `defeito` obrigatórios; `dtAtendimento`, `obsTecnica`, `historicoManutencao`, `entreguePara`, `dtExecucao`, `acessorio`, `obsBalcao` opcionais; `tipoOdS` (classificação livre, ex.: "Garantia"); `situacao` VarChar(24) (máquina de estados — Lote OS-B, `DEFAULT 'Aberta'`, domínio fechado só em Zod, sem tabela de apoio) |
 | `Cargos` | `codCargo` | — | `cargo` VarChar(15) — Lote OS-B |
 | `Funcionarios` | `codFuncionario` | `codCidade` → `Cidades`, `codCargo` → `Cargos` | `funcionario`, `funcFone` — Lote OS-B |
-| `Servicos` | `codServico` | `codFuncionario` → `Funcionarios` | `servico`, `valor` — catálogo de serviços, Lote OS-B |
+| `Servicos` | `codServico` | — | `servico`, `valor` — catálogo de serviços, Lote OS-B (o responsável saiu do catálogo — migration `responsavel-do-servico-na-execucao`) |
 | `Pecas` | `codPeca` | — | `peca` — catálogo simplificado de peças da OS, Lote OS-B |
-| `ServicosOdS` | (`codServico`, `numOdS`) | → `Servicos`, → `OrdemDeServicos` | associativa N:N — `qtdServico`, Lote OS-B |
+| `ServicosOdS` | (`codServico`, `numOdS`) | → `Servicos`, → `OrdemDeServicos`, `codFuncionario` → `Funcionarios` | associativa N:N — `qtdServico`, `vlrUnitario` Decimal(10,2) (preço copiado do catálogo no lançamento) e o técnico responsável por aquela execução (`codFuncionario`, obrigatório), Lote OS-B |
 | `OrcamentoPecasOdS` | (`codPeca`, `numOdS`) | → `Pecas`, → `OrdemDeServicos` | associativa N:N — `vlrPv`, `aprovado` (aprovação por item; reprovar = soft delete da linha), Lote OS-B |
-| `SubstituirPecasOdS` | (`codPeca`, `numOdS`) | → `Pecas`, → `OrdemDeServicos` | associativa N:N — `qtdPeca`, `vlrUnitarioPeca` (lançamento manual do técnico, só para peça orçada aprovada), Lote OS-B |
+| `SubstituirPecasOdS` | (`codPeca`, `numOdS`) | → `Pecas`, → `OrdemDeServicos` | associativa N:N — `qtdPeca`, `vlrUnitarioPeca` Decimal(10,2) (lançamento manual do técnico, só para peça orçada aprovada), Lote OS-B |
+| `ParcelasOdS` | (`numOdS`, `numParcela`) | → `OrdemDeServicos`, → `FormaDePagamento` | `valor` Decimal(10,2) (> 0), `dtVencimento` `DATE`; parcelas próprias da OS (Lote OS-C), sem `isActive` |
 
 ### Compras
 | Tabela | PK | FKs | Campos notáveis |
@@ -131,11 +148,20 @@ Legenda: **PK** chave primária · **FK** chave estrangeira.
 | `CompraProduto` | (`numero`, `modelo`, `serie`, `codForn`, `codProduto`) | → `Compras` (composta de 4 colunas), → `Produtos` | `quantidade` INTEGER (> 0), `valorUnitario` Decimal(10,2), `desconto` Decimal(10,2) (def. 0 — desconto só por item); `unidade` VarChar(4) obrigatória — unidade do item naquela compra (RN020), independente de `Produtos.undProduto` |
 | `CompraParcelas` | (`numero`, `modelo`, `serie`, `codForn`, `numParcela`) | → `Compras` (composta de 4 colunas), → `FormaDePagamento` | `valor` Decimal(10,2) (> 0), `dtVencimento` TimestampTz(3); parcelas próprias da compra (RN022/RN023), sem `isActive` |
 
+### Vendas
+| Tabela | PK | FKs | Campos notáveis |
+|--------|----|-----|-----------------|
+| `Vendas` | (`numero`, `modelo`, `serie`, `codCliente`) | → `Clientes`, → `Transportadoras` (anulável), → `CondicaoDePagamento` | `dtEmissao` obrigatória e `dtSaida` opcional (`DATE`), `frete`/`seguro`/`despesas` Decimal(10,2), `justificativaCancelamento`; único (`modelo`, `serie`, `numero`) |
+| `VendaProduto` | chave da venda + `codProduto` | → `Vendas` (composta), → `Produtos` | `quantidade` (> 0), `valorUnitario`, `desconto`, `unidade` |
+| `VendaParcelas` | chave da venda + `numParcela` | → `Vendas` (composta), → `FormaDePagamento` | `valor` (> 0), `dtVencimento` `DATE` |
+
 ### Fiscal
 | Tabela | PK | FKs | Campos notáveis |
 |--------|----|-----|-----------------|
-| `NotasFiscaisEletronicas` | (`modelo`, `numero`, `serie`, `codFornecedor`) | a própria PK → `Compras` (composta), `codFornecedor` → `Fornecedores` | NF-e de entrada gerada da compra (Lote C-5), com **as mesmas chaves da compra** — no máximo uma NF-e por compra, inclusive depois de cancelada (RN003). `chaveAcessoNfe` Char(44) unique. Obrigatórios: `chaveAcessoNfe`, `dhEmiNfe`, `fretePorConta` VarChar(20); opcionais: `dhSaiNfe`, `infoCompl`, `dtReciboNfe`, `dtAcessoProduto`; `justificativaCancelamento` VarChar(255). Transportadora, CPF/CNPJ e IE do emitente vêm da compra/fornecedor (sem colunas próprias — 3FN) |
-| `ProdutoNfe` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`) | → `NotasFiscaisEletronicas` (composta de 4 colunas), → `Produtos` | itens da nota, todos obrigatórios: `prodCfopNfe` VarChar(4), `prodCsosnNfe`, `prodQtdNfe`/`prodVlrUnNfe`/`prodVlrDescNfe` (copiados da compra), `prodAliqIcmsNfe`/`prodAliqIpiNfe`. Base e valores de ICMS/IPI **não** são colunas — calculados pelo Backend a cada leitura |
+| `NFeEntradas` | (`modelo`, `numero`, `serie`, `codFornecedor`) | a própria PK → `Compras` (composta), `codFornecedor` → `Fornecedores` | NF-e de entrada **gerada com o lançamento da compra** (mesma transação), com **as mesmas chaves da compra** — exatamente uma NF-e por compra, inclusive depois de cancelada. Obrigatórios: `dhEmiNfe` (= `Compras.dtEmissao`), `fretePorConta` VarChar(20) (informado no formulário da compra); opcionais: `dhSaiNfe` (= `Compras.dtChegada`), `infoCompl` (informado no formulário da compra), `dtReciboNfe`, `dtAcessoProduto`; `justificativaCancelamento` VarChar(255) (a mesma da compra cancelada). Sem chave de acesso (`chaveAcessoNfe` removida). Transportadora, CPF/CNPJ e IE do emitente, condição e parcelas vêm da compra/fornecedor (sem colunas próprias — 3FN) |
+| `ProdutoNfeEntradas` | (`modelo`, `numero`, `serie`, `codFornecedor`, `codProduto`) | → `NFeEntradas` (composta de 4 colunas), → `Produtos` | itens da nota, todos obrigatórios: `prodQtdNfe`/`prodVlrUnNfe`/`prodVlrDescNfe` (copiados da compra). Sem tributação (`prodCfopNfe`, `prodCsosnNfe`, `prodAliqIcmsNfe`, `prodAliqIpiNfe` removidos); o valor do item é calculado pelo Backend a cada leitura |
+| `NFeSaidas` | (`modelo`, `numero`, `serie`, `codCliente`) | a própria PK → `Vendas` (composta) | NF-e de saída gerada com o lançamento da venda; `dhEmiNfe`, `dhSaiNfe` (opcional), `fretePorConta`, `infoCompl`, `justificativaCancelamento`; único (`modelo`, `serie`, `numero`) |
+| `ProdutoNfeSaidas` | chave da nota + `codProduto` | → `NFeSaidas` (composta), → `Produtos` | `prodQtdNfe`/`prodVlrUnNfe`/`prodVlrDescNfe` copiados da venda |
 
 ### Acesso
 | Tabela | PK | FKs | Campos notáveis |
@@ -161,8 +187,8 @@ As regras de negócio (RN002 dos [Casos de Uso](07-casos-de-uso.md)) determinam 
 | Produto ↔ Fornecedor | `ProdutoFornecedor` | ✓ |
 | Produto ↔ Categoria | `ProdutoCategoria` | ✓ — produto tem ao menos uma categoria; lista gerenciada embutida no formulário de produto |
 | Compra ↔ Produto | `CompraProduto` | ✓ (FK composta `numero`/`modelo`/`serie`/`codForn`) |
-| NF-e ↔ Produto | `ProdutoNfe` | ✓ + campos tributários por item |
-| NF-e ↔ Veículo | `VeiculoNfe` | ✓ |
+| NF-e ↔ Produto | `ProdutoNfeEntradas` | ✓ + quantidade/valor/desconto copiados da compra |
+| NF-e ↔ Veículo | `VeiculoNfeEntradas` | ✓ |
 
 ## Scripts de seed
 

@@ -26,7 +26,7 @@ export default interface Transportadoras {
 
   cpfCnpjTransp: string;
 
-  inscEstTransp: string | null;
+  inscEstTranspSubTrib: string | null;
 
   dtCriacao: Date;
 
@@ -50,9 +50,9 @@ export default interface Transportadoras {
 
   rg: string | null;
 
-  dtNascimento: Date | null;
+  dtNascimento: string | null;
 
-  dtFundacao: Date | null;
+  dtFundacao: string | null;
 
   genero: Genero | null;
 
@@ -77,7 +77,7 @@ export interface TransportadorasInitializer {
 
   cpfCnpjTransp: string;
 
-  inscEstTransp?: string | null;
+  inscEstTranspSubTrib?: string | null;
 
   /** Default value: CURRENT_TIMESTAMP */
   dtCriacao?: Date;
@@ -104,9 +104,9 @@ export interface TransportadorasInitializer {
 
   rg?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 
@@ -131,7 +131,7 @@ export interface TransportadorasMutator {
 
   cpfCnpjTransp?: string;
 
-  inscEstTransp?: string | null;
+  inscEstTranspSubTrib?: string | null;
 
   dtCriacao?: Date;
 
@@ -155,9 +155,9 @@ export interface TransportadorasMutator {
 
   rg?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 

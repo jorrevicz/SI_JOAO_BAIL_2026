@@ -1,7 +1,4 @@
-export {
-  Botao,
-  GrupoBotoes,
-} from '../../components/botao/style';
+export { Botao, GrupoBotoes } from '../../components/botao/style';
 export {
   TabelaWrapper,
   Tabela,
@@ -18,14 +15,5 @@ export {
   AcoesBotoes,
   ErroCampo,
 } from '../../components/modal/style';
-export {
-  Toolbar,
-  InputBusca,
-  Alerta,
-} from '../../components/pagina/style';
-export {
-  FormModal,
-  FormSecao,
-  FormCampo,
-  FormAcoes,
-} from '../../components/form';
+export { Toolbar, InputBusca, Alerta } from '../../components/pagina/style';
+export { FormModal, FormSecao, FormCampo, FormAcoes } from '../../components/form';

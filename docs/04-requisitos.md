@@ -25,7 +25,7 @@ Cada item abaixo é um módulo "Manter/Gerenciar" (CRUD + operações específic
 | RF08 | Manter cadastro de **Clientes** | [Parceiros](05-modelo-de-dominio.md#2-parceiros-de-negócio) |
 | RF09 | Manter cadastro de **Produtos** (inclui categorias; NCM/SH fora de escopo) | [Produtos](05-modelo-de-dominio.md#3-produtos-e-catálogo) |
 | RF10 | Manter cadastro de **Transportadoras** (inclui veículos) | [Parceiros](05-modelo-de-dominio.md#2-parceiros-de-negócio) / [Logística](05-modelo-de-dominio.md#4-logística-e-veículos) |
-| RF11 | Manter **Contas a Pagar** | [Financeiro](05-modelo-de-dominio.md#5-financeiro) |
+| RF11 | Gerenciar **Contas a Pagar** — geradas automaticamente a cada parcela da compra lançada; o financeiro consulta e registra a baixa | [Financeiro](05-modelo-de-dominio.md#5-financeiro) |
 | RF12 | Manter **Contas a Receber** | [Financeiro](05-modelo-de-dominio.md#5-financeiro) |
 | RF13 | Realizar e Gerenciar **Compras** | [Compras](05-modelo-de-dominio.md#6-compras) |
 | RF14 | Gerenciar **Nota Fiscal Eletrônica** | [Fiscal](05-modelo-de-dominio.md#7-fiscal-nf-e) |

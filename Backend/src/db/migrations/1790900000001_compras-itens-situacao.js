@@ -27,8 +27,8 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Compras"
             ADD COLUMN "situacao" VARCHAR(8) NOT NULL DEFAULT 'aberto',
             ALTER COLUMN "vlrTotal"  TYPE DECIMAL(10,2),
@@ -43,7 +43,7 @@ export const up = ( pgm ) => {
             ADD COLUMN "valorRateio"      DECIMAL(10,2) NOT NULL DEFAULT 0,
             ALTER COLUMN "custoMedioProduto" SET NOT NULL,
             ADD CONSTRAINT "CompraProduto_quantidade_check" CHECK ( "quantidade" > 0 );
-    ` );
+    `);
 };
 
 /**
@@ -51,8 +51,8 @@ export const up = ( pgm ) => {
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "CompraProduto"
             DROP CONSTRAINT "CompraProduto_quantidade_check",
             ALTER COLUMN "custoMedioProduto" DROP NOT NULL,
@@ -67,5 +67,5 @@ export const down = ( pgm ) => {
             ALTER COLUMN "dtEmissao" DROP NOT NULL,
             ALTER COLUMN "vlrTotal"  TYPE INTEGER USING ROUND ( "vlrTotal" )::INTEGER,
             DROP COLUMN "situacao";
-    ` );
+    `);
 };

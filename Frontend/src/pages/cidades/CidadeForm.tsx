@@ -9,143 +9,135 @@ import { CampoConsulta } from '../../components/campoConsulta';
 import { useCampoConsulta } from '../../hooks/campoConsulta';
 import { comErroDoCampo, validarDigitos } from '../../utils/validators';
 
-interface Props
-{
-  inicial: Partial < Cidade >;
-  onSalvo: ( salvo: Cidade ) => void;
+interface Props {
+  inicial: Partial<Cidade>;
+  onSalvo: (salvo: Cidade) => void;
   onCancelar: () => void;
 }
 
-export function CidadeForm ( { inicial, onSalvo, onCancelar }: Props )
-{
-  const [ form, setForm ] = useState < CreateCidadeInput > ( {
+export function CidadeForm({ inicial, onSalvo, onCancelar }: Props) {
+  const [form, setForm] = useState<CreateCidadeInput>({
     codEstado: inicial.codEstado ?? 0,
-    cidade:    inicial.cidade    ?? '',
-    ddd:       inicial.ddd       ?? '',
-    isActive:  inicial.isActive  ?? true,
-  } );
-  const campoEstado = useCampoConsulta (
-    {
-      codigoInicial: inicial.codEstado,
-      buscar:        estadosService.obter,
-      codigoDe:      ( entidade ) => entidade.codEstado,
-      descricaoDe:   ( entidade ) => entidade.estado,
-    }
-  );
+    cidade: inicial.cidade ?? '',
+    ddd: inicial.ddd ?? '',
+    isActive: inicial.isActive ?? true,
+  });
+  const campoEstado = useCampoConsulta({
+    codigoInicial: inicial.codEstado,
+    buscar: estadosService.obter,
+    codigoDe: (entidade) => entidade.codEstado,
+    descricaoDe: (entidade) => entidade.estado,
+  });
 
-  const [ erro, setErro ] = useState ( '' );
-  const [ errosCampo, setErrosCampo ] = useState < Record < string, string > > ( {} );
-  const [ salvando, setSalvando ] = useState ( false );
+  const [erro, setErro] = useState('');
+  const [errosCampo, setErrosCampo] = useState<Record<string, string>>({});
+  const [salvando, setSalvando] = useState(false);
 
   const editando = !!inicial.codCidade;
 
-  const submit = async ( evento: React.SyntheticEvent ) =>
-  {
+  const submit = async (evento: React.SyntheticEvent) => {
     evento.preventDefault();
-    setSalvando ( true );
-    setErro ( '' );
-    setErrosCampo ( {} );
+    setSalvando(true);
+    setErro('');
+    setErrosCampo({});
 
-    if ( !( await campoEstado.validar() ) )
-    {
-      setSalvando ( false );
+    if (!(await campoEstado.validar())) {
+      setSalvando(false);
       return;
     }
 
     const dados: CreateCidadeInput = { ...form, codEstado: campoEstado.codigo };
 
-    try
-    {
-      if ( editando )
-      {
-        onSalvo ( await cidadesService.atualizar ( inicial.codCidade!, dados ) );
+    try {
+      if (editando) {
+        onSalvo(await cidadesService.atualizar(inicial.codCidade!, dados));
+      } else {
+        onSalvo(await cidadesService.criar(dados));
       }
-      else
-      {
-        onSalvo ( await cidadesService.criar ( dados ) );
+    } catch (err) {
+      if (err instanceof ApiError && err.erros) {
+        setErrosCampo(err.erros);
+      } else {
+        setErro((err as Error).message);
       }
-    }
-    catch ( err )
-    {
-      if ( err instanceof ApiError && err.erros )
-      {
-        setErrosCampo ( err.erros );
-      }
-      else
-      {
-        setErro ( ( err as Error ).message );
-      }
-    }
-    finally
-    {
-      setSalvando ( false );
+    } finally {
+      setSalvando(false);
     }
   };
 
   return (
     <>
       <FormModal
-        titulo={ editando ? 'Editar cidade' : 'Nova cidade' }
-        erro={ erro }
-        onFechar={ onCancelar }
-        onSubmit={ submit }
+        titulo={editando ? 'Editar cidade' : 'Nova cidade'}
+        erro={erro}
+        onFechar={onCancelar}
+        onSubmit={submit}
       >
         <FormSecao>
-          <FormCampo label="Nome da cidade" obrigatorio colunas={ 4 } htmlFor="cidade" erro={ errosCampo.cidade }>
+          <FormCampo
+            label="Nome da cidade"
+            obrigatorio
+            colunas={4}
+            htmlFor="cidade"
+            erro={errosCampo.cidade}
+          >
             <input
               id="cidade"
-              type='text'
-              value={ form.cidade }
-              onChange={ ( evento ) => setForm ( { ...form, cidade: evento.target.value.toLocaleUpperCase() } ) }
-              maxLength={ 32 }
+              type="text"
+              value={form.cidade}
+              onChange={(evento) =>
+                setForm({ ...form, cidade: evento.target.value.toLocaleUpperCase() })
+              }
+              maxLength={32}
               required
               autoFocus
             />
           </FormCampo>
 
-          <FormCampo label="DDD" obrigatorio colunas={ 1 } htmlFor="ddd" erro={ errosCampo.ddd }>
+          <FormCampo label="DDD" obrigatorio colunas={1} htmlFor="ddd" erro={errosCampo.ddd}>
             <input
               id="ddd"
-              type='number'
-              value={ form.ddd }
-              onChange={ ( evento ) =>
-              {
-                setForm ( { ...form, ddd: evento.target.value.toLocaleUpperCase() } );
-                setErrosCampo ( ( anterior ) => comErroDoCampo ( anterior, 'ddd', validarDigitos ( evento.target.value, [ 2 ], 'O DDD' ) ) );
-              } }
-              maxLength={ 2 }
+              type="number"
+              value={form.ddd}
+              onChange={(evento) => {
+                setForm({ ...form, ddd: evento.target.value.toLocaleUpperCase() });
+                setErrosCampo((anterior) =>
+                  comErroDoCampo(anterior, 'ddd', validarDigitos(evento.target.value, [2], 'O DDD'))
+                );
+              }}
+              maxLength={2}
               placeholder="11"
               required
             />
           </FormCampo>
         </FormSecao>
-        
+
         <FormSecao>
           <CampoConsulta
-            campo={ campoEstado }
-            Consulta={ EstadoConsulta }
+            campo={campoEstado}
+            Consulta={EstadoConsulta}
             rotulo="Estado"
             rotuloCodigo="Código do estado"
             rotuloNome="Nome do estado"
             obrigatorio
-            erroApi={ errosCampo.codEstado }
-            colunas={ [ 2, 1, 4 ] }
+            erroApi={errosCampo.codEstado}
+            colunas={[2, 1, 4]}
           />
 
-          <FormCampo label='Status' colunas={ 2 }>
+          <FormCampo label="Status" colunas={2}>
             <CaixaSelecao
-              value={ form.isActive }
-              onChange={ ( evento ) => setForm ( { ...form, isActive: evento } ) }
+              value={form.isActive}
+              onChange={(evento) => setForm({ ...form, isActive: evento })}
             />
           </FormCampo>
         </FormSecao>
 
         <FormAcoes>
-          <Botao type="button" $variante="secundario" onClick={ onCancelar }>
+          <Botao type="button" $variante="secundario" onClick={onCancelar}>
             Cancelar
           </Botao>
-          <Botao type="submit" disabled={ salvando }>
-            { salvando ? 'Salvando…' : 'Salvar' }
+          <Botao type="submit" disabled={salvando}>
+            {salvando ? 'Salvando…' : 'Salvar'}
           </Botao>
         </FormAcoes>
       </FormModal>

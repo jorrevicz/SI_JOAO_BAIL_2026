@@ -30,7 +30,7 @@ export default interface ContasAReceber {
 
   codFormaDePag: FormaDePagamentoCodFormaDePag;
 
-  dtVencimento: Date;
+  dtVencimento: string;
 
   valor: string;
 
@@ -48,9 +48,9 @@ export default interface ContasAReceber {
 
   multa: string;
 
-  valorBaixa: string;
+  valorBaixa: string | null;
 
-  dtBaixa: Date;
+  dtBaixa: string | null;
 
   justificativaCancelamento: string | null;
 }
@@ -69,7 +69,7 @@ export interface ContasAReceberInitializer {
 
   codFormaDePag: FormaDePagamentoCodFormaDePag;
 
-  dtVencimento: Date;
+  dtVencimento: string;
 
   valor: string;
 
@@ -90,9 +90,9 @@ export interface ContasAReceberInitializer {
 
   multa: string;
 
-  valorBaixa: string;
+  valorBaixa?: string | null;
 
-  dtBaixa: Date;
+  dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
 }
@@ -111,7 +111,7 @@ export interface ContasAReceberMutator {
 
   codFormaDePag?: FormaDePagamentoCodFormaDePag;
 
-  dtVencimento?: Date;
+  dtVencimento?: string;
 
   valor?: string;
 
@@ -129,9 +129,9 @@ export interface ContasAReceberMutator {
 
   multa?: string;
 
-  valorBaixa?: string;
+  valorBaixa?: string | null;
 
-  dtBaixa?: Date;
+  dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
 }

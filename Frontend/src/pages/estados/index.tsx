@@ -11,164 +11,180 @@ import {
 import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
 import { InfoBlock } from '../../components/tabela/style';
-import { estadosService, type Estado } from '../../services/estados';
+import { estadosService, type Estado, type EstadoListagem } from '../../services/estados';
 import {
-  Toolbar, GrupoBotoes, Botao, InputBusca,
-  TabelaWrapper, Tabela, RodapeTabela, Paginacao, PaginacaoInfo, Alerta,
+  Toolbar,
+  GrupoBotoes,
+  Botao,
+  InputBusca,
+  TabelaWrapper,
+  Tabela,
+  RodapeTabela,
+  Paginacao,
+  PaginacaoInfo,
+  Alerta,
 } from './style';
 import { EstadoForm } from './EstadoForm';
-import { classeAlinhamento } from '../../components/tabela/colunas';
+import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper < Estado >();
+const columnHelper = createColumnHelper<EstadoListagem>();
 
-export function EstadosPage ()
-{
+export function EstadosPage() {
   'use no memo';
-  const [ dados, setDados ] = useState < Estado[] > ( [] );
-  const [ editando, setEditando ] = useState < Partial < Estado > | null > ( null );
-  const [ erro, setErro ] = useState ( '' );
-  const { sorting, setSorting } = useTabelaOrdenada ( 'estado' );
-  const [ globalFilter, setGlobalFilter ] = useState ( '' );
-  const [ pagination, setPagination ] = useState < PaginationState > ( { pageIndex: 0, pageSize: 25 } );
+  const [dados, setDados] = useState<EstadoListagem[]>([]);
+  const [editando, setEditando] = useState<Partial<Estado> | null>(null);
+  const [erro, setErro] = useState('');
+  const { sorting, setSorting } = useTabelaOrdenada('estado');
+  const [globalFilter, setGlobalFilter] = useState('');
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
 
   const carregar = () =>
-    estadosService.listar ( )
-    .then ( setDados )
-    .catch ( ( err: Error ) => setErro ( err.message ) );
+    estadosService
+      .listar()
+      .then(setDados)
+      .catch((err: Error) => setErro(err.message));
 
-  useEffect ( () => { carregar(); }, [ ] );
+  useEffect(() => {
+    carregar();
+  }, []);
 
-  const excluir = async ( id: number ) =>
-  {
-    if ( !confirm ( 'Confirma a exclusão deste estado?' ) )
-    {
+  const excluir = async (id: number) => {
+    if (!confirm('Confirma a exclusão deste estado?')) {
       return;
     }
-    setErro ( '' );
+    setErro('');
 
-    try
-    {
-      await estadosService.remover ( id );
-      
+    try {
+      await estadosService.remover(id);
+
       carregar();
-    }
-    catch ( err )
-    {
-      setErro ( ( err as Error ).message );
+    } catch (err) {
+      setErro((err as Error).message);
     }
   };
 
   const columns = [
-    columnHelper.accessor ( 'codEstado', { meta: { numerico: true }, header: 'Código' } ),
-    columnHelper.accessor ( 'codPais', { meta: { numerico: true }, header: 'Código País' } ),
-    columnHelper.accessor ( 'estado', { header: 'Estado' } ),
-    columnHelper.accessor ( 'uf', { header: 'UF' } ),
-    columnHelper.accessor (
-      'dtCriacao',
-      { header: 'Criação', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
-    ),
-    columnHelper.accessor (
-      'dtEdicao',
-      { header: 'Edição', cell: ( info ) => <InfoBlock>{ formatarData ( info.getValue() ) }</InfoBlock> }
-    ),
-    columnHelper.accessor ( 'codUser', { meta: { numerico: true }, header: 'Código Usuário', cell: ( info ) => info.getValue() ?? '-' } ),
-    columnHelper.accessor ( 'isActive', { header: 'Status' } ),
-    columnHelper.display ( {
+    columnHelper.accessor('codEstado', { meta: { numerico: true }, header: 'Código' }),
+    columnHelper.accessor('codPais', { meta: { numerico: true }, header: 'Código País' }),
+    columnHelper.accessor('pais', {
+      header: 'País',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('estado', {
+      header: 'Estado',
+      cell: (info) => (
+        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
+      ),
+    }),
+    columnHelper.accessor('uf', { header: 'UF' }),
+    columnHelper.accessor('dtCriacao', {
+      header: 'Criação',
+      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('dtEdicao', {
+      header: 'Edição',
+      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
+    }),
+    columnHelper.accessor('codUser', {
+      meta: { numerico: true },
+      header: 'Código Usuário',
+      cell: (info) => info.getValue() ?? '-',
+    }),
+    columnHelper.accessor('isActive', { header: 'Status' }),
+    columnHelper.display({
       id: 'acoes',
       header: 'Ações',
-      cell: ( { row } ) => (
+      cell: ({ row }) => (
         <GrupoBotoes>
           <Botao
             $variante="secundario"
-            onClick={ ( evento ) => { evento.stopPropagation(); setEditando ( row.original ); } }
+            onClick={(evento) => {
+              evento.stopPropagation();
+              setEditando(row.original);
+            }}
           >
             Editar
           </Botao>
-          <Botao
-            $variante="perigo"
-            onClick={ ( evento ) => { evento.stopPropagation(); excluir ( row.original.codEstado ); } }
-          >
-            Excluir
-          </Botao>
+          {row.original.isActive && (
+            <Botao
+              $variante="perigo"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                excluir(row.original.codEstado);
+              }}
+            >
+              Excluir
+            </Botao>
+          )}
         </GrupoBotoes>
       ),
-    } ),
+    }),
   ];
 
   // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable (
-    {
-      data: dados,
-      columns,
-      state: { sorting, globalFilter, pagination },
-      onSortingChange: setSorting,
-      onGlobalFilterChange: setGlobalFilter,
-      onPaginationChange: setPagination,
-      getCoreRowModel: getCoreRowModel ( ),
-      getSortedRowModel: getSortedRowModelInativosAoFinal ( ),
-      getFilteredRowModel: getFilteredRowModel ( ),
-      getPaginationRowModel: getPaginationRowModel ( ),
-    }
-  );
+  const table = useReactTable({
+    data: dados,
+    columns,
+    state: { sorting, globalFilter, pagination },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModelInativosAoFinal(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
 
   return (
     <section>
-      <Toolbar>            
+      <Toolbar>
         <h2>Estados</h2>
 
-        <Botao onClick={ () => setEditando ( {} ) }>
-          Novo Estado
-        </Botao>
+        <Botao onClick={() => setEditando({})}>Novo Estado</Botao>
       </Toolbar>
 
       <InputBusca
         placeholder="Buscar estados…"
-        value={ globalFilter }
-        onChange={ ( evento ) => setGlobalFilter ( evento.target.value ) }
+        value={globalFilter}
+        onChange={(evento) => setGlobalFilter(evento.target.value)}
       />
 
-      { erro && <Alerta role="alert">{ erro }</Alerta> }
+      {erro && <Alerta role="alert">{erro}</Alerta>}
 
       <TabelaWrapper>
         <Tabela>
           <thead>
-            { 
-              table.getHeaderGroups().map ( ( headerGroup ) => (
-                <tr 
-                  key={ headerGroup.id }
-                >
-                  { 
-                    headerGroup.headers.map ( ( header ) => (
-                      <th 
-                        key={ header.id } className={ classeAlinhamento ( header.column ) } 
-                        onClick={ header.column.getToggleSortingHandler() }
-                      >
-                        { flexRender ( header.column.columnDef.header, header.getContext() ) }
-                        { header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : '' }
-                      </th>
-                    ))
-                  }
-                </tr>
-              ))
-            }
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <th
+                    key={header.id}
+                    className={classeAlinhamento(header.column)}
+                    onClick={header.column.getToggleSortingHandler()}
+                  >
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                    {header.column.getIsSorted() === 'asc'
+                      ? ' ↑'
+                      : header.column.getIsSorted() === 'desc'
+                        ? ' ↓'
+                        : ''}
+                  </th>
+                ))}
+              </tr>
+            ))}
           </thead>
           <tbody>
-            { table.getRowModel().rows.map ( ( row ) => (
-              <tr
-                key={ row.id }
-              >
-                { 
-                  row.getVisibleCells().map ( ( cell ) => (
-                    <td  
-                      key={ cell.id } className={ classeAlinhamento ( cell.column ) }
-                    >
-                      { flexRender ( cell.column.columnDef.cell, cell.getContext() ) }
-                    </td>
-                  ))
-                }
+            {table.getRowModel().rows.map((row) => (
+              <tr className={classeLinha(row.original)} key={row.id}>
+                {row.getVisibleCells().map((cell) => (
+                  <td key={cell.id} className={classeAlinhamento(cell.column)}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
+                ))}
               </tr>
-              ))
-            }
+            ))}
           </tbody>
         </Tabela>
       </TabelaWrapper>
@@ -176,20 +192,21 @@ export function EstadosPage ()
       <RodapeTabela>
         <Paginacao>
           <GrupoBotoes>
-              <Botao
+            <Botao
               $variante="secundario"
-              onClick={ () => table.previousPage() }
-              disabled={ !table.getCanPreviousPage() }
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
             >
               ← Anterior
             </Botao>
             <PaginacaoInfo>
-              Página { table.getState().pagination.pageIndex + 1 } de { table.getPageCount() } · { table.getFilteredRowModel().rows.length } itens
+              Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()} ·{' '}
+              {table.getFilteredRowModel().rows.length} itens
             </PaginacaoInfo>
             <Botao
               $variante="secundario"
-              onClick={ () => table.nextPage() }
-              disabled={ !table.getCanNextPage() }
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
             >
               Próxima →
             </Botao>
@@ -197,15 +214,14 @@ export function EstadosPage ()
         </Paginacao>
       </RodapeTabela>
 
-      { editando !== null && (
+      {editando !== null && (
         <EstadoForm
-          inicial={ editando }
-          onSalvo={ () =>
-          {
-            setEditando ( null );
+          inicial={editando}
+          onSalvo={() => {
+            setEditando(null);
             carregar();
           }}
-          onCancelar={ () => setEditando ( null ) }
+          onCancelar={() => setEditando(null)}
         />
       )}
     </section>

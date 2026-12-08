@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+coverage
+package-lock.json
+*.md
+docs
+.claude
+.vscode
+# gerado pelo kanel (npm run types:gen)
+Backend/src/db/types

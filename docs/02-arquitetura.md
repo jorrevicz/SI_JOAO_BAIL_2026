@@ -128,6 +128,30 @@ Convenções obrigatórias de cada repository (detalhes em
 - **Auditoria:** toda escrita preenche `codUser`, `dtCriacao`/`dtEdicao`.
 - **Paginação por cursor** sobre o `codX` (sem `OFFSET`) — ver
   [Modelo de Dados](06-modelo-de-dados.md#princípios-de-modelagem).
+- **Listagem enriquecida (DTO com JOIN):** o `List` devolve, além das colunas da tabela, a
+  descrição de cada FK exibida nas tabelas do Frontend, obtida por `LEFT JOIN` com a tabela
+  pai (LEFT porque várias FKs são anuláveis — o campo vem `null`). O alias segue o nome da
+  coluna do pai e o tipo da linha é uma interface `XListagem extends X` no repository e no
+  service do Frontend; `FindById`/`Create`/`Update` não mudam. Todas as colunas são
+  qualificadas pelo alias da tabela principal (`cidade."codCidade"`), para não ficarem
+  ambíguas com o pai. Campos acrescentados:
+
+  | Listagem (`GET`) | Campos |
+  |---|---|
+  | `/api/estados` | `pais` |
+  | `/api/cidades` | `estado` |
+  | `/api/veiculos` | `estado` |
+  | `/api/clientes`, `/api/fornecedores` | `cidade`, `condicaoPagamento` |
+  | `/api/transportadoras` | `cidade`, `placaVeiculo` |
+  | `/api/ordens-servico` | `cliente`, `nomeAparelho` (no detalhe, `aparelho` é o objeto completo) |
+  | `/api/contas-pagamento` | `fornecedor`, `formaDePag` |
+  | `/api/contas-receber` | `cliente`, `formaDePag` |
+  | `/api/compras` | `fornecedor`, `transportadora`, `condicaoPagamento` |
+  | `/api/funcionarios` | `cidade`, `cargo` |
+  | `/api/ordens-servico/:numOdS` (`servicos`) | `funcionario` (responsável pela execução) |
+
+  O custo é uma busca pela PK do pai por linha da página (`Nested Loop` + `Memoize`): com
+  50 mil linhas, cerca de +0,1 ms por requisição de 50–100 registros.
 - **Atomicidade:** operações multi-tabela usam `withTransaction` (wrapper de `sql.begin`).
 - **Tipos das linhas** vêm dos arquivos gerados pelo **kanel** em `src/db`; DTOs de entrada
   são validados e tipados por **Zod**.

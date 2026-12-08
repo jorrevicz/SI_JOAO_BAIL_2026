@@ -12,7 +12,7 @@ export default interface SubstituirPecasOdS {
 
   qtdPeca: number;
 
-  vlrUnitarioPeca: number;
+  vlrUnitarioPeca: string;
 
   dtCriacao: Date;
 
@@ -31,7 +31,7 @@ export interface SubstituirPecasOdSInitializer {
 
   qtdPeca: number;
 
-  vlrUnitarioPeca: number;
+  vlrUnitarioPeca: string;
 
   /** Default value: CURRENT_TIMESTAMP */
   dtCriacao?: Date;
@@ -53,7 +53,7 @@ export interface SubstituirPecasOdSMutator {
 
   qtdPeca?: number;
 
-  vlrUnitarioPeca?: number;
+  vlrUnitarioPeca?: string;
 
   dtCriacao?: Date;
 

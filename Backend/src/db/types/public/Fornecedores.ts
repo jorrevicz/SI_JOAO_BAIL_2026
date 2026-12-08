@@ -30,7 +30,7 @@ export default interface Fornecedores {
 
   cpfCnpjForn: string;
 
-  inscEstSubTrib: string;
+  inscEstSubTrib: string | null;
 
   dtCriacao: Date;
 
@@ -44,9 +44,9 @@ export default interface Fornecedores {
 
   apelido: string | null;
 
-  dtNascimento: Date | null;
+  dtNascimento: string | null;
 
-  dtFundacao: Date | null;
+  dtFundacao: string | null;
 
   genero: Genero | null;
 
@@ -81,7 +81,7 @@ export interface FornecedoresInitializer {
 
   cpfCnpjForn: string;
 
-  inscEstSubTrib: string;
+  inscEstSubTrib?: string | null;
 
   /** Default value: CURRENT_TIMESTAMP */
   dtCriacao?: Date;
@@ -98,9 +98,9 @@ export interface FornecedoresInitializer {
 
   apelido?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 
@@ -135,7 +135,7 @@ export interface FornecedoresMutator {
 
   cpfCnpjForn?: string;
 
-  inscEstSubTrib?: string;
+  inscEstSubTrib?: string | null;
 
   dtCriacao?: Date;
 
@@ -149,9 +149,9 @@ export interface FornecedoresMutator {
 
   apelido?: string | null;
 
-  dtNascimento?: Date | null;
+  dtNascimento?: string | null;
 
-  dtFundacao?: Date | null;
+  dtFundacao?: string | null;
 
   genero?: Genero | null;
 

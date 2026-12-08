@@ -2,172 +2,166 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ContasReceberService } from '../../modules/contas-receber/contasReceber.service';
 import type { ContaAReceberId } from '../../modules/contas-receber/contasReceber.repository';
 
-const ID_TESTE: ContaAReceberId = { numero: '000000001', modelo: '01', serie: '01', codCliente: 1, parcela: 1 };
+const ID_TESTE: ContaAReceberId = {
+  numero: '000000001',
+  modelo: '01',
+  serie: '01',
+  codCliente: 1,
+  parcela: 1,
+};
 
-function MakeRepo
-(
-    over: Partial < Record < string, ReturnType < typeof vi.fn > > > = {}
-)
-{
-    return {
-        List:                       vi.fn(),
-        FindById:                   vi.fn(),
-        ExisteDocumento:            vi.fn(),
-        Create:                     vi.fn(),
-        Cancelar:                   vi.fn(),
-        ...over,
-    };
+const CONTA_ABERTA = {
+  ...ID_TESTE,
+  dtVencimento: '2026-01-10',
+  valor: '100.00',
+  juro: '2.00',
+  multa: '0.00',
+  desconto: '0.00',
+  valorBaixa: null,
+  dtBaixa: null,
+  isActive: true,
+};
+
+function MakeRepo() {
+  return {
+    List: vi.fn(),
+    FindById: vi.fn(),
+    ExisteDocumento: vi.fn(),
+    Baixar: vi.fn(),
+    ListAtivasPorDocumento: vi.fn(),
+    Cancelar: vi.fn(),
+  };
 }
 
-function MakeClientesRepo
-(
-    over: Partial < Record < string, ReturnType < typeof vi.fn > > > = {}
-)
-{
-    return {
-        FindById: vi.fn(),
-        ...over,
-    };
-}
+describe('ContasReceberService', () => {
+  let repo: ReturnType<typeof MakeRepo>;
+  let service: ContasReceberService;
+  const vendas = { FindById: vi.fn(), ListParcelas: vi.fn() };
+  const condicoes = { FindById: vi.fn() };
 
-function MakeFormasRepo
-(
-    over: Partial < Record < string, ReturnType < typeof vi.fn > > > = {}
-)
-{
-    return {
-        FindById: vi.fn(),
-        ...over,
-    };
-}
+  beforeEach(() => {
+    repo = MakeRepo();
+    vendas.FindById.mockReset().mockResolvedValue(null);
+    condicoes.FindById.mockReset();
+    service = new ContasReceberService(repo as never, vendas as never, condicoes as never);
+  });
 
-describe ( 'ContasReceberService', () =>
-{
-    let repo:         ReturnType < typeof MakeRepo >;
-    let clientesRepo:  ReturnType < typeof MakeClientesRepo >;
-    let formasRepo:    ReturnType < typeof MakeFormasRepo >;
-    let service:       ContasReceberService;
+  it('FindConta lança 404 quando a conta não existe', async () => {
+    repo.FindById.mockResolvedValue(null);
 
-    beforeEach ( () =>
-    {
-        repo         = MakeRepo();
-        clientesRepo = MakeClientesRepo();
-        formasRepo   = MakeFormasRepo();
-        service      = new ContasReceberService ( repo as never, clientesRepo as never, formasRepo as never );
+    await expect(service.FindConta(ID_TESTE)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('PreviaBaixa mantém multa e desconto gravados e informa a situação, sem gravar', async () => {
+    repo.FindById.mockResolvedValue(CONTA_ABERTA);
+
+    await expect(service.PreviaBaixa(ID_TESTE, '2026-01-11')).resolves.toEqual({
+      multa: '0.00',
+      desconto: '0.00',
+      vlrTotal: '102.00',
+      diferenca: '0.00',
+      situacao: 'atrasada',
+    });
+    expect(repo.Baixar).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['2026-01-11', '2.00', '0.00', 'atrasada'],
+    ['2026-01-09', '0.00', '5.00', 'antecipada'],
+  ])(
+    'PreviaBaixa em %s aplica os percentuais da condição da venda',
+    async (dtBaixa, multa, desconto, situacao) => {
+      repo.FindById.mockResolvedValue(CONTA_ABERTA);
+      vendas.FindById.mockResolvedValue({ codCondDePag: 3 });
+      condicoes.FindById.mockResolvedValue({ multaCondPag: '2.00', descontoCondPag: '5.00' });
+
+      await expect(service.PreviaBaixa(ID_TESTE, dtBaixa)).resolves.toMatchObject({
+        multa,
+        desconto,
+        situacao,
+      });
+    }
+  );
+
+  it('BaixarConta grava a data e o valor total como valor da baixa', async () => {
+    repo.FindById.mockResolvedValue(CONTA_ABERTA);
+    repo.Baixar.mockResolvedValue({ ...CONTA_ABERTA, dtBaixa: '2026-01-10' });
+
+    await service.BaixarConta(ID_TESTE, '2026-01-10', 7);
+
+    expect(repo.Baixar).toHaveBeenCalledWith(
+      ID_TESTE,
+      { dtBaixa: '2026-01-10', multa: '0.00', desconto: '0.00', valorBaixa: '102.00' },
+      7
+    );
+  });
+
+  it.each([
+    ['não existe', null, 404],
+    ['está cancelada', { ...CONTA_ABERTA, isActive: false }, 409],
+    ['já foi baixada', { ...CONTA_ABERTA, dtBaixa: '2026-01-09' }, 409],
+  ])('BaixarConta recusa a conta que %s', async (_caso, conta, status) => {
+    repo.FindById.mockResolvedValue(conta);
+
+    await expect(service.BaixarConta(ID_TESTE, '2026-01-10', 1)).rejects.toMatchObject({
+      status,
+    });
+    expect(repo.Baixar).not.toHaveBeenCalled();
+  });
+
+  it('BaixarConta responde 409 se a conta for baixada entre a leitura e a gravação', async () => {
+    repo.FindById.mockResolvedValue(CONTA_ABERTA);
+    repo.Baixar.mockResolvedValue(null);
+
+    await expect(service.BaixarConta(ID_TESTE, '2026-01-10', 1)).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  describe('CancelarContasDaVenda', () => {
+    const VENDA_ID = { numero: '000000001', modelo: '55', serie: '01', codCliente: 1 };
+
+    it('recusa enquanto a venda está ativa (409)', async () => {
+      vendas.FindById.mockResolvedValue({ isActive: true });
+
+      await expect(service.CancelarContasDaVenda(VENDA_ID, 'x', 1)).rejects.toMatchObject({
+        status: 409,
+      });
     });
 
-    describe ( 'FindConta', () =>
-    {
-        it ( 'lança 404 quando a conta não existe', async () =>
-        {
-            repo.FindById.mockResolvedValue ( null );
+    it('recusa se alguma parcela já foi recebida (409), sem cancelar nenhuma', async () => {
+      vendas.FindById.mockResolvedValue({ isActive: false });
+      repo.ListAtivasPorDocumento.mockResolvedValue([
+        CONTA_ABERTA,
+        { ...CONTA_ABERTA, parcela: 2, dtBaixa: '2026-01-09' },
+      ]);
 
-            await expect ( service.FindConta ( ID_TESTE ) ).rejects.toMatchObject ( { status: 404 } );
-        });
-
-        it ( 'retorna a conta quando existe', async () =>
-        {
-            const conta = ID_TESTE;
-            repo.FindById.mockResolvedValue ( conta );
-
-            await expect ( service.FindConta ( ID_TESTE ) ).resolves.toMatchObject ( conta );
-        });
+      await expect(service.CancelarContasDaVenda(VENDA_ID, 'x', 1)).rejects.toMatchObject({
+        status: 409,
+      });
+      expect(repo.Cancelar).not.toHaveBeenCalled();
     });
 
-    describe ( 'CreateConta', () =>
-    {
-        const dados = { ...ID_TESTE, codFormaDePag: 2 } as never;
+    it('cancela cada parcela pela chave completa', async () => {
+      vendas.FindById.mockResolvedValue({ isActive: false });
+      repo.ListAtivasPorDocumento.mockResolvedValue([CONTA_ABERTA]);
+      repo.Cancelar.mockResolvedValue(CONTA_ABERTA);
 
-        it ( 'lança 400 quando o cliente informado não existe', async () =>
-        {
-            clientesRepo.FindById.mockResolvedValue ( null );
+      await service.CancelarContasDaVenda(VENDA_ID, 'x', 7);
 
-            await expect ( service.CreateConta ( dados, 1 ) ).rejects.toMatchObject ( { status: 400 } );
-            expect ( repo.Create ).not.toHaveBeenCalled();
-        });
-
-        it ( 'lança 400 quando a forma de pagamento informada não existe', async () =>
-        {
-            clientesRepo.FindById.mockResolvedValue ( { codCliente: 1 } );
-            formasRepo.FindById.mockResolvedValue ( null );
-
-            await expect ( service.CreateConta ( dados, 1 ) ).rejects.toMatchObject ( { status: 400 } );
-            expect ( repo.Create ).not.toHaveBeenCalled();
-        });
-
-        it ( 'lança 409 quando já existe um documento com esta chave (número, modelo, série, cliente e parcela)', async () =>
-        {
-            clientesRepo.FindById.mockResolvedValue ( { codCliente: 1 } );
-            formasRepo.FindById.mockResolvedValue ( { codFormaDePag: 2 } );
-            repo.ExisteDocumento.mockResolvedValue ( true );
-
-            await expect ( service.CreateConta ( dados, 1 ) ).rejects.toMatchObject ( { status: 409 } );
-            expect ( repo.Create ).not.toHaveBeenCalled();
-        });
-
-        it ( 'delega ao repositório quando cliente e forma de pagamento existem e o documento é inédito', async () =>
-        {
-            const criada = ID_TESTE;
-            clientesRepo.FindById.mockResolvedValue ( { codCliente: 1 } );
-            formasRepo.FindById.mockResolvedValue ( { codFormaDePag: 2 } );
-            repo.ExisteDocumento.mockResolvedValue ( false );
-            repo.Create.mockResolvedValue ( criada );
-
-            const resultado = await service.CreateConta ( dados, 1 );
-
-            expect ( repo.ExisteDocumento ).toHaveBeenCalledWith
-            (
-                ID_TESTE
-            );
-            expect ( repo.Create ).toHaveBeenCalledWith ( dados, 1 );
-            expect ( resultado ).toMatchObject ( criada );
-        });
+      expect(repo.Cancelar).toHaveBeenCalledWith(ID_TESTE, 'x', 7, undefined);
     });
+  });
 
-    describe ( 'CancelarConta', () =>
-    {
-        it ( 'lança 404 quando a conta não existe', async () =>
-        {
-            repo.FindById.mockResolvedValue ( null );
+  it('ValidarChave lança 409 quando o documento já existe', async () => {
+    repo.ExisteDocumento.mockResolvedValue(true);
 
-            await expect ( service.CancelarConta ( ID_TESTE, 'motivo', 1 ) ).rejects.toMatchObject ( { status: 404 } );
-        });
+    await expect(service.ValidarChave(ID_TESTE)).rejects.toMatchObject({ status: 409 });
+  });
 
-        it ( 'lança 409 quando a conta já foi cancelada', async () =>
-        {
-            repo.FindById.mockResolvedValue ( { ...ID_TESTE, justificativaCancelamento: 'Duplicada' } );
+  it('ValidarChave resolve quando o documento é inédito', async () => {
+    repo.ExisteDocumento.mockResolvedValue(false);
 
-            await expect ( service.CancelarConta ( ID_TESTE, 'motivo', 1 ) ).rejects.toMatchObject ( { status: 409 } );
-        });
-
-        it ( 'delega ao repositório e cancela a conta baixada (a conta nasce já baixada)', async () =>
-        {
-            const cancelada = { ...ID_TESTE, justificativaCancelamento: 'motivo' };
-            repo.FindById.mockResolvedValue ( { ...ID_TESTE, valorBaixa: '100.00', dtBaixa: new Date(), justificativaCancelamento: null } );
-            repo.Cancelar.mockResolvedValue ( cancelada );
-
-            await expect ( service.CancelarConta ( ID_TESTE, 'motivo', 1 ) ).resolves.toMatchObject ( cancelada );
-        });
-    });
-
-    describe ( 'ValidarChave', () =>
-    {
-        const CHAVE = ID_TESTE;
-
-        it ( 'lança 409 quando já existe um documento com esta chave (número, modelo, série, cliente e parcela)', async () =>
-        {
-            repo.ExisteDocumento.mockResolvedValue ( true );
-
-            await expect ( service.ValidarChave ( CHAVE ) ).rejects.toMatchObject ( { status: 409 } );
-        });
-
-        it ( 'resolve quando o documento é inédito', async () =>
-        {
-            repo.ExisteDocumento.mockResolvedValue ( false );
-
-            await expect ( service.ValidarChave ( CHAVE ) ).resolves.toEqual ( { valido: true } );
-            expect ( repo.ExisteDocumento ).toHaveBeenCalledWith ( CHAVE );
-        });
-    });
-
+    await expect(service.ValidarChave(ID_TESTE)).resolves.toEqual({ valido: true });
+  });
 });

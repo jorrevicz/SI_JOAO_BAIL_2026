@@ -14,15 +14,15 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Clientes"
       ADD COLUMN "cpfCnpjCl" VARCHAR(14),
       ADD COLUMN "inscEstCl" VARCHAR(15);
 
     ALTER TABLE "Fornecedores"
       ADD COLUMN "rg" VARCHAR(20);
-  ` );
+  `);
 };
 
 /**
@@ -30,12 +30,12 @@ export const up = ( pgm ) => {
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Fornecedores" DROP COLUMN "rg";
 
     ALTER TABLE "Clientes"
       DROP COLUMN "inscEstCl",
       DROP COLUMN "cpfCnpjCl";
-  ` );
+  `);
 };

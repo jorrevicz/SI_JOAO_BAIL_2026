@@ -7,6 +7,7 @@ export const theme = {
     erro: '#cf222e',
     fundoSecundario: '#f6f8fa',
     textoSecundario: '#656d76',
+    fundoInativo: '#e1e4e8',
   },
   espacamento: {
     xs: '4px',

@@ -16,8 +16,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Compras"        ALTER COLUMN "numero" TYPE VARCHAR(9);
         ALTER TABLE "CompraProduto"  ALTER COLUMN "numero" TYPE VARCHAR(9);
         ALTER TABLE "ContasAPagar"   ALTER COLUMN "numero" TYPE VARCHAR(9);
@@ -26,7 +26,7 @@ export const up = ( pgm ) => {
         UPDATE "Compras"        SET "numero" = LPAD ( "numero", 9, '0' ) WHERE LENGTH ( "numero" ) < 9;
         UPDATE "ContasAPagar"   SET "numero" = LPAD ( "numero", 9, '0' ) WHERE LENGTH ( "numero" ) < 9;
         UPDATE "ContasAReceber" SET "numero" = LPAD ( "numero", 9, '0' ) WHERE LENGTH ( "numero" ) < 9;
-    ` );
+    `);
 };
 
 /**
@@ -35,8 +35,8 @@ export const up = ( pgm ) => {
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         UPDATE "Compras"        SET "numero" = SUBSTRING ( "numero" FROM 2 ) WHERE LENGTH ( "numero" ) = 9 AND LEFT ( "numero", 1 ) = '0';
         UPDATE "ContasAPagar"   SET "numero" = SUBSTRING ( "numero" FROM 2 ) WHERE LENGTH ( "numero" ) = 9 AND LEFT ( "numero", 1 ) = '0';
         UPDATE "ContasAReceber" SET "numero" = SUBSTRING ( "numero" FROM 2 ) WHERE LENGTH ( "numero" ) = 9 AND LEFT ( "numero", 1 ) = '0';
@@ -45,5 +45,5 @@ export const down = ( pgm ) => {
         ALTER TABLE "ContasAPagar"   ALTER COLUMN "numero" TYPE VARCHAR(8);
         ALTER TABLE "CompraProduto"  ALTER COLUMN "numero" TYPE VARCHAR(8);
         ALTER TABLE "Compras"        ALTER COLUMN "numero" TYPE VARCHAR(8);
-    ` );
+    `);
 };

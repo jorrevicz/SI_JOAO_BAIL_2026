@@ -13,8 +13,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Compras"
             DROP COLUMN "vlrTotal";
 
@@ -22,7 +22,7 @@ export const up = ( pgm ) => {
             DROP COLUMN "percentualRateio",
             DROP COLUMN "valorRateio",
             DROP COLUMN "custoMedioProduto";
-    ` );
+    `);
 };
 
 /**
@@ -32,8 +32,8 @@ export const up = ( pgm ) => {
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         ALTER TABLE "Compras"
             ADD COLUMN "vlrTotal" DECIMAL(10,2) NOT NULL DEFAULT 0;
 
@@ -58,5 +58,5 @@ export const down = ( pgm ) => {
 
         ALTER TABLE "CompraProduto"
             ALTER COLUMN "custoMedioProduto" SET NOT NULL;
-    ` );
+    `);
 };

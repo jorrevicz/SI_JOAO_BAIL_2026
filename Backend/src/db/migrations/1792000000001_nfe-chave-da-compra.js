@@ -20,8 +20,8 @@ export const shorthands = undefined;
  *
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const up = ( pgm ) => {
-    pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
         TRUNCATE "VeiculoNfe", "ProdutoNfe", "NotasFiscaisEletronicas";
 
         -- Filhos: soltam a FK simples por codNfe
@@ -79,14 +79,14 @@ export const up = ( pgm ) => {
                 ON DELETE RESTRICT ON UPDATE CASCADE;
 
         CREATE INDEX "VeiculoNfe_codVeiculo_idx" ON "VeiculoNfe" ( "codVeiculo" );
-    ` );
+    `);
 };
 
 /**
  * @param pgm {import('node-pg-migrate').MigrationBuilder}
  */
-export const down = ( pgm ) => {
-    pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
         TRUNCATE "VeiculoNfe", "ProdutoNfe", "NotasFiscaisEletronicas";
 
         DROP INDEX "VeiculoNfe_codVeiculo_idx";
@@ -142,5 +142,5 @@ export const down = ( pgm ) => {
                 ON DELETE RESTRICT ON UPDATE CASCADE;
 
         CREATE INDEX "VeiculoNfe_codForn_idx" ON "VeiculoNfe" ( "codForn" );
-    ` );
+    `);
 };

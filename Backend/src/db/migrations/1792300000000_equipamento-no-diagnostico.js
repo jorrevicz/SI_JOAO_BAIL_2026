@@ -15,10 +15,12 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = (pgm) => { pgm.sql(`
+export const up = (pgm) => {
+  pgm.sql(`
   ALTER TABLE "OrdemDeServicos"
     ALTER COLUMN "codEquipamento" DROP NOT NULL;
-`) };
+`);
+};
 
 /**
  * Reverter falha se existir OS sem Equipamento (ainda não diagnosticada): remova ou
@@ -28,7 +30,9 @@ export const up = (pgm) => { pgm.sql(`
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = (pgm) => { pgm.sql(`
+export const down = (pgm) => {
+  pgm.sql(`
   ALTER TABLE "OrdemDeServicos"
     ALTER COLUMN "codEquipamento" SET NOT NULL;
-`) };
+`);
+};

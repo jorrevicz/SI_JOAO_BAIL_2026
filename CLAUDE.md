@@ -82,8 +82,9 @@ compra e financeiro. Web API REST + SPA.
 > cancelar conta já baixada). Frontend (T-115A) também concluído.
 >
 > **Endurecimento de validação (campos obrigatórios e formato):** vários campos que eram
-> opcionais viraram `NOT NULL` — `tipoPessoa`/`cepCl`/`foneCl` (Clientes), `modeloVeiculo`/
-> `marca`/`codAntt` (Veículos), `tipoPessoa`/`cpfCnpjTransp`/`inscEstTransp` (Transportadoras),
+> opcionais viraram `NOT NULL` — `tipoPessoa`/`cepCl`/`foneCl`/`codCondDePag` (Clientes — a condição
+> em migration própria, `cliente-condicao-pagamento-obrigatoria`, com backfill para "À VISTA"), `modeloVeiculo`/
+> `marca`/`codAntt` (Veículos), `tipoPessoa`/`cpfCnpjTransp`/`inscEstTranspSubTrib` (Transportadoras),
 > `tipoPessoa`/`cepForn`/`foneForn`/`cpfCnpjForn`/`inscEstSubTrib` (Fornecedores), `undProduto`
 > (Produtos — `pesoBruto`/`pesoLiq` voltaram a ser anuláveis, ver nota "Produtos com campos
 > opcionais"), `ddd` (Cidades), `ddi`/`moeda` (Países), `prazoCompensacao`
@@ -145,16 +146,15 @@ compra e financeiro. Web API REST + SPA.
 > `OrcamentoPecasOdS`; `registrarExecucaoOS()` reconcilia `ServicosOdS` e atualiza
 > `obsTecnica` (schema/service/repository e os 4 arquivos de teste do módulo
 > `ordens-servico` foram ajustados). **`DiagnosticoModal`** exibe, nessa ordem,
-> checklist de procedimentos → histórico de manutenção → equipamento → orçamento de peças;
+> equipamento → checklist de procedimentos → histórico de manutenção → orçamento de peças;
 > **`ExecucaoModal`** exibe serviços efetuados → peças substituídas (agora com tela
 > própria, ligada a `registrarSubstituicaoPecasOS()`, que já existia só no backend) →
 > observações técnicas. O registro de serviço efetuado ganhou consulta de técnico
 > (`TecnicoConsulta`, em `pages/funcionarios/`) que lista `Funcionarios` filtrados por
 > `Cargos.cargo = 'Técnico'` (comparação normalizada, sem acento/maiúsculas) — mesmo
 > padrão de `Consultar` + campos somente para verificação já usado em
-> `ProcedimentoOdSForm`/`ClienteConsulta`; o técnico não é persistido em `ServicosOdS`
-> (a tabela não tem essa coluna — ver [docs/05 §8](docs/05-modelo-de-dominio.md#servicosods-associativa-os--servico)),
-> é só conferência no ato do lançamento.
+> `ProcedimentoOdSForm`/`ClienteConsulta`. O técnico escolhido é gravado em
+> `ServicosOdS.codFuncionario` (ver nota "Responsável do serviço na execução" abaixo).
 >
 > **Equipamento no diagnóstico:** a ficha técnica da máquina (`Equipamentos`: SO, socket,
 > RAM, placa-mãe, BIOS, armazenamento…) deixou de ser preenchida na abertura e passou a
@@ -169,11 +169,50 @@ compra e financeiro. Web API REST + SPA.
 > `OrdemServicoForm` e entrou no `DiagnosticoModal` (a mensagem de erro do Zod chega
 > pelo campo `equipamento`, já que o `validate` usa só o primeiro segmento do caminho).
 >
-> **Ainda fora deste lote:** telas de cadastro (CRUD completo) de `Cargos`,
-> `Funcionarios`, `Servicos` e `Pecas` — só existem no backend; o frontend só tem o
-> picker `TecnicoConsulta` (somente leitura) necessário para a Execução. A UI de
-> aprovação/reprovação de orçamento de peças (`aprovarOrcamentoPeca()`/
-> `reprovarOrcamentoPeca()`) também ainda não tem tela própria.
+> **Telas dos catálogos de apoio da OS (T-140):** páginas **Cargos**, **Funcionários**,
+> **Serviços** e **Peças** (menu Atendimento) no padrão tabela + modal, com consultas de
+> cadastro embutido (`CargoConsulta`, `ServicoConsulta`, `PecaConsulta`). O
+> `FuncionarioForm` escolhe cargo e cidade pelo `CampoConsulta`. Nos itens embutidos da OS,
+> serviço (`ServicoOdSForm`, na execução) e peça (`OrcamentoPecaOdSForm`, no diagnóstico;
+> `SubstituirPecaOdSForm`, na execução) deixaram de ter código e descrição digitados à mão:
+> a descrição vem da consulta e o valor unitário do serviço, do catálogo (somente leitura).
+>
+> **Responsável do serviço na execução:** o serviço do catálogo ficou só com descrição e
+> valor — migration `responsavel-do-servico-na-execucao` move `codFuncionario` de `Servicos`
+> para `ServicosOdS` (obrigatório, FK para `Funcionarios`; as linhas existentes herdaram o
+> responsável do catálogo). Cada item de `PATCH .../execucao` exige `codFuncionario`;
+> `RegistrarExecucao` confere que o funcionário existe e tem cargo Técnico (`EhCargoTecnico`,
+> comparação sem acento/maiúsculas, mesma regra da `TecnicoConsulta`; senão 400) e grava o
+> responsável na criação e na atualização da linha; `ListByOS` devolve também o nome (`funcionario`). O
+> `HasDependents` de Funcionários passou a contar `ServicosOdS`. Frontend: `ServicoForm` sem
+> responsável; `ExecucaoModal` envia e recarrega o técnico de cada serviço (antes o tirava do
+> catálogo) e, como a consulta da OS, mostra a coluna Técnico.
+>
+> **Aprovação do orçamento de peças (T-141 — Lote OS-B concluído):** a decisão do cliente é
+> marcada por **checkbox** na tabela do orçamento do `DiagnosticoModal` e gravada com o
+> diagnóstico: cada item de `orcamentoPecas` em `PATCH .../diagnostico` leva `aprovado`
+> (ausente = `false`), gravado na criação e na atualização da linha, e a `situacao` é
+> recalculada em seguida. Peça já substituída na execução não pode ser desmarcada nem
+> retirada do orçamento (409). Abaixo da tabela, no diagnóstico e na consulta da OS, o
+> `ResumoOrcamentoPecas` mostra peças pendentes e total aprovado (só com peça orçada). A
+> listagem de OS ganhou a coluna **Situação**. Os endpoints `.../orcamento-pecas/:codPeca/
+> aprovar|reprovar` continuam no backend, sem uso pela tela. No `ExecucaoModal`, a
+> substituição é opcional: o formulário só aparece com peça aprovada, a consulta de peças
+> lista só as aprovadas da OS (`PecaConsulta` com `codigosPermitidos`, sem cadastro
+> embutido) e a substituição só é enviada se houver algo a reconciliar.
+>
+> **Fluxo de ações da OS na listagem:** **Diagnóstico** enquanto não houver diagnóstico
+> (`dtAtendimento` nula); depois vira **Editar Diagnóstico** — só o checkbox das peças
+> pendentes é editável (equipamento, checklist e histórico num `fieldset` desabilitado) — e
+> só aparece com peça pendente (`situacao = 'Aguardando aprovação'`) e sem execução;
+> **Execução** só depois do primeiro diagnóstico e até a execução ser salva (`dtExecucao`
+> preenchida; depois, só pela consulta). `registrarExecucaoOS()` passou a
+> preencher `dtExecucao` (primeira vez; método `RegistrarExecucao` do repository, antes
+> `AtualizarObsTecnica`) e, com ela preenchida, `registrarDiagnosticoOS()` responde 409 — o
+> diagnóstico fica só na consulta. Corrigido no
+> `OrcamentoPecasOdSRepository.Create`: orçar de novo uma peça removida (soft delete, chave
+> ainda ocupada) dava violação de PK — agora reativa a linha (`ON CONFLICT ... WHERE
+> isActive = false`) com o novo valor e a aprovação informada.
 >
 > **Datas de Contas a Pagar/Receber obrigatórias, com hora e fuso:** `dtEmissao` e
 > `dtVencimento` de `ContasAPagar`/`ContasAReceber` eram opcionais e passaram a ser
@@ -190,6 +229,21 @@ compra e financeiro. Web API REST + SPA.
 > hora, não só data) com `required` e `min` no campo de vencimento amarrado à emissão;
 > na criação, a emissão nasce pré-preenchida com a data/hora atual (UTC) e o vencimento
 > com o fim do dia de hoje (23:59 UTC) — combinação que já nasce válida.
+>
+> **Datas de negócio só com dia (`Date`), sem horário nem fuso (supersede, para estas colunas, a
+> varredura para `TimestampTz` abaixo):** migration `datas-de-negocio-somente-dia` converteu para
+> `DATE` `Compras.dtEmissao`/`dtChegada`, `CompraParcelas.dtVencimento`, `ContasAPagar`/
+> `ContasAReceber` (`dtVencimento`, `dtBaixa`) e `NotasFiscaisEletronicas.dhEmiNfe`/`dhSaiNfe`
+> (conversão pelo dia UTC já gravado); `dtEntrada` e a auditoria seguem `TimestampTz`. A API
+> troca essas datas como texto `AAAA-MM-DD`: o postgres.js devolve `DATE` como string
+> (`types.dateOnly` em `lib/db.ts`; o mesmo vale para `dtNascimento`/`dtFundacao`), o kanel
+> gera `string` (`customTypeMap`), o Zod usa `CampoDataDia` (`z.iso.date()`, rejeita horário e
+> dia inexistente) e as comparações (emissão ≤ hoje, chegada ≥ emissão, vencimentos
+> crescentes) são entre strings. `CalcularParcelasCompra` soma `numDias` ao dia da emissão no
+> calendário puro. No Frontend o `<input type="date">` vai à API sem conversão
+> (`doInputDataParaIso` e os helpers de `datetime-local` foram removidos) e a NF-e passou a usar
+> `<input type="date">`. **Não passe `Date` para parâmetros de colunas `DATE`** — o driver o trata
+> como `timestamptz` e o dia muda conforme o fuso da sessão.
 >
 > **Varredura de datas para `TimestampTz` + padrão brasileiro:** todas as colunas de
 > data/hora do schema (não só Contas a Pagar/Receber) passaram de `Timestamp(3)` para
@@ -231,14 +285,16 @@ compra e financeiro. Web API REST + SPA.
 > (`shared/validation/dadosPessoais.schema.ts`), colunas nullable no banco.
 >
 > **Campos de consulta editáveis:** nos formulários, o código do campo de consulta (cidade,
-> estado, país, cliente, fornecedor, veículo, condição/forma de pagamento, categoria, técnico)
+> estado, país, cliente, fornecedor, veículo, condição/forma de pagamento, categoria, técnico,
+> cargo, funcionário, serviço, peça)
 > pode ser digitado à mão ou escolhido pelo botão "Consultar" (`CampoConsulta` +
 > `useCampoConsulta`, em `Frontend/src/components/campoConsulta` e `hooks/campoConsulta.ts`);
 > a descrição ao lado continua somente leitura. Ao sair do campo o código é buscado na API
 > (preenche a descrição); ao salvar (ou ao "Adicionar", nos itens embutidos de Parcela,
 > Categoria do produto e Serviço da OS) a existência é conferida de novo e um código
 > inexistente bloqueia o envio com erro no campo (404 → "Código N não encontrado.").
-> O técnico digitado também precisa ter cargo Técnico, como na consulta.
+> O técnico digitado também precisa ter cargo Técnico, como na consulta (e o Backend confere
+> de novo ao registrar a execução).
 >
 > **Fase 4 — Compras (prioridade sobre o restante da Fase OS), Lotes C-0 a C-4 concluídos:**
 > plano em lotes C-0 a C-5 no [roadmap](docs/09-roadmap.md#fase-4--compras-e-nf-e--prioridade-sobre-a-fase-os).
@@ -251,7 +307,7 @@ compra e financeiro. Web API REST + SPA.
 > `desconto`/`percentualRateio`/`valorRateio`) e módulo `compras` (`GET` lista com filtros
 > `codForn`/`situacao` e cursor sobre a chave natural, `/validar` — RN007, detalhe com
 > itens), com testes TDD. Decisões: lançar a
-> compra só movimenta estoque/custo médio (**não gera Contas a Pagar**); `vlrTotal` = total
+> compra movimenta estoque/custo médio e (decisão posterior — ver nota "Contas a Pagar geradas pela compra") gera as Contas a Pagar; `vlrTotal` = total
 > dos produtos + frete + seguro + despesas (sem encargos da condição); reautenticação do
 > cancelamento é só um popup no Frontend até o EP-10.
 >
@@ -278,7 +334,7 @@ compra e financeiro. Web API REST + SPA.
 > `CompraForm` substitui o "Salvar" (com confirmação), e a listagem perdeu o filtro de
 > situação e as ações Editar/Lançar/Excluir (modos `editar`/`excluir` removidos).
 >
-> **Contas a Pagar/Receber nascem já baixadas (sem estado "em aberto"):** migration
+> **Contas a Pagar/Receber nascem já baixadas (sem estado "em aberto") — para Contas a Pagar, superado pela nota "Contas a Pagar geradas pela compra":** migration
 > `contas-nascem-baixadas` torna `valorBaixa`/`dtBaixa` (e `dtPagamento`, em Receber)
 > `NOT NULL`, com backfill das contas ainda abertas. `POST` exige os campos de baixa; `PUT`,
 > `DELETE` e `PATCH .../baixa` (e os métodos de service/repository) foram removidos — restam
@@ -323,9 +379,9 @@ compra e financeiro. Web API REST + SPA.
 > **RN022/RN023:** `POST /api/compras/parcelas` (`CalcularParcelasCompra`, em
 > `compras.calculo.ts`) gera as parcelas pela condição escolhida; `CompraParcelas.tsx` permite
 > ajustar valor/vencimento/forma e adicionar/remover linhas só na compra; `POST`/`PUT` exigem
-> ≥ 1 parcela, vencimentos crescentes e posteriores à emissão (Zod) e soma = `vlrTotal`
-> (service, 400). Detalhe/`PUT` da compra devolvem `parcelas`. Lançar continua **não** gerando
-> Contas a Pagar. Regra de cálculo definida (docs/05, RN011/RN012 em docs/07, docs/09):
+> ≥ 1 parcela, vencimentos crescentes e posteriores à emissão (Zod) e soma = `vlrTotal` (total a prazo quando há juro)
+> (service, 400). Detalhe/`PUT` da compra devolvem `parcelas`. Lançar passa a gerar uma
+> Conta a Pagar por parcela (nota "Contas a Pagar geradas pela compra"). Regra de cálculo definida (docs/05, RN011/RN012 em docs/07, docs/09):
 > líquido = (valor unitário − desconto) × quantidade; total dos produtos = Σ líquidos;
 > `vlrTotal` = total dos produtos + frete + seguro + despesas; rateio do item = (líquido ÷
 > total dos produtos) × (frete + seguro + despesas); custo unitário = (líquido + rateio) ÷
@@ -361,15 +417,65 @@ compra e financeiro. Web API REST + SPA.
 > (`notasFiscais.calculo.ts`). A compra expõe `situacaoNotaFiscal` (`'Gerada'`/
 > `'Cancelada'`/`null`) e **não pode ser cancelada** com nota gerada (409). Frontend:
 > **Gerar NF-e**/**Consultar NF-e** na listagem de Compras, página **Notas Fiscais** e
-> `NotaFiscalForm`. Corrigido no `errorHandler` o nome da constraint do postgres.js
+> `NotasEntrada` (antigo `NotaFiscalForm`). Corrigido no `errorHandler` o nome da constraint do postgres.js
 > (`constraint_name`). Pendentes do EP-09: fluxos por ator/vínculo de veículo (T-093) e
 > emissão SEFAZ (T-094).
+>
+> **NF-e gerada com o lançamento da compra (supersede, no C-5, a geração manual, a prévia de
+> impostos e o cancelamento avulso da nota):** `POST /api/compras` gera a NF-e na mesma
+> transação (`NotasFiscaisService.GerarNotaDaCompra`) — datas = emissão/chegada da compra,
+> itens copiados de `CompraProduto`, e **Frete por conta** (obrigatório) e **Informações
+> complementares** vindos do formulário da nova compra (`camposNotaDaCompra`; não são
+> colunas de `Compras`). Migration `nfe-gerada-com-a-compra` remove `chaveAcessoNfe` e a
+> tributação de `ProdutoNfe` (CFOP, CSOSN, alíquotas — sem ICMS/IPI; total da nota = `vlrTotal`
+> da compra) e gera a nota das compras antigas sem nota. A compra é consultada **só pela
+> nota**: `GET /api/compras/:numero/:modelo/:serie/:codForn` está **comentado** (rota,
+> controller e `comprasService.obter`), e `GET /api/notas-fiscais/:id` passou a trazer
+> condição de pagamento e parcelas. O módulo `notas-fiscais` só tem consultas (sem `POST /`,
+> `POST /calculo` nem `PATCH .../cancelar`). Listagem de Compras: só **Consultar** (abre o
+> `NotaFiscalForm`) e **Cancelar** (o mesmo form em modo de cancelamento); cancelar a compra
+> é soft delete que cancela junto as contas a pagar e a nota
+> (`NotasFiscaisService.CancelarNotaDaCompra`) e é recusado (409) se alguma parcela já foi
+> paga — não é mais preciso cancelar a nota antes. A página Notas Fiscais só consulta.
 >
 > **Custos do produto com 6 casas decimais:** migration `custos-produto-6-casas` alargou
 > `Produtos.custoProd`/`custoMedioProd` de `DECIMAL(10,2)` para `DECIMAL(16,6)`. O custo unitário do
 > item da compra, a média ponderada e o estorno (`compras.calculo.ts`) são calculados em
 > BigInt (micro-reais) com um único arredondamento no resultado; o Frontend exibe até 6 casas
 > (mínimo 2) via `formatarCusto` e o campo "Custo inicial" aceita `step` de 0,000001.
+>
+> **Contas a Pagar geradas pela compra (implementado):**
+> lançar uma compra deve gerar, na mesma transação (RNF06), **uma conta a pagar por parcela**
+> (`CompraParcelas`), já preenchida e **em aberto** — herda `numero`/`modelo`/`serie`/
+> `codFornecedor` da compra e `parcela`, `codFormaDePag`, `dtVencimento` da parcela (e `valor` = amortização da parcela);
+> `desconto`/`multa` = 0, `juro` = juro da parcela (ver "Juros do parcelamento"); `dtBaixa` nulo
+> (`valorBaixa` guarda o total até a baixa). A conta **não é criada pelo
+> usuário nem a partir de outra conta** (sem `POST` nem botão de cadastro): o responsável
+> financeiro só **consulta** e **registra a baixa** (`PATCH .../baixa`; `valorBaixa` em branco =
+> `vlrTotal`). A geração exige que a compra esteja efetivamente lançada (existente e ativa).
+> A exclusão continua só pelo `cancelarCompra()`. Supersede, para Contas a Pagar, as notas
+> "nascem já baixadas" e "não gera Contas a Pagar" acima; **Contas a Receber não mudou**.
+> Geração em `ContasPagamentoService.CreatePagamentosPorCompra`.
+>
+> **Multa e desconto na baixa de Contas a Pagar:** `BaixarConta` calcula no Backend, pela
+> `dtBaixa` × `dtVencimento`, a multa (depois do vencimento) ou o desconto (antes; no dia,
+> nenhum) com os percentuais `multaCondPag`/`descontoCondPag` da condição da compra do mesmo
+> documento (`CalcularEncargosBaixa` em `shared/conta/contaTotal.ts`) e grava `multa`,
+> `desconto` e `valorBaixa` com a data. `juroCondPag` é do parcelamento: não é reaplicado na baixa, pois já está no `juro` da conta
+> (ver nota "Juros do parcelamento"); multa/desconto incidem sobre a amortização (`valor`).
+> `POST .../baixar/previa` alimenta o campo **Diferença na baixa** do `ContaPagamentoForm`.
+> Contas a Receber fica para depois da operação de Vendas.
+>
+> **Juros do parcelamento (Tabela Price ponderada):** `CalcularParcelasCompra` recebe o
+> `juroCondPag` (taxa por parcela, expoente = posição pelo `numParcela`): o `vlrTotal` é o
+> valor presente, o total a prazo é repartido pelos percentuais da condição (TIR = juro) e a
+> última parcela fecha o total a prazo arredondado (1.000,00 em 4×25% a 2% = 262,62 × 3 +
+> 262,64). Sem juro o cálculo é o anterior. `POST /api/compras/parcelas` devolve `juros` e
+> `totalAPrazo`; no lançamento a soma das parcelas deve fechar no total a prazo (com juro > 0
+> a condição precisa ter `Parcelas`). `vlrTotal` e NF-e seguem sem juros. Cada conta a pagar
+> nasce com `valor` = amortização e `juro` = juro da parcela (`DecomporParcelasPrice`);
+> parcela menor que o juro do período não amortiza (o restante é capitalizado) e nenhum
+> valor fica negativo. Sem migration.
 >
 > **Produtos com campos opcionais:** `custoProd`, `estoque`, `precoVenda`, `pesoBruto` e
 > `pesoLiq` passaram a ser anuláveis (migration `produtos-campos-opcionais`; supersede o
@@ -379,8 +485,40 @@ compra e financeiro. Web API REST + SPA.
 > `custoProd` continuam no banco (só valem para inserções que omitem a coluna). Em
 > `compras.calculo.ts`, `estoque`/`custoProd` nulos valem 0 na entrada/estorno.
 >
-> **Próximo passo:** retomar a Fase OS (telas de Cargos/Funcionarios/Servicos/Pecas e UI de
-> aprovação de orçamento de peças) — ou T-093/T-094, a confirmar.
+> **Listagens com a descrição das FKs (DTO enriquecido com JOIN):** o `List` de Estados,
+> Cidades, Veículos, Clientes, Fornecedores, Transportadoras, Funcionários, Ordens de Serviço,
+> Contas a Pagar/Receber e Compras faz `LEFT JOIN` com as tabelas pai e devolve nome/descrição
+> ao lado de cada código (`pais`, `estado`, `cidade`, `cargo`, `condicaoPagamento`,
+> `placaVeiculo`, `cliente`, `nomeAparelho`, `fornecedor`, `formaDePag`, `transportadora`) — tipos `XListagem` no
+> repository e nos services do Frontend; as tabelas (e os pickers de Estado/Cidade/Veículo)
+> ganharam a coluna ao lado do código, coberta pela busca e ordenação. Ver
+> [docs/02](docs/02-arquitetura.md#acesso-a-dados-postgresjs).
+>
+> **Consulta da OS (frontend):** a listagem de Ordens de Serviço tem a ação **Consultar**
+> (`OrdemServicoConsulta`), que mostra o formulário completo da ordem com todos os campos
+> bloqueados, a partir de `GET /api/ordens-servico/:numOdS`.
+>
+> **Contas a Receber geradas pela origem (T-143):** sem `POST` nem cancelamento avulso; a conta
+> nasce em aberto (migration `contas-a-receber-em-aberto`) e só recebe a baixa. Supersede, para
+> Contas a Receber, a nota "nascem já baixadas". Geração, cancelamento pela origem e
+> multa/desconto pela condição da origem chegam com a primeira origem (Vendas).
+>
+> **NF-e de entrada renomeada (T-150):** `NotasFiscaisEletronicas`/`ProdutoNfe`/`VeiculoNfe` agora
+> são `NFeEntradas`/`ProdutoNfeEntradas`/`VeiculoNfeEntradas` (migration `renomear-nfe-entrada`);
+> as notas anteriores deste arquivo usam os nomes antigos. Módulo e rotas não mudaram.
+>
+> **Vendas (T-151/T-152):** módulo `vendas` (`GET` lista e chave; `POST /calculo`, `/parcelas` e
+> lançamento). O número é informado manualmente, como na compra (`GET /validar`; (`modelo`, `serie`, `numero`)
+> único entre clientes) e preço/unidade vêm do produto, travados. O lançamento baixa o estoque e
+> gera a NF-e de saída (`NFeSaidas`/`ProdutoNfeSaidas`, migration `nfe-saidas`) e as Contas a
+> Receber na mesma transação; a baixa delas calcula multa/desconto pela condição da venda.
+> O cancelamento (`PATCH .../cancelar`, T-153) desativa venda, nota e contas e devolve o estoque
+> (409 se alguma parcela foi recebida). Telas (T-154): páginas Vendas e
+> Notas Fiscais com filtro entrada/saída (`GET /api/notas-fiscais/saidas`).
+>
+> **Próximo passo:** Fase 5 (Vendas) concluída. O restante do Lote OS-C (T-144 a T-146:
+> encerramento da OS com NFS-e, entrega e cancelamento) está **pendente**. Ver
+> [roadmap](docs/09-roadmap.md) e EP-14 do [backlog](docs/11-backlog.md).
 
 ## Fonte de verdade: leia `docs/` primeiro
 
@@ -561,22 +699,10 @@ fora dessas.
 
 ### Indentação e espaçamento
 
-A referência de formatação é
-[Backend/src/shared/middleware/errorHandler.ts](Backend/src/shared/middleware/errorHandler.ts).
-Aplique o mesmo estilo em todo o código novo (backend e frontend):
-
-1. **Chaves no estilo Allman** — a chave de abertura de `if`/`else`/`try`/`catch`/`finally`,
-   funções e métodos fica em **linha própria**, alinhada à palavra-chave. Não use a forma K&R
-   (`if (x) {`) nem condições de uma linha sem chaves (`if (x) return;`).
-2. **Espaço dentro de parênteses e colchetes** — `funcao ( arg )`, `if ( condicao )`,
-   `vetor[ indice ]`, `objeto[ chave ]`.
-3. **Espaço dentro de chaves de objetos** — `{ campo: valor }`, e listas/objetos com vários
-   itens podem ser quebrados em uma linha por item para melhor visualização.
-4. Alinhe blocos relacionados de atribuições/propriedades quando isso ajudar a leitura
-   (ver o `CONSTRAINT_CAMPO` no `errorHandler`).
-5. **Não use Prettier** (nem outro formatador automático) — ele desfaz esse padrão. Está
-   desabilitado no projeto: sem `.prettierrc`, sem script `format` e com `prettier.enable:
-   false` / `formatOnSave: false` no `.vscode/settings.json` (arquivo local, fora do git).
+A formatação de todo o código (backend e frontend) é feita pelo **Prettier**, com a
+configuração do [.prettierrc](.prettierrc) na raiz (exceções em `.prettierignore`). Não
+formate à mão nem alinhe colunas manualmente: rode `npm run format` em `/Backend` ou
+`/Frontend` após alterar o código (`npm run format:check` só confere).
 
 ## Camada de dados — postgres.js + node-pg-migrate + kanel
 
@@ -611,6 +737,8 @@ npm run test:int       # Vitest — vitest.config.integration.ts (banco de teste
 npm run test:unit:watch  # unitários em modo watch
 npm run test:int:watch   # integração em modo watch
 npm run lint           # ESLint em src/
+npm run format         # Prettier (grava)
+npm run format:check   # Prettier (só confere)
 npm run migrate:up     # node-pg-migrate up (aplica migrations SQL)
 npm run migrate:down   # node-pg-migrate down (reverte a última migration)
 npm run migrate:drop   # node-pg-migrate down 0 (reverte todas as migrations)
@@ -620,6 +748,7 @@ npm run seed           # tsx src/db/seed.ts (idempotente)
 
 # Frontend (em /Frontend — EP-11, ainda não inicializado)
 npm run dev            # Vite dev server
+npm run format         # Prettier (grava)
 npm test               # Vitest
 ```
 

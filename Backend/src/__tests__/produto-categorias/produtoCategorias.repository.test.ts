@@ -5,117 +5,106 @@ import { criarCategoriaDeTeste, criarProdutoDeTeste } from '../helpers/fixtures'
 import { ProdutoCategoriasRepository } from '../../modules/produto-categorias/produtoCategorias.repository';
 import { CategoriasRepository } from '../../modules/categorias/categorias.repository';
 
-const repoVinculos   = new ProdutoCategoriasRepository();
+const repoVinculos = new ProdutoCategoriasRepository();
 const repoCategorias = new CategoriasRepository();
 
-describe ( 'ProdutoCategoriasRepository (rollback)', () =>
-{
-    afterAll ( async () =>
-    {
-        await sql.end();
+describe('ProdutoCategoriasRepository (rollback)', () => {
+  afterAll(async () => {
+    await sql.end();
+  });
+
+  it('Create vincula produto a categoria e ListByProduto recupera com o nome', async () => {
+    await withTestTransaction(async (transaction) => {
+      const codProduto = await criarProdutoDeTeste(transaction, 'MOUSE VINCULADO');
+      const codCategoria = await criarCategoriaDeTeste(transaction, 'PERIFERICOS TESTE');
+
+      await repoVinculos.Create(codProduto, codCategoria, transaction);
+
+      const vinculos = await repoVinculos.ListByProduto(codProduto, transaction);
+
+      expect(vinculos).toHaveLength(1);
+      expect(vinculos[0].codCategoria).toBe(codCategoria);
+      expect(vinculos[0].categoria).toBe('PERIFERICOS TESTE');
     });
+  });
 
-    it ( 'Create vincula produto a categoria e ListByProduto recupera com o nome', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const codProduto   = await criarProdutoDeTeste   ( transaction, 'MOUSE VINCULADO' );
-            const codCategoria = await criarCategoriaDeTeste ( transaction, 'PERIFERICOS TESTE' );
+  it('ListByProduto devolve todas as categorias do produto (N:N)', async () => {
+    await withTestTransaction(async (transaction) => {
+      const codProduto = await criarProdutoDeTeste(transaction, 'NOTEBOOK MULTI');
+      const primeira = await criarCategoriaDeTeste(transaction, 'NOTEBOOKS TESTE');
+      const segunda = await criarCategoriaDeTeste(transaction, 'PORTATEIS TESTE');
 
-            await repoVinculos.Create ( codProduto, codCategoria, transaction );
+      await repoVinculos.Create(codProduto, primeira, transaction);
+      await repoVinculos.Create(codProduto, segunda, transaction);
 
-            const vinculos = await repoVinculos.ListByProduto ( codProduto, transaction );
+      const vinculos = await repoVinculos.ListByProduto(codProduto, transaction);
 
-            expect ( vinculos ).toHaveLength ( 1 );
-            expect ( vinculos[ 0 ].codCategoria ).toBe ( codCategoria );
-            expect ( vinculos[ 0 ].categoria ).toBe ( 'PERIFERICOS TESTE' );
-        });
+      expect(vinculos).toHaveLength(2);
+      expect(vinculos.map((vinculo) => vinculo.codCategoria)).toEqual(
+        [primeira, segunda].sort((a, b) => a - b)
+      );
     });
+  });
 
-    it ( 'ListByProduto devolve todas as categorias do produto (N:N)', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const codProduto  = await criarProdutoDeTeste   ( transaction, 'NOTEBOOK MULTI' );
-            const primeira    = await criarCategoriaDeTeste ( transaction, 'NOTEBOOKS TESTE' );
-            const segunda     = await criarCategoriaDeTeste ( transaction, 'PORTATEIS TESTE' );
+  it('Delete remove fisicamente apenas o par informado', async () => {
+    await withTestTransaction(async (transaction) => {
+      const codProduto = await criarProdutoDeTeste(transaction, 'SSD DOIS VINCULOS');
+      const manter = await criarCategoriaDeTeste(transaction, 'COMPONENTES TESTE');
+      const remover = await criarCategoriaDeTeste(transaction, 'ARMAZENAMENTO TESTE');
 
-            await repoVinculos.Create ( codProduto, primeira, transaction );
-            await repoVinculos.Create ( codProduto, segunda,  transaction );
+      await repoVinculos.Create(codProduto, manter, transaction);
+      await repoVinculos.Create(codProduto, remover, transaction);
 
-            const vinculos = await repoVinculos.ListByProduto ( codProduto, transaction );
+      await repoVinculos.Delete(codProduto, remover, transaction);
 
-            expect ( vinculos ).toHaveLength ( 2 );
-            expect ( vinculos.map ( ( vinculo ) => vinculo.codCategoria ) )
-                .toEqual ( [ primeira, segunda ].sort ( ( a, b ) => a - b ) );
-        });
+      const vinculos = await repoVinculos.ListByProduto(codProduto, transaction);
+
+      expect(vinculos).toHaveLength(1);
+      expect(vinculos[0].codCategoria).toBe(manter);
     });
+  });
 
-    it ( 'Delete remove fisicamente apenas o par informado', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const codProduto = await criarProdutoDeTeste   ( transaction, 'SSD DOIS VINCULOS' );
-            const manter     = await criarCategoriaDeTeste ( transaction, 'COMPONENTES TESTE' );
-            const remover    = await criarCategoriaDeTeste ( transaction, 'ARMAZENAMENTO TESTE' );
+  it('DeleteByProduto remove todos os vínculos do produto', async () => {
+    await withTestTransaction(async (transaction) => {
+      const codProduto = await criarProdutoDeTeste(transaction, 'CABO A REMOVER');
+      const primeira = await criarCategoriaDeTeste(transaction, 'CABOS TESTE');
+      const segunda = await criarCategoriaDeTeste(transaction, 'ACESSORIOS TESTE');
 
-            await repoVinculos.Create ( codProduto, manter,  transaction );
-            await repoVinculos.Create ( codProduto, remover, transaction );
+      await repoVinculos.Create(codProduto, primeira, transaction);
+      await repoVinculos.Create(codProduto, segunda, transaction);
 
-            await repoVinculos.Delete ( codProduto, remover, transaction );
+      await repoVinculos.DeleteByProduto(codProduto, transaction);
 
-            const vinculos = await repoVinculos.ListByProduto ( codProduto, transaction );
-
-            expect ( vinculos ).toHaveLength ( 1 );
-            expect ( vinculos[ 0 ].codCategoria ).toBe ( manter );
-        });
+      expect(await repoVinculos.ListByProduto(codProduto, transaction)).toHaveLength(0);
     });
+  });
 
-    it ( 'DeleteByProduto remove todos os vínculos do produto', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const codProduto = await criarProdutoDeTeste   ( transaction, 'CABO A REMOVER' );
-            const primeira   = await criarCategoriaDeTeste ( transaction, 'CABOS TESTE' );
-            const segunda    = await criarCategoriaDeTeste ( transaction, 'ACESSORIOS TESTE' );
+  it('FindPair localiza o vínculo existente e devolve null para o inexistente', async () => {
+    await withTestTransaction(async (transaction) => {
+      const codProduto = await criarProdutoDeTeste(transaction, 'TECLADO PAR');
+      const codCategoria = await criarCategoriaDeTeste(transaction, 'TECLADOS TESTE');
 
-            await repoVinculos.Create ( codProduto, primeira, transaction );
-            await repoVinculos.Create ( codProduto, segunda,  transaction );
+      expect(await repoVinculos.FindPair(codProduto, codCategoria, transaction)).toBeNull();
 
-            await repoVinculos.DeleteByProduto ( codProduto, transaction );
+      await repoVinculos.Create(codProduto, codCategoria, transaction);
 
-            expect ( await repoVinculos.ListByProduto ( codProduto, transaction ) ).toHaveLength ( 0 );
-        });
+      expect(await repoVinculos.FindPair(codProduto, codCategoria, transaction)).toMatchObject({
+        codProduto,
+        codCategoria,
+      });
     });
+  });
 
-    it ( 'FindPair localiza o vínculo existente e devolve null para o inexistente', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const codProduto   = await criarProdutoDeTeste   ( transaction, 'TECLADO PAR' );
-            const codCategoria = await criarCategoriaDeTeste ( transaction, 'TECLADOS TESTE' );
+  it('CategoriasRepository.HasDependents bloqueia categoria vinculada a produto ativo (RN002)', async () => {
+    await withTestTransaction(async (transaction) => {
+      const codProduto = await criarProdutoDeTeste(transaction, 'PRODUTO DEPENDENTE');
+      const codCategoria = await criarCategoriaDeTeste(transaction, 'CATEGORIA OCUPADA');
 
-            expect ( await repoVinculos.FindPair ( codProduto, codCategoria, transaction ) ).toBeNull();
+      expect(await repoCategorias.HasDependents(codCategoria, transaction)).toBe(false);
 
-            await repoVinculos.Create ( codProduto, codCategoria, transaction );
+      await repoVinculos.Create(codProduto, codCategoria, transaction);
 
-            expect ( await repoVinculos.FindPair ( codProduto, codCategoria, transaction ) )
-                .toMatchObject ( { codProduto, codCategoria } );
-        });
+      expect(await repoCategorias.HasDependents(codCategoria, transaction)).toBe(true);
     });
-
-    it ( 'CategoriasRepository.HasDependents bloqueia categoria vinculada a produto ativo (RN002)', async () =>
-    {
-        await withTestTransaction ( async ( transaction ) =>
-        {
-            const codProduto   = await criarProdutoDeTeste   ( transaction, 'PRODUTO DEPENDENTE' );
-            const codCategoria = await criarCategoriaDeTeste ( transaction, 'CATEGORIA OCUPADA' );
-
-            expect ( await repoCategorias.HasDependents ( codCategoria, transaction ) ).toBe ( false );
-
-            await repoVinculos.Create ( codProduto, codCategoria, transaction );
-
-            expect ( await repoCategorias.HasDependents ( codCategoria, transaction ) ).toBe ( true );
-        });
-    });
+  });
 });

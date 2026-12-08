@@ -15,8 +15,8 @@ export const shorthands = undefined;
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const up = ( pgm ) => {
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     CREATE TYPE "Genero" AS ENUM ( 'MASCULINO', 'FEMININO', 'OUTRO' );
 
     ALTER TABLE "Clientes"
@@ -36,7 +36,7 @@ export const up = ( pgm ) => {
       ADD COLUMN "genero"       "Genero",
       ADD COLUMN "foneFixo"     VARCHAR(15),
       ADD COLUMN "email"        VARCHAR(254);
-  ` );
+  `);
 };
 
 /**
@@ -44,8 +44,8 @@ export const up = ( pgm ) => {
  * @param run {() => void | undefined}
  * @returns {Promise<void> | void}
  */
-export const down = ( pgm ) => {
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     ALTER TABLE "Fornecedores"
       DROP COLUMN "email",
       DROP COLUMN "foneFixo",
@@ -65,5 +65,5 @@ export const down = ( pgm ) => {
       DROP COLUMN "apelido";
 
     DROP TYPE "Genero";
-  ` );
+  `);
 };

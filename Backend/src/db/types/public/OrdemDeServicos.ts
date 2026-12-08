@@ -4,6 +4,7 @@
 import type { ClientesCodCliente } from './Clientes';
 import type { AparelhosCodAparelho } from './Aparelhos';
 import type { EquipamentosCodEquipamento } from './Equipamentos';
+import type { CondicaoDePagamentoCodCondDePag } from './CondicaoDePagamento';
 
 /** Identifier type for public.OrdemDeServicos */
 export type OrdemDeServicosNumOdS = number & { __brand: 'public.OrdemDeServicos' };
@@ -49,6 +50,8 @@ export default interface OrdemDeServicos {
   isActive: boolean;
 
   situacao: string;
+
+  codCondDePag: CondicaoDePagamentoCodCondDePag | null;
 }
 
 /** Represents the initializer for the table public.OrdemDeServicos */
@@ -96,6 +99,8 @@ export interface OrdemDeServicosInitializer {
 
   /** Default value: 'Aberta'::character varying */
   situacao?: string;
+
+  codCondDePag?: CondicaoDePagamentoCodCondDePag | null;
 }
 
 /** Represents the mutator for the table public.OrdemDeServicos */
@@ -139,4 +144,6 @@ export interface OrdemDeServicosMutator {
   isActive?: boolean;
 
   situacao?: string;
+
+  codCondDePag?: CondicaoDePagamentoCodCondDePag | null;
 }

@@ -1,6 +1,5 @@
-export const up = ( pgm ) => {
-
-  pgm.sql ( `
+export const up = (pgm) => {
+  pgm.sql(`
     -- ============ ACESSO ============
 
     CREATE TABLE "Users" 
@@ -531,12 +530,11 @@ export const up = ( pgm ) => {
       ADD CONSTRAINT "CompraProduto_codProduto_fkey"
       FOREIGN KEY ("codProduto") REFERENCES "Produtos"("codProd")
       ON DELETE RESTRICT ON UPDATE CASCADE;
-  ` );
+  `);
 };
 
-export const down = ( pgm ) => {
-
-  pgm.sql ( `
+export const down = (pgm) => {
+  pgm.sql(`
     DROP TABLE IF EXISTS "CompraProduto"            CASCADE;
     DROP TABLE IF EXISTS "Compras"                  CASCADE;
     DROP TABLE IF EXISTS "ContasAReceber"           CASCADE;
@@ -559,5 +557,5 @@ export const down = ( pgm ) => {
     DROP TABLE IF EXISTS "Estados"                  CASCADE;
     DROP TABLE IF EXISTS "Paises"                   CASCADE;
     DROP TABLE IF EXISTS "Users"                    CASCADE;
-  ` );
+  `);
 };

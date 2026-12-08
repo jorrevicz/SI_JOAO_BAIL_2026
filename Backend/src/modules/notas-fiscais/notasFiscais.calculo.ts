@@ -1,102 +1,61 @@
-// Cálculo da NF-e de entrada — o Backend é a fonte de verdade dos impostos e totais (o
-// Frontend só exibe a prévia). Base e valores de ICMS/IPI não são colunas do banco (3FN):
-// são recalculados a cada leitura a partir do que foi informado por item. Mesma aritmética
-// em centavos inteiros de `compras.calculo.ts`.
+// Cálculo da NF-e de entrada — o Backend é a fonte de verdade dos totais (o Frontend só os
+// exibe). A nota não tem impostos: valor de cada item e totais saem da quantidade, do valor
+// unitário e do desconto copiados da compra, e nenhum deles é coluna do banco (3FN). Mesma
+// aritmética em centavos inteiros de `compras.calculo.ts`.
 import { ParaCentavos, DeCentavos } from '../compras/compras.calculo';
 
-export interface ItemNotaFiscalEntrada
-{
-    codProduto:    number;
-    quantidade:    number;
-    valorUnitario: string;
-    desconto:      string;
-    aliqIcms:      string;
-    aliqIpi:       string;
+export interface ItemNotaFiscalEntrada {
+  codProduto: number;
+  quantidade: number;
+  valorUnitario: string;
+  desconto: string;
 }
 
-export interface ItemNotaFiscalCalculado extends ItemNotaFiscalEntrada
-{
-    valorProduto: string;
-    baseIcms:     string;
-    valorIcms:    string;
-    valorIpi:     string;
+export interface ItemNotaFiscalCalculado extends ItemNotaFiscalEntrada {
+  valorProduto: string;
 }
 
 // Despesas acessórias vêm da compra de origem (a NF-e é o documento fiscal dela).
-export interface NotaFiscalEntrada
-{
-    frete:    string;
-    seguro:   string;
-    despesas: string;
-    itens:    ItemNotaFiscalEntrada[];
+export interface NotaFiscalEntrada {
+  frete: string;
+  seguro: string;
+  despesas: string;
+  itens: ItemNotaFiscalEntrada[];
 }
 
-export interface NotaFiscalCalculada
-{
-    totalProdutos:  string;
-    totalDescontos: string;
-    totalBaseIcms:  string;
-    totalIcms:      string;
-    totalIpi:       string;
-    vlrTotalNota:   string;
-    itens:          ItemNotaFiscalCalculado[];
-}
-
-/**
- * Imposto em centavos: `base × alíquota / 100`, com a alíquota em centésimos de ponto
- * percentual (18.00% → 1800). A divisão é inteira com meio centavo arredondado para cima,
- * para não depender da representação binária de valores como 149,985.
- */
-function CalcularImposto ( baseCentavos: number, aliquota: string ): number
-{
-    const aliquotaCentesimos = Math.round ( Number ( aliquota ) * 100 );
-
-    return Math.floor ( ( baseCentavos * aliquotaCentesimos + 5000 ) / 10000 );
+export interface NotaFiscalCalculada {
+  totalProdutos: string;
+  totalDescontos: string;
+  vlrTotalNota: string;
+  itens: ItemNotaFiscalCalculado[];
 }
 
 /**
  * - valor do produto = quantidade × valorUnitario − desconto (o mesmo líquido da compra);
- * - base do ICMS = valor do produto;
- * - ICMS = base × alíquota de ICMS; IPI = valor do produto × alíquota de IPI;
- * - total da nota = total dos produtos + IPI + frete + seguro + outras despesas
- *   (o ICMS é "por dentro" — já está no preço — e não soma ao total).
+ * - total da nota = total dos produtos + frete + seguro + outras despesas (o mesmo
+ *   `vlrTotal` da compra).
  */
-export function CalcularNotaFiscal ( nota: NotaFiscalEntrada ): NotaFiscalCalculada
-{
-    let totalProdutos  = 0;
-    let totalDescontos = 0;
-    let totalIcms      = 0;
-    let totalIpi       = 0;
+export function CalcularNotaFiscal(nota: NotaFiscalEntrada): NotaFiscalCalculada {
+  let totalProdutos = 0;
+  let totalDescontos = 0;
 
-    const itens = nota.itens.map ( ( item ) =>
-    {
-        const valorProduto = Math.round ( item.quantidade * ParaCentavos ( item.valorUnitario ) ) - ParaCentavos ( item.desconto );
-        const valorIcms    = CalcularImposto ( valorProduto, item.aliqIcms );
-        const valorIpi     = CalcularImposto ( valorProduto, item.aliqIpi );
+  const itens = nota.itens.map((item) => {
+    const valorProduto =
+      Math.round(item.quantidade * ParaCentavos(item.valorUnitario)) - ParaCentavos(item.desconto);
 
-        totalProdutos  += valorProduto;
-        totalDescontos += ParaCentavos ( item.desconto );
-        totalIcms      += valorIcms;
-        totalIpi       += valorIpi;
+    totalProdutos += valorProduto;
+    totalDescontos += ParaCentavos(item.desconto);
 
-        return {
-            ...item,
-            valorProduto: DeCentavos ( valorProduto ),
-            baseIcms:     DeCentavos ( valorProduto ),
-            valorIcms:    DeCentavos ( valorIcms ),
-            valorIpi:     DeCentavos ( valorIpi ),
-        };
-    } );
+    return { ...item, valorProduto: DeCentavos(valorProduto) };
+  });
 
-    const despesas = ParaCentavos ( nota.frete ) + ParaCentavos ( nota.seguro ) + ParaCentavos ( nota.despesas );
+  const despesas =
+    ParaCentavos(nota.frete) + ParaCentavos(nota.seguro) + ParaCentavos(nota.despesas);
 
-    return {
-        totalProdutos:  DeCentavos ( totalProdutos ),
-        totalDescontos: DeCentavos ( totalDescontos ),
-        totalBaseIcms:  DeCentavos ( totalProdutos ),
-        totalIcms:      DeCentavos ( totalIcms ),
-        totalIpi:       DeCentavos ( totalIpi ),
-        vlrTotalNota:   DeCentavos ( totalProdutos + totalIpi + despesas ),
-        itens,
-    };
+  return {
+    totalProdutos: DeCentavos(totalProdutos),
+    totalDescontos: DeCentavos(totalDescontos),
+    vlrTotalNota: DeCentavos(totalProdutos + despesas),
+    itens,
+  };
 }
