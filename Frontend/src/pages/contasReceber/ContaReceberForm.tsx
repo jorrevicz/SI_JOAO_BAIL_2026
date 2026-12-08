@@ -8,6 +8,7 @@ import {
 } from '../../services/contasReceber';
 import { FormModal, FormSecao, FormCampo, FormAcoes, Botao } from './style';
 import { hojeLocalParaDataInput, paraDataInput } from '../../utils/formatters';
+import { CaixaSelecao } from '../../components/caixaSelecao';
 
 // A conta a receber é gerada e cancelada só pela origem: aqui só se consulta ou registra a baixa.
 export type ModoConta = 'consulta' | 'baixar';
@@ -22,6 +23,23 @@ interface Props {
   inicial: Partial<ContaAReceber> & Partial<ContaAReceberListagem>;
   onSalvo: () => void;
   onCancelar: () => void;
+}
+
+// Mesmo texto de Contas a Pagar: multa por atraso, desconto por antecipação ou nenhum.
+function DescreverDiferenca(multa: string, desconto: string, situacao?: PreviaBaixa['situacao']) {
+  if (Number(multa) > 0) {
+    return `+${multa} (multa por atraso)`;
+  }
+
+  if (Number(desconto) > 0) {
+    return `-${desconto} (desconto por recebimento antecipado)`;
+  }
+
+  if (situacao === 'atrasada' || situacao === 'antecipada') {
+    return '0.00 (condição sem multa/desconto)';
+  }
+
+  return '0.00';
 }
 
 function Campo({
@@ -122,7 +140,40 @@ export default function ContaReceberForm({
     }
   };
 
-  const total = baixando ? previa?.vlrTotal : (inicial.valorBaixa ?? inicial.vlrTotal);
+  // Valor total sem a diferença da baixa (valor + juro), calculado pelo Backend — como em
+  // Contas a Pagar; o total com multa/desconto aparece em "Diferença na baixa".
+  const [vlrSemDiferenca, setVlrSemDiferenca] = useState('');
+
+  useEffect(() => {
+    let ativo = true;
+
+    contasReceberService
+      .calcularTotal({
+        valor: Number(inicial.valor || 0).toFixed(2),
+        juro: Number(inicial.juro || 0).toFixed(2),
+        multa: '0.00',
+        desconto: '0.00',
+      })
+      .then((resultado) => {
+        if (ativo) {
+          setVlrSemDiferenca(resultado.vlrTotal);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      ativo = false;
+    };
+  }, [inicial.valor, inicial.juro]);
+
+  const previaAtual = baixando && dtBaixa ? previa : null;
+  const totalComDiferenca = baixando ? (previaAtual?.vlrTotal ?? '') : (inicial.valorBaixa ?? '');
+  const exibirDiferenca = baixando || !!inicial.dtBaixa;
+  const diferencaExibida = baixando
+    ? previaAtual
+      ? DescreverDiferenca(previaAtual.multa, previaAtual.desconto, previaAtual.situacao)
+      : ''
+    : DescreverDiferenca(inicial.multa ?? '0', inicial.desconto ?? '0');
 
   return (
     <FormModal titulo={TITULOS[modo]} erro={erro} onFechar={onCancelar} onSubmit={submit}>
@@ -131,13 +182,11 @@ export default function ContaReceberForm({
         <Campo rotulo="Série" valor={inicial.serie} colunas={1} />
         <Campo rotulo="Número" valor={inicial.numero} colunas={2} />
         <Campo rotulo="Parcela" valor={inicial.parcela} colunas={1} />
-        <Campo rotulo="Código do cliente" valor={inicial.codCliente} colunas={2} />
-        <Campo rotulo="Cliente" valor={inicial.cliente} colunas={5} />
-      </FormSecao>
-
-      <FormSecao>
-        <Campo rotulo="Código da forma" valor={inicial.codFormaDePag} colunas={2} />
-        <Campo rotulo="Forma de pagamento" valor={inicial.formaDePag} colunas={5} />
+        <FormCampo colunas={0.5}>
+          <div></div>
+        </FormCampo>
+        <Campo rotulo="Código do cliente" valor={inicial.codCliente} colunas={1} />
+        <Campo rotulo="Nome do cliente" valor={inicial.cliente} colunas={5.5} />
       </FormSecao>
 
       <FormSecao>
@@ -160,17 +209,69 @@ export default function ContaReceberForm({
       </FormSecao>
 
       <FormSecao>
+        <Campo rotulo="Código da forma" valor={inicial.codFormaDePag} colunas={1} />
+        <Campo rotulo="Descrição da forma" valor={inicial.formaDePag} colunas={5} />
+      </FormSecao>
+
+      <FormSecao>
         <Campo rotulo="Valor da parcela" valor={inicial.valor} colunas={2} />
+      </FormSecao>
+
+      <FormSecao>
         <Campo rotulo="Juro" valor={inicial.juro} colunas={2} />
-        <Campo rotulo="Desconto" valor={previa?.desconto ?? inicial.desconto} colunas={2} />
-        <Campo rotulo="Multa" valor={previa?.multa ?? inicial.multa} colunas={2} />
-        <Campo rotulo="Valor total" valor={total} colunas={2} />
+      </FormSecao>
+
+      <FormSecao>
+        <Campo rotulo="Desconto" valor={previaAtual?.desconto ?? inicial.desconto} colunas={2} />
+      </FormSecao>
+
+      <FormSecao>
+        <Campo rotulo="Multa" valor={previaAtual?.multa ?? inicial.multa} colunas={2} />
+      </FormSecao>
+
+      <FormSecao>
+        <FormCampo label="Valor total da baixa" colunas={2} htmlFor="valorBaixa">
+          <input
+            id="valorBaixa"
+            className="numerico"
+            value={vlrSemDiferenca}
+            disabled
+            readOnly
+            style={{ fontWeight: 700 }}
+          />
+        </FormCampo>
+      </FormSecao>
+
+      {exibirDiferenca && (
+        <FormSecao>
+          <FormCampo label="Diferença na baixa" colunas={2} htmlFor="diferencaBaixa">
+            <input
+              id="diferencaBaixa"
+              // Total já com a diferença aplicada (calculado pelo Backend).
+              className="numerico"
+              value={totalComDiferenca}
+              disabled
+              readOnly
+            />
+          </FormCampo>
+
+          {/* Diferença sobre o valor da parcela: multa por atraso ou desconto por antecipação. */}
+          <FormCampo colunas={6}>
+            <span role="status">{diferencaExibida}</span>
+          </FormCampo>
+        </FormSecao>
+      )}
+
+      <FormSecao>
+        <FormCampo label="Status" colunas={3}>
+          <CaixaSelecao value={inicial.isActive ?? true} onChange={() => undefined} desabilitado />
+        </FormCampo>
       </FormSecao>
 
       {inicial.justificativaCancelamento && (
         <FormSecao>
           <Campo
-            rotulo="Justificativa do cancelamento"
+            rotulo="Justificativa do cancelamento (da venda)"
             valor={inicial.justificativaCancelamento}
             colunas={12}
           />

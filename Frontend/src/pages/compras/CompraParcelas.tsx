@@ -252,15 +252,29 @@ export function CompraParcelas({
       )}
 
       {parcelas.length > 0 && (
-        <div style={{ marginTop: '0.5rem', fontWeight: 600 }}>
+        // Totais um abaixo do outro: total do documento, juros, total a prazo e soma das parcelas.
+        <div
+          style={{
+            marginTop: '0.5rem',
+            fontWeight: 600,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.25rem',
+          }}
+        >
           {totalCompra !== null && juros !== null && total !== null && (
-            <div>
-              {rotuloTotal}: R$ {totalCompra} · Juros do parcelamento: R$ {juros} · Total a prazo:
-              R$ {totalAPrazo}
-            </div>
+            <>
+              <div>
+                {rotuloTotal}: R$ {totalCompra}
+              </div>
+              <div>Juros do parcelamento: R$ {juros}</div>
+              <div>Total a prazo: R$ {totalAPrazo}</div>
+            </>
           )}
-          Total das parcelas: R$ {paraReais(soma)}
-          {total !== null && ` de R$ ${paraReais(total)}`}
+          <div>
+            Total das parcelas: R$ {paraReais(soma)}
+            {total !== null && ` de R$ ${paraReais(total)}`}
+          </div>
         </div>
       )}
 
