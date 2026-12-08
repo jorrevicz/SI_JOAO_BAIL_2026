@@ -252,7 +252,8 @@ Ativação comum: **clicar no item de menu** correspondente.
 
 ### Lançar Venda
 - **Ator:** Usuário
-- **Número:** gerado pelo sistema, o próximo de cada `modelo` e `serie`.
+- **Documento:** `modelo`, `serie`, `numero` e cliente são informados e validados antes de liberar o
+  restante. (`modelo`, `serie`, `numero`) não se repete entre clientes, nem após cancelamento (409).
 - **Preço e unidade:** vêm do cadastro do produto, sem edição; só há desconto por unidade, menor
   que o preço. Produto sem preço de venda não é vendido (400).
 - **Estoque:** a venda baixa o estoque (409 se insuficiente) sem alterar o custo médio.

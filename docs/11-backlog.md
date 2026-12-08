@@ -11,8 +11,8 @@ Passo-a-passo de desenvolvimento do sistema, organizado em **épicos** (`EP-NN`)
   **Concluídos até aqui:** EP-00→EP-07, EP-11 e EP-13 (cadastros, financeiro e Contas
   a Pagar/Receber com telas). **Fase 4 (Compras) e Lote C-5:** T-079 a T-083 e T-090
   a T-092 concluídas (NF-e de entrada da compra); T-093/T-094 pendentes, sem prioridade.
-  **Próximo:** EP-15 (Vendas e NF-e de saída). O restante do EP-14 (T-144 a T-146) está
-  **pendente para depois** — ver [Roadmap](09-roadmap.md).
+  EP-15 (Vendas e NF-e de saída) concluído. O restante do EP-14 (T-144 a T-146) está
+  **pendente** — ver [Roadmap](09-roadmap.md).
 - Dentro de um CRUD, siga sempre **consultas (Read) primeiro**, depois Create/Update/Delete.
 - Marque `[x]` ao concluir. Uma task só está "pronta" quando seus **critérios de aceite**
   passam (inclui testes Vitest quando aplicável).
@@ -518,9 +518,13 @@ o estoque e gera a NF-e de saída e uma Conta a Receber por parcela.
 
 ### Frontend
 
-- [ ] **T-154 — Telas de vendas (Lote V-4)** — página Vendas, `VendaForm` no padrão de
+- [x] **T-154 — Telas de vendas (Lote V-4)** — página Vendas, `VendaForm` no padrão de
       `CompraForm` (cliente na chave, número gerado, preço somente leitura), parcelas ajustáveis; Notas Fiscais com filtro
       entrada/saída. **Dep:** T-153
+  - **Ajuste posterior (vale sobre T-152/T-154):** o número da venda deixou de ser gerado pelo
+    sistema e é informado manualmente, como na compra; `GET /api/vendas/validar` voltou.
+  - **Feito:** páginas Vendas (`VendaForm` e `VendaConsulta`) e filtro entrada/saída em Notas
+    Fiscais; `GET /api/notas-fiscais/saidas`; consulta da venda com totais e valor líquido.
 
 ---
 

@@ -230,9 +230,9 @@ ou despesa e apenas exibe o resultado; o repository só lê o produto com trava 
 > ([Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega)) e pelas Vendas
 > ([Fase 5](#fase-5--vendas-e-nf-e-de-saída)).
 >
-> **▶ Próximo passo:** [Fase 5 — Vendas](#fase-5--vendas-e-nf-e-de-saída). O restante do
-> [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) ficou **pendente para
-> depois**. T-093/T-094 (EP-09) seguem pendentes, sem prioridade.
+> A [Fase 5 — Vendas](#fase-5--vendas-e-nf-e-de-saída) está concluída. O restante do
+> [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) segue **pendente**.
+> T-093/T-094 (EP-09) seguem pendentes, sem prioridade.
 
 ## Fase OS — Ordem de Serviço ⭐ módulo central da Kaneko Informática
 
@@ -419,10 +419,10 @@ geração das contas e a multa/desconto pela condição na baixa (V-2) e o cance
 | Lote | Conteúdo |
 |------|----------|
 | **V-0** ✓ | **NF-e de entrada separada (sem herança):** renomear `NotasFiscaisEletronicas`, `ProdutoNfe` e `VeiculoNfe` para `NFeEntradas`, `ProdutoNfeEntradas` e `VeiculoNfeEntradas`, mantendo a chave (`modelo`, `numero`, `serie`, `codFornecedor`) e a FK para `Compras`. O contrato da API não muda. A NF-e de saída ganha tabelas próprias (V-2), sem supertipo: origem e parceiro são diferentes e o que há de comum não paga o custo (decisão de 04/12/2026). |
-| **V-1** ✓ | Migration de `Vendas`/`VendaProduto`/`VendaParcelas` com chave (`numero`, `modelo`, `serie`, `codCliente`) — o cliente na chave, como o fornecedor em `Compras`; seed; consultas `GET` e `/validar` (esta removida no V-2). |
-| **V-2** ✓ | `POST /api/vendas` lança direto: número gerado pelo sistema (sequência por `modelo` e `serie`), baixa de estoque (409 se insuficiente), preço travado no `precoVenda` do cadastro (só desconto por item), totais e parcelas calculados no Backend (reaproveitando `compras.calculo.ts`, com prévias em `POST /api/vendas/calculo` e `/parcelas`); gera a NF-e de saída (`NFeSaidas` e itens, chave (`modelo`, `numero`, `serie`, `codCliente`), FK para `Vendas`, sem repetir (`modelo`, `serie`, `numero`) entre clientes) e as Contas a Receber (em aberto) na mesma transação; a baixa passa a calcular multa/desconto pela condição da venda. |
+| **V-1** ✓ | Migration de `Vendas`/`VendaProduto`/`VendaParcelas` com chave (`numero`, `modelo`, `serie`, `codCliente`) — o cliente na chave, como o fornecedor em `Compras`; seed; consultas `GET` e `/validar`. |
+| **V-2** ✓ | `POST /api/vendas` lança direto: número informado pelo usuário (como na compra), baixa de estoque (409 se insuficiente), preço travado no `precoVenda` do cadastro (só desconto por item), totais e parcelas calculados no Backend (reaproveitando `compras.calculo.ts`, com prévias em `POST /api/vendas/calculo` e `/parcelas`); gera a NF-e de saída (`NFeSaidas` e itens, chave (`modelo`, `numero`, `serie`, `codCliente`), FK para `Vendas`, sem repetir (`modelo`, `serie`, `numero`) entre clientes) e as Contas a Receber (em aberto) na mesma transação; a baixa passa a calcular multa/desconto pela condição da venda. |
 | **V-3** ✓ | `PATCH .../cancelar`: estorna o estoque e cancela a NF-e de saída e as contas a receber (409 se alguma parcela já foi recebida). |
-| **V-4** | Frontend: página **Vendas** (Consultar pela nota, Cancelar), `VendaForm` no padrão de `CompraForm` (número gerado pelo sistema, sem "Validar chave"; preço somente leitura; parcelas ajustáveis); página Notas Fiscais com filtro entrada/saída (consulta às duas tabelas). |
+| **V-4** ✓ | Frontend: página **Vendas** (Consultar pela nota, Cancelar), `VendaForm` no padrão de `CompraForm` (número informado, com validação da chave; preço somente leitura; parcelas ajustáveis); página Notas Fiscais com filtro entrada/saída (consulta às duas tabelas). |
 
 ## Fase 6 — Acesso e fluxos adiados
 

@@ -506,19 +506,17 @@ compra e financeiro. Web API REST + SPA.
 > as notas anteriores deste arquivo usam os nomes antigos. Módulo e rotas não mudaram.
 >
 > **Vendas (T-151/T-152):** módulo `vendas` (`GET` lista e chave; `POST /calculo`, `/parcelas` e
-> lançamento). O número é gerado pelo sistema por `modelo`/`serie` ((`modelo`, `serie`, `numero`)
+> lançamento). O número é informado manualmente, como na compra (`GET /validar`; (`modelo`, `serie`, `numero`)
 > único entre clientes) e preço/unidade vêm do produto, travados. O lançamento baixa o estoque e
 > gera a NF-e de saída (`NFeSaidas`/`ProdutoNfeSaidas`, migration `nfe-saidas`) e as Contas a
 > Receber na mesma transação; a baixa delas calcula multa/desconto pela condição da venda.
 > O cancelamento (`PATCH .../cancelar`, T-153) desativa venda, nota e contas e devolve o estoque
-> (409 se alguma parcela foi recebida). Pendentes: telas (T-154).
+> (409 se alguma parcela foi recebida). Telas (T-154): páginas Vendas e
+> Notas Fiscais com filtro entrada/saída (`GET /api/notas-fiscais/saidas`).
 >
-> **Próximo passo:** Fase 5 — Vendas (cliente na chave, NF-e de entrada e de saída em tabelas
-> separadas, sem supertipo);
-> por ser a primeira origem de Contas a Receber, leva a geração, o cancelamento pela origem e a
-> multa/desconto na baixa. O restante do Lote OS-C (T-144 a T-146: encerramento da OS com NFS-e,
-> entrega e cancelamento) está **pendente para depois**. Ver [roadmap](docs/09-roadmap.md) e
-> EP-14/EP-15 do [backlog](docs/11-backlog.md).
+> **Próximo passo:** Fase 5 (Vendas) concluída. O restante do Lote OS-C (T-144 a T-146:
+> encerramento da OS com NFS-e, entrega e cancelamento) está **pendente**. Ver
+> [roadmap](docs/09-roadmap.md) e EP-14 do [backlog](docs/11-backlog.md).
 
 ## Fonte de verdade: leia `docs/` primeiro
 
