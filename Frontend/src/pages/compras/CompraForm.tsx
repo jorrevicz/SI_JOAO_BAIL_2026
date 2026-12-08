@@ -652,11 +652,11 @@ export default function CompraForm({ compra, modo, onConcluido, onFechar }: Prop
         <div>
           <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Produtos</h4>
 
-          {produtosLiberados && (
+          {!somenteLeitura && (
             <CompraItemForm
               codigosNaLista={itens.map((item) => item.codProduto)}
               onAdicionar={(item) => setItens([...itens, item])}
-              desabilitado={!datasValidadas}
+              desabilitado={!produtosLiberados || !datasValidadas}
             />
           )}
 
