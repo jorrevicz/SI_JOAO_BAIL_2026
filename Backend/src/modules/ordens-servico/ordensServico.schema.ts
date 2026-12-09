@@ -1,51 +1,54 @@
 import { z } from 'zod';
 
-const aparelhoSchema = z.object({
-  aparelho: z
+// Texto opcional: vazio vira null (o formulário envia '' quando o campo fica em branco).
+const TextoOpcional = (rotulo: string, maximo: number) =>
+  z
     .string()
     .trim()
-    .max(80, 'O nome do aparelho deve ter no máximo 80 caracteres.')
-    .nullish(),
-  serie: z.string().trim().max(25, 'A série deve ter no máximo 25 caracteres.').nullish(),
-  modelo: z
-    .string({ message: 'O modelo do aparelho é obrigatório.' })
+    .max(maximo, `${rotulo} deve ter no máximo ${maximo} caracteres.`)
+    .nullish()
+    .transform((valor) => valor || null);
+
+// Texto obrigatório da ficha do equipamento, com mensagem em português que cita o campo —
+// o erro chega ao Frontend pela chave `equipamento` (o `validate` usa o 1º segmento).
+const TextoFicha = (campo: string, maximo: number) =>
+  z
+    .string({ message: `Informe ${campo} do equipamento.` })
     .trim()
-    .min(1, 'Informe o modelo do aparelho.')
-    .max(50, 'O modelo deve ter no máximo 50 caracteres.'),
+    .min(1, `Informe ${campo} do equipamento.`)
+    .max(
+      maximo,
+      `${campo[0].toUpperCase()}${campo.slice(1)} do equipamento deve ter no máximo ${maximo} caracteres.`
+    );
+
+const aparelhoSchema = z.object({
+  aparelho: TextoOpcional('O nome do aparelho', 80),
+  serie: TextoOpcional('A série', 25),
+  // Modelo e garantia são opcionais: nem sempre conhecidos no balcão.
+  modelo: TextoOpcional('O modelo', 50),
   voltagem: z
     .string({ message: 'A voltagem é obrigatória.' })
     .trim()
     .min(1, 'Informe a voltagem.')
     .max(6, 'A voltagem deve ter no máximo 6 caracteres.'),
-  garantia: z
-    .string({ message: 'A garantia é obrigatória.' })
-    .trim()
-    .min(1, 'Informe a garantia.')
-    .max(20, 'A garantia deve ter no máximo 20 caracteres.'),
+  garantia: TextoOpcional('A garantia', 20),
 });
 
 const equipamentoSchema = z.object({
-  equipamento: z
-    .string({ message: 'A descrição do equipamento é obrigatória.' })
-    .trim()
-    .min(1, 'Informe a descrição do equipamento.')
-    .max(80),
-  grupoUser: z.string().trim().max(40).nullish(),
-  soEq: z.string({ message: 'O sistema operacional é obrigatório.' }).trim().min(1).max(8),
-  socketEq: z.string({ message: 'O socket é obrigatório.' }).trim().min(1).max(15),
-  memoriaRam: z.string({ message: 'A memória RAM é obrigatória.' }).trim().min(1).max(15),
-  tipoOffice: z.string({ message: 'O tipo de Office é obrigatório.' }).trim().min(1).max(15),
-  placaMae: z.string({ message: 'A placa-mãe é obrigatória.' }).trim().min(1).max(20),
-  bios: z.string({ message: 'A BIOS é obrigatória.' }).trim().min(1).max(15),
-  capacidadeRam: z.string({ message: 'A capacidade de RAM é obrigatória.' }).trim().min(1).max(10),
+  equipamento: TextoFicha('a descrição', 80),
+  grupoUser: TextoOpcional('O grupo de usuários', 40),
+  // Aceita qualquer texto, inclusive números da versão (ex.: "WINDOWS 10").
+  soEq: TextoFicha('o sistema operacional', 20),
+  socketEq: TextoFicha('o socket', 15),
+  memoriaRam: TextoFicha('a memória RAM', 15),
+  tipoOffice: TextoFicha('o tipo de Office', 15),
+  placaMae: TextoFicha('a placa-mãe', 20),
+  bios: TextoFicha('a BIOS', 15),
+  capacidadeRam: TextoFicha('a capacidade de RAM', 10),
   possuiSSD: z.boolean().default(false),
   possuiHD: z.boolean().default(false),
-  capacidadeArmz: z
-    .string({ message: 'A capacidade de armazenamento é obrigatória.' })
-    .trim()
-    .min(1)
-    .max(8),
-  usoArmz: z.string({ message: 'O uso de armazenamento é obrigatório.' }).trim().min(1).max(8),
+  capacidadeArmz: TextoFicha('a capacidade de armazenamento', 8),
+  usoArmz: TextoFicha('o uso de armazenamento', 8),
 });
 
 /**

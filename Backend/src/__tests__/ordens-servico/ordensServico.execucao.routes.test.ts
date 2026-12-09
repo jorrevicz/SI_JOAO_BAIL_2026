@@ -122,6 +122,10 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
   });
 
   afterAll(async () => {
+    if (numOdSSemModelo) {
+      await sql`DELETE FROM "ProcedimentosOdS" WHERE "numOdS" = ${numOdSSemModelo}`;
+      await sql`DELETE FROM "OrdemDeServicos" WHERE "numOdS" = ${numOdSSemModelo}`;
+    }
     await sql`DELETE FROM "SubstituirPecasOdS" WHERE "numOdS" = ${numOdS}`;
     await sql`DELETE FROM "OrcamentoPecasOdS" WHERE "numOdS" = ${numOdS}`;
     await sql`DELETE FROM "ServicosOdS" WHERE "numOdS" = ${numOdS}`;
@@ -293,5 +297,68 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
       });
 
     expect(res.status).toBe(409);
+  });
+
+  describe('aparelho e ficha do equipamento', () => {
+    const FICHA = {
+      equipamento: 'COMPUTADOR NVIDIA 2015',
+      grupoUser: null,
+      soEq: 'WINDOWS 10',
+      socketEq: '1155',
+      memoriaRam: '12G',
+      tipoOffice: 'NÃO',
+      placaMae: 'INTEL',
+      bios: 'LEGACY',
+      capacidadeRam: '12GB',
+      possuiSSD: true,
+      possuiHD: true,
+      capacidadeArmz: '1T',
+      usoArmz: '50%',
+    };
+
+    it('POST abre a OS sem modelo nem garantia do aparelho (opcionais)', async () => {
+      const res = await request(app)
+        .post('/api/ordens-servico')
+        .send({
+          codCliente,
+          atendente: 'Ana',
+          defeito: 'Não liga',
+          tipoOdS: 'Normal',
+          aparelho: { modelo: '', voltagem: '110', garantia: null },
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.aparelho).toMatchObject({ modelo: null, garantia: null });
+
+      numOdSSemModelo = res.body.numOdS;
+    });
+
+    it('PATCH .../diagnostico com campo da ficha em branco responde 400 em português, citando o campo', async () => {
+      const res = await request(app)
+        .patch(`/api/ordens-servico/${numOdSSemModelo}/diagnostico`)
+        .send({
+          historicoManutencao: null,
+          procedimentos: [],
+          orcamentoPecas: [],
+          equipamento: { ...FICHA, capacidadeRam: '' },
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.erros.equipamento).toBe('Informe a capacidade de RAM do equipamento.');
+    });
+
+    it('PATCH .../diagnostico aceita sistema operacional com números e armazenamento "1T"', async () => {
+      const res = await request(app)
+        .patch(`/api/ordens-servico/${numOdSSemModelo}/diagnostico`)
+        .send({
+          historicoManutencao: null,
+          procedimentos: [],
+          orcamentoPecas: [],
+          equipamento: FICHA,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.equipamento).toMatchObject({ soEq: 'WINDOWS 10', capacidadeArmz: '1T' });
+    });
   });
 });
