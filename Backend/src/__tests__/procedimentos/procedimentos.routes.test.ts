@@ -31,4 +31,16 @@ describe('Procedimentos routes', () => {
       .send({ procedimento: 'A'.repeat(151) });
     expect(res.status).toBe(400);
   });
+
+  it('PUT /api/procedimentos/ordem com lista vazia retorna 400', async () => {
+    const res = await request(app).put('/api/procedimentos/ordem').send({ procedimentos: [] });
+    expect(res.status).toBe(400);
+  });
+
+  it('PUT /api/procedimentos/ordem com procedimento inexistente retorna 400', async () => {
+    const res = await request(app)
+      .put('/api/procedimentos/ordem')
+      .send({ procedimentos: [999999] });
+    expect(res.status).toBe(400);
+  });
 });

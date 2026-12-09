@@ -118,7 +118,9 @@ export class OrdensServicoService {
   /**
    * Abertura atômica (RNF06): a OS e a ficha do Aparelho daquela unidade nascem
    * juntas ou não nascem. A ficha de Equipamento não é criada aqui — é levantada
-   * pelo técnico no diagnóstico (`RegistrarDiagnostico`).
+   * pelo técnico no diagnóstico (`RegistrarDiagnostico`). A checklist nasce com todos os
+   * procedimentos ativos do cadastro, na ordem do cadastro; os excluídos depois continuam
+   * nas OS já abertas.
    */
   async AbrirOS(data: AbrirOrdemServicoInput, codUser: number) {
     return WithTransaction(async (transaction) => {
@@ -140,6 +142,17 @@ export class OrdensServicoService {
         codUser,
         transaction
       );
+
+      const procedimentos = await this.procedimentosRepo.ListAtivos(transaction);
+
+      for (const [indice, procedimento] of procedimentos.entries()) {
+        await this.procedimentosOdSRepo.CreateEstrutura(
+          os.numOdS,
+          { codProcedimento: procedimento.codProcedimento, ordem: indice + 1 },
+          codUser,
+          transaction
+        );
+      }
 
       return { ...os, aparelho };
     });
@@ -179,7 +192,12 @@ export class OrdensServicoService {
       }
 
       for (const item of data.procedimentos) {
-        await this.AssertProcedimento(item.codProcedimento, transaction);
+        // Procedimento excluído (inativo) fica nas OS que já o tinham, mas não entra em outras.
+        await this.AssertProcedimento(
+          item.codProcedimento,
+          !codigosExistentes.has(item.codProcedimento),
+          transaction
+        );
 
         if (codigosExistentes.has(item.codProcedimento)) {
           await this.procedimentosOdSRepo.UpdateOrdem(
@@ -525,9 +543,22 @@ export class OrdensServicoService {
     }
   }
 
-  private async AssertProcedimento(codProcedimento: number, transaction?: postgres.TransactionSql) {
-    if (!(await this.procedimentosRepo.FindById(codProcedimento, transaction))) {
+  private async AssertProcedimento(
+    codProcedimento: number,
+    exigirAtivo: boolean,
+    transaction?: postgres.TransactionSql
+  ) {
+    const procedimento = await this.procedimentosRepo.FindById(codProcedimento, transaction);
+
+    if (!procedimento) {
       throw new AppError('Procedimento informado não existe.', 400);
+    }
+
+    if (exigirAtivo && procedimento.isActive === false) {
+      throw new AppError(
+        `O procedimento ${codProcedimento} foi excluído e não pode ser incluído.`,
+        400
+      );
     }
   }
 

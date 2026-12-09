@@ -25,6 +25,7 @@ function MakeSimpleRepo(over: Partial<Record<string, ReturnType<typeof vi.fn>>> 
     FindById: vi.fn(),
     Create: vi.fn(),
     Update: vi.fn(),
+    ListAtivos: vi.fn().mockResolvedValue([]),
     ...over,
   };
 }
@@ -240,6 +241,62 @@ describe('OrdensServicoService', () => {
     expect(equipamentosRepo.Create).not.toHaveBeenCalled();
     expect(repo.Create).toHaveBeenCalledWith(expect.objectContaining({ codAparelho: 10 }), 1, {});
     expect(resultado).toMatchObject({ numOdS: 1 });
+  });
+
+  it('AbrirOS preenche a checklist com todos os procedimentos ativos, na ordem da lista', async () => {
+    clientesRepo.FindById.mockResolvedValue({ codCliente: 1 });
+    aparelhosRepo.Create.mockResolvedValue({ codAparelho: 10, ...aparelho });
+    repo.Create.mockResolvedValue({ numOdS: 5, codAparelho: 10, codEquipamento: null });
+    procedimentosRepo.ListAtivos.mockResolvedValue([
+      { codProcedimento: 3, procedimento: 'LIMPEZA' },
+      { codProcedimento: 7, procedimento: 'TESTE DE MEMÓRIA' },
+    ]);
+
+    await service.AbrirOS(
+      { codCliente: 1, atendente: 'Ana', defeito: 'Não liga', tipoOdS: 'X', aparelho } as never,
+      1
+    );
+
+    expect(procedimentosRepo.ListAtivos).toHaveBeenCalledWith({});
+    expect(procedimentosOdSRepo.CreateEstrutura).toHaveBeenCalledTimes(2);
+    expect(procedimentosOdSRepo.CreateEstrutura).toHaveBeenCalledWith(
+      5,
+      { codProcedimento: 3, ordem: 1 },
+      1,
+      {}
+    );
+    expect(procedimentosOdSRepo.CreateEstrutura).toHaveBeenCalledWith(
+      5,
+      { codProcedimento: 7, ordem: 2 },
+      1,
+      {}
+    );
+  });
+
+  it('DefinirProcedimentosOS recusa acrescentar procedimento excluído (inativo) — 400', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1 });
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+    procedimentosRepo.FindById.mockResolvedValue({ codProcedimento: 4, isActive: false });
+
+    await expect(
+      service.DefinirProcedimentosOS(1, { procedimentos: [{ codProcedimento: 4, ordem: 1 }] }, 1)
+    ).rejects.toMatchObject({ status: 400 });
+    expect(procedimentosOdSRepo.CreateEstrutura).not.toHaveBeenCalled();
+  });
+
+  it('DefinirProcedimentosOS mantém procedimento excluído que a OS já tinha', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, codAparelho: 1, codEquipamento: null });
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([{ numOdS: 1, codProcedimento: 4, ordem: 1 }]);
+    procedimentosRepo.FindById.mockResolvedValue({ codProcedimento: 4, isActive: false });
+    aparelhosRepo.FindById.mockResolvedValue({});
+
+    await service.DefinirProcedimentosOS(
+      1,
+      { procedimentos: [{ codProcedimento: 4, ordem: 2 }] },
+      1
+    );
+
+    expect(procedimentosOdSRepo.UpdateOrdem).toHaveBeenCalledWith(1, 4, 2, 1, {});
   });
 
   it('DefinirProcedimentosOS lança 404 quando a OS não existe', async () => {

@@ -138,6 +138,17 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     await sql.end();
   });
 
+  it('a OS nasce com a checklist de todos os procedimentos ativos, na ordem da página Procedimentos', async () => {
+    const ativos = await sql<{ codProcedimento: number }[]>`
+      SELECT "codProcedimento" FROM "Procedimentos" WHERE "isActive" = true ORDER BY "ordem", "codProcedimento"
+    `;
+    const res = await request(app).get(`/api/ordens-servico/${numOdS}`);
+
+    expect(
+      res.body.procedimentos.map((item: { codProcedimento: number }) => item.codProcedimento)
+    ).toEqual(ativos.map((procedimento) => procedimento.codProcedimento));
+  });
+
   it('a OS nasce com situacao=Aberta', async () => {
     const res = await request(app).get(`/api/ordens-servico/${numOdS}`);
     expect(res.status).toBe(200);

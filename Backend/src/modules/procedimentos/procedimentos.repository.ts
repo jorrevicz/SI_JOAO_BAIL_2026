@@ -19,6 +19,35 @@ export class ProcedimentosRepository {
         `;
   }
 
+  // Procedimentos ativos, na ordem definida na página Procedimentos: a checklist com que
+  // toda OS nasce.
+  async ListAtivos(transaction?: postgres.TransactionSql): Promise<Procedimentos[]> {
+    const client = transaction ?? sql;
+    return client<Procedimentos[]>`
+            SELECT *
+            FROM "Procedimentos"
+            WHERE "isActive" = true
+            ORDER BY "ordem", "codProcedimento"
+        `;
+  }
+
+  // Grava a ordem da lista: cada código recebe a sua posição (1, 2, 3…).
+  async Reordenar(
+    codigos: number[],
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<void> {
+    const client = transaction ?? sql;
+
+    for (const [indice, codigo] of codigos.entries()) {
+      await client`
+            UPDATE "Procedimentos"
+            SET "ordem" = ${indice + 1}, "codUser" = ${codUser}, "dtEdicao" = CURRENT_TIMESTAMP
+            WHERE "codProcedimento" = ${codigo}
+        `;
+    }
+  }
+
   async FindById(id: number, transaction?: postgres.TransactionSql): Promise<Procedimentos | null> {
     const client = transaction ?? sql;
     const [row] = await client<Procedimentos[]>`
@@ -40,11 +69,13 @@ export class ProcedimentosRepository {
             INSERT INTO "Procedimentos"
             (
                 "procedimento",
+                "ordem",
                 "codUser"
             )
             VALUES
             (
                 ${procedimento.procedimento},
+                ( SELECT COALESCE ( MAX ( "ordem" ), 0 ) + 1 FROM "Procedimentos" ),
                 ${codUser}
             )
             RETURNING *
@@ -53,6 +84,7 @@ export class ProcedimentosRepository {
     return row;
   }
 
+  // Sem filtro de `isActive`: a edição também reativa um procedimento excluído.
   async Update(
     id: number,
     procedimento: UpdateProcedimentoInput,
@@ -67,7 +99,6 @@ export class ProcedimentosRepository {
                 "dtEdicao"         = CURRENT_TIMESTAMP,
                 "isActive"         = ${procedimento.isActive}
             WHERE "codProcedimento" = ${id}
-            AND "isActive"          = true
             RETURNING *
         `;
 
