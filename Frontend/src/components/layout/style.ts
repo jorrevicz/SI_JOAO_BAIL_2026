@@ -80,9 +80,35 @@ export const NavSubLink = styled(NavLink)`
   }
 `;
 
+// Altura do cabeçalho: a sidebar fica presa logo abaixo dele.
+const ALTURA_CABECALHO = '56px';
+
+// Cabeçalho fixo no topo, acima da sidebar e do conteúdo; a marca fica à esquerda.
+export const Cabecalho = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  height: ${ALTURA_CABECALHO};
+  padding: 0 ${({ theme }) => theme.espacamento.lg};
+  background: ${({ theme }) => theme.cores.fundo};
+  border-bottom: 1px solid ${({ theme }) => theme.cores.borda};
+  flex-shrink: 0;
+`;
+
+// Sidebar e conteúdo, lado a lado, abaixo do cabeçalho.
+export const Corpo = styled.div`
+  display: flex;
+  flex: 1;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
+`;
+
 export const Marca = styled(NavLink)`
   display: block;
-  padding: 0 ${({ theme }) => theme.espacamento.sm};
   color: ${({ theme }) => theme.cores.texto};
   text-decoration: none;
 
@@ -95,18 +121,15 @@ export const Marca = styled(NavLink)`
 
 export const Shell = styled.div`
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
-
-  @media (max-width: 768px) {
-    flex-direction: column;
-  }
 `;
 
 export const Sidebar = styled.aside`
   width: 240px;
-  height: 100vh;
+  height: calc(100vh - ${ALTURA_CABECALHO});
   position: sticky;
-  top: 0;
+  top: ${ALTURA_CABECALHO};
   background: ${({ theme }) => theme.cores.fundoSecundario};
   border-right: 1px solid ${({ theme }) => theme.cores.borda};
   /* Sem recuo à direita: a barra de rolagem do menu fica colada à borda da sidebar. */
@@ -150,11 +173,6 @@ export const Sidebar = styled.aside`
       scrollbar-width: auto;
       scrollbar-color: ${({ theme }) => `${theme.cores.textoSecundario} ${theme.cores.fundoSecundario}`};
     }
-  }
-
-  /* A marca não rola: mantém o recuo à direita que a sidebar deixou de ter. */
-  & > a {
-    margin-right: ${({ theme }) => theme.espacamento.md};
   }
 
   @media (max-width: 768px) {
