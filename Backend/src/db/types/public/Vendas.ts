@@ -4,6 +4,7 @@
 import type { ClientesCodCliente } from './Clientes';
 import type { TransportadorasCodTransp } from './Transportadoras';
 import type { CondicaoDePagamentoCodCondDePag } from './CondicaoDePagamento';
+import type { OrdemDeServicosNumOdS } from './OrdemDeServicos';
 
 /** Identifier type for public.Vendas */
 export type VendasNumero = string & { __brand: 'public.Vendas' };
@@ -47,6 +48,8 @@ export default interface Vendas {
   dtEdicao: Date;
 
   codUser: number | null;
+
+  numOdS: OrdemDeServicosNumOdS | null;
 }
 
 /** Represents the initializer for the table public.Vendas */
@@ -88,6 +91,8 @@ export interface VendasInitializer {
   dtEdicao?: Date;
 
   codUser?: number | null;
+
+  numOdS?: OrdemDeServicosNumOdS | null;
 }
 
 /** Represents the mutator for the table public.Vendas */
@@ -123,4 +128,6 @@ export interface VendasMutator {
   dtEdicao?: Date;
 
   codUser?: number | null;
+
+  numOdS?: OrdemDeServicosNumOdS | null;
 }

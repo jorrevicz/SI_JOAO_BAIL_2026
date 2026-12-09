@@ -3,6 +3,7 @@ import sql from '../../lib/db';
 import type Vendas from '../../db/types/public/Vendas';
 import type VendaProduto from '../../db/types/public/VendaProduto';
 import type VendaParcelas from '../../db/types/public/VendaParcelas';
+import type VendaServico from '../../db/types/public/VendaServico';
 import type { CreateVendaInput } from './vendas.schema';
 import type { ParcelaCompraInput } from '../compras/compras.schema';
 
@@ -18,7 +19,10 @@ export type CabecalhoVenda = VendaId &
   Pick<
     CreateVendaInput,
     'codTransp' | 'codCondDePag' | 'dtEmissao' | 'dtSaida' | 'frete' | 'seguro' | 'despesas'
-  >;
+  > & {
+    // OS de origem, quando a venda nasce do faturamento de uma ordem de serviço.
+    numOdS?: number | null;
+  };
 
 export interface ItemVendaGravacao {
   codProduto: number;
@@ -28,19 +32,34 @@ export interface ItemVendaGravacao {
   unidade: string;
 }
 
+export interface ItemServicoVendaGravacao {
+  codServico: number;
+  quantidade: number;
+  valorUnitario: string;
+}
+
 export interface FiltrosVenda {
   codCliente?: number;
+  numOdS?: number;
 }
+
+// Uma venda tem só produtos (NF-e de saída) ou só serviços (NFS-e).
+export type TipoVenda = 'produtos' | 'servicos';
 
 // Venda com as descrições das FKs, exibidas ao lado dos códigos no Frontend.
 export interface VendaResumo extends Vendas {
   cliente: string;
   transportadora: string | null;
   condicaoPagamento: string | null;
+  tipo: TipoVenda;
 }
 
 export interface VendaItem extends VendaProduto {
   produto: string;
+}
+
+export interface VendaItemServico extends VendaServico {
+  servico: string;
 }
 
 export interface VendaParcela extends VendaParcelas {
@@ -54,7 +73,14 @@ export class VendasRepository {
             SELECT venda.*,
                    cliente."cliente",
                    transportadora."transportadora",
-                   condicao."descricao" AS "condicaoPagamento"
+                   condicao."descricao" AS "condicaoPagamento",
+                   CASE WHEN EXISTS (
+                          SELECT 1 FROM "VendaServico" servico
+                          WHERE  servico."numero" = venda."numero"
+                          AND    servico."modelo" = venda."modelo"
+                          AND    servico."serie" = venda."serie"
+                          AND    servico."codCliente" = venda."codCliente"
+                        ) THEN 'servicos' ELSE 'produtos' END AS "tipo"
             FROM   "Vendas" venda
             INNER JOIN "Clientes" cliente
                     ON cliente."codCliente" = venda."codCliente"
@@ -78,6 +104,7 @@ export class VendasRepository {
             ${this.SelecionarVendas(client)}
             WHERE  TRUE
             ${filtros.codCliente ? client`AND venda."codCliente" = ${filtros.codCliente}` : client``}
+            ${filtros.numOdS ? client`AND venda."numOdS" = ${filtros.numOdS}` : client``}
             ${
               afterCursor
                 ? client`
@@ -118,6 +145,26 @@ export class VendasRepository {
             AND    item."serie"      = ${id.serie}
             AND    item."codCliente" = ${id.codCliente}
             ORDER BY item."dtCriacao", item."codProduto"
+        `;
+  }
+
+  async ListServicos(
+    id: VendaId,
+    transaction?: postgres.TransactionSql
+  ): Promise<VendaItemServico[]> {
+    const client = transaction ?? sql;
+
+    return client<VendaItemServico[]>`
+            SELECT item.*,
+                   servico."servico"
+            FROM   "VendaServico" item
+            INNER JOIN "Servicos" servico
+                    ON servico."codServico" = item."codServico"
+            WHERE  item."numero"     = ${id.numero}
+            AND    item."modelo"     = ${id.modelo}
+            AND    item."serie"      = ${id.serie}
+            AND    item."codCliente" = ${id.codCliente}
+            ORDER BY item."dtCriacao", item."codServico"
         `;
   }
 
@@ -168,12 +215,12 @@ export class VendasRepository {
     await client`
             INSERT INTO "Vendas"
               ( "numero", "modelo", "serie", "codCliente", "codTransp", "codCondDePag",
-                "dtEmissao", "dtSaida", "frete", "seguro", "despesas", "codUser" )
+                "dtEmissao", "dtSaida", "frete", "seguro", "despesas", "numOdS", "codUser" )
             VALUES
               ( ${venda.numero}, ${venda.modelo}, ${venda.serie}, ${venda.codCliente},
                 ${venda.codTransp ?? null}, ${venda.codCondDePag}, ${venda.dtEmissao},
                 ${venda.dtSaida ?? null}, ${venda.frete}, ${venda.seguro}, ${venda.despesas},
-                ${codUser} )
+                ${venda.numOdS ?? null}, ${codUser} )
         `;
   }
 
@@ -192,6 +239,23 @@ export class VendasRepository {
               ( ${id.numero}, ${id.modelo}, ${id.serie}, ${id.codCliente}, ${item.codProduto},
                 ${item.quantidade}, ${item.valorUnitario}, ${item.desconto}, ${item.unidade},
                 ${codUser} )
+        `;
+  }
+
+  async CreateServico(
+    id: VendaId,
+    item: ItemServicoVendaGravacao,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<void> {
+    const client = transaction ?? sql;
+    await client`
+            INSERT INTO "VendaServico"
+              ( "numero", "modelo", "serie", "codCliente", "codServico", "quantidade",
+                "valorUnitario", "codUser" )
+            VALUES
+              ( ${id.numero}, ${id.modelo}, ${id.serie}, ${id.codCliente}, ${item.codServico},
+                ${item.quantidade}, ${item.valorUnitario}, ${codUser} )
         `;
   }
 

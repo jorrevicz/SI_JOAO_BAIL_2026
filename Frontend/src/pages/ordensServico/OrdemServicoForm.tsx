@@ -209,7 +209,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Modelo" obrigatorio colunas={4.5} htmlFor="modelo">
+            <FormCampo label="Modelo" colunas={4.5} htmlFor="modelo">
               <input
                 id="modelo"
                 value={form.aparelho.modelo}
@@ -220,7 +220,6 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
                   })
                 }
                 maxLength={50}
-                required
               />
             </FormCampo>
 
@@ -240,7 +239,7 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Garantia" obrigatorio colunas={3.5} htmlFor="garantia">
+            <FormCampo label="Garantia" colunas={3.5} htmlFor="garantia">
               <input
                 id="garantia"
                 value={form.aparelho.garantia}
@@ -252,7 +251,6 @@ export default function OrdemServicoForm({ onSalvo, onCancelar }: Props) {
                 }
                 maxLength={20}
                 placeholder="Ex.: 12 meses"
-                required
               />
             </FormCampo>
           </FormSecao>

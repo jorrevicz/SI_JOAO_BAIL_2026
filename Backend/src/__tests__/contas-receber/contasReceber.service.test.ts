@@ -27,11 +27,15 @@ function MakeRepo() {
     List: vi.fn(),
     FindById: vi.fn(),
     ExisteDocumento: vi.fn(),
+    Create: vi.fn(),
     Baixar: vi.fn(),
     ListAtivasPorDocumento: vi.fn(),
     Cancelar: vi.fn(),
   };
 }
+
+const CHAVE_VENDA_OS = { numero: '000000050', modelo: 'SE', serie: '01', codCliente: 3 };
+const VENDA_OS = { ...CHAVE_VENDA_OS, numOdS: 12, isActive: true };
 
 describe('ContasReceberService', () => {
   let repo: ReturnType<typeof MakeRepo>;
@@ -115,6 +119,38 @@ describe('ContasReceberService', () => {
 
     await expect(service.BaixarConta(ID_TESTE, '2026-01-10', 1)).rejects.toMatchObject({
       status: 409,
+    });
+  });
+
+  describe('CreateRecebimentosPorVenda', () => {
+    it('gera uma conta por parcela e copia a OS de origem da venda', async () => {
+      vendas.FindById.mockResolvedValue({ ...VENDA_OS, codCondDePag: 1 });
+      vendas.ListParcelas.mockResolvedValue([
+        { numParcela: 1, codFormaDePag: 2, dtVencimento: '2026-02-10', valor: '60.00' },
+        { numParcela: 2, codFormaDePag: 2, dtVencimento: '2026-03-10', valor: '40.00' },
+      ]);
+      condicoes.FindById.mockResolvedValue({ juroCondPag: '0.00' });
+
+      await service.CreateRecebimentosPorVenda(CHAVE_VENDA_OS, '100.00', 7, 'tx' as never);
+
+      expect(repo.Create).toHaveBeenCalledTimes(2);
+      expect(repo.Create).toHaveBeenCalledWith(
+        expect.objectContaining({ ...CHAVE_VENDA_OS, parcela: 1, valor: '60.00', numOdS: 12 }),
+        7,
+        'tx'
+      );
+    });
+
+    it('deixa a OS nula na venda avulsa', async () => {
+      vendas.FindById.mockResolvedValue({ ...VENDA_OS, numOdS: null, codCondDePag: 1 });
+      vendas.ListParcelas.mockResolvedValue([
+        { numParcela: 1, codFormaDePag: 2, dtVencimento: '2026-02-10', valor: '100.00' },
+      ]);
+      condicoes.FindById.mockResolvedValue({ juroCondPag: '0.00' });
+
+      await service.CreateRecebimentosPorVenda(CHAVE_VENDA_OS, '100.00', 7, 'tx' as never);
+
+      expect(repo.Create).toHaveBeenCalledWith(expect.objectContaining({ numOdS: null }), 7, 'tx');
     });
   });
 

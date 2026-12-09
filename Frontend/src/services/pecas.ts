@@ -3,6 +3,9 @@ import api from './api';
 export interface Peca {
   codPeca: number;
   peca: string;
+  // Produto vendido quando a peça é faturada pela OS (estoque e NF-e de saída).
+  codProduto: number;
+  produto: string;
   dtCriacao: string;
   dtEdicao: string;
   codUser: number | null;
@@ -11,6 +14,7 @@ export interface Peca {
 
 export interface CreatePecaInput {
   peca: string;
+  codProduto: number;
   isActive: boolean;
 }
 

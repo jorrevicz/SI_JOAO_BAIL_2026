@@ -17,6 +17,8 @@ export default interface Procedimentos {
   codUser: number | null;
 
   isActive: boolean;
+
+  ordem: number;
 }
 
 /** Represents the initializer for the table public.Procedimentos */
@@ -35,6 +37,8 @@ export interface ProcedimentosInitializer {
 
   /** Default value: true */
   isActive?: boolean;
+
+  ordem: number;
 }
 
 /** Represents the mutator for the table public.Procedimentos */
@@ -50,4 +54,6 @@ export interface ProcedimentosMutator {
   codUser?: number | null;
 
   isActive?: boolean;
+
+  ordem?: number;
 }

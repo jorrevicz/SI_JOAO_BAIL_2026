@@ -211,8 +211,9 @@ export default function ProdutoForm({ inicial, codCategoriaFixa, onSalvo, onCanc
                 estoque: evento.target.value ? parseInt(evento.target.value, 10) : null,
               })
             }
-            disabled={true}
-            readOnly={editando}
+            // O estoque inicial é informado no cadastro; na edição fica travado (só compras e
+            // vendas o movimentam).
+            disabled={editando}
           />
         </FormCampo>
       </FormSecao>

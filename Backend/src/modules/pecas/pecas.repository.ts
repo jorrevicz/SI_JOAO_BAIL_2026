@@ -3,24 +3,35 @@ import sql from '../../lib/db';
 import type Pecas from '../../db/types/public/Pecas';
 import type { CreatePecaInput, UpdatePecaInput } from './pecas.schema';
 
+// Peça com o nome do produto vinculado, exibido ao lado do código no Frontend.
+export interface PecaListagem extends Pecas {
+  produto: string;
+}
+
 export class PecasRepository {
-  async List(limit: number, afterId = 0, transaction?: postgres.TransactionSql): Promise<Pecas[]> {
+  async List(
+    limit: number,
+    afterId = 0,
+    transaction?: postgres.TransactionSql
+  ): Promise<PecaListagem[]> {
     const client = transaction ?? sql;
-    return client<Pecas[]>`
-            SELECT *
-            FROM "Pecas"
-            WHERE "codPeca" > ${afterId}
-            ORDER BY "codPeca"
+    return client<PecaListagem[]>`
+            SELECT peca.*, produto."produto"
+            FROM "Pecas" peca
+            INNER JOIN "Produtos" produto ON produto."codProd" = peca."codProduto"
+            WHERE peca."codPeca" > ${afterId}
+            ORDER BY peca."codPeca"
             LIMIT ${limit}
         `;
   }
 
-  async FindById(id: number, transaction?: postgres.TransactionSql): Promise<Pecas | null> {
+  async FindById(id: number, transaction?: postgres.TransactionSql): Promise<PecaListagem | null> {
     const client = transaction ?? sql;
-    const [row] = await client<Pecas[]>`
-            SELECT *
-            FROM "Pecas"
-            WHERE "codPeca" = ${id}
+    const [row] = await client<PecaListagem[]>`
+            SELECT peca.*, produto."produto"
+            FROM "Pecas" peca
+            INNER JOIN "Produtos" produto ON produto."codProd" = peca."codProduto"
+            WHERE peca."codPeca" = ${id}
         `;
 
     return row ?? null;
@@ -36,11 +47,13 @@ export class PecasRepository {
             INSERT INTO "Pecas"
             (
                 "peca",
+                "codProduto",
                 "codUser"
             )
             VALUES
             (
                 ${peca.peca},
+                ${peca.codProduto},
                 ${codUser}
             )
             RETURNING *
@@ -59,6 +72,7 @@ export class PecasRepository {
     const [row] = await client<Pecas[]>`
             UPDATE "Pecas"
             SET "peca"     = ${peca.peca},
+                "codProduto" = ${peca.codProduto},
                 "codUser"  = ${codUser},
                 "dtEdicao" = CURRENT_TIMESTAMP,
                 "isActive" = ${peca.isActive}

@@ -1,9 +1,13 @@
 import { AppError } from '../../shared/errors/AppError';
+import { ProdutosRepository } from '../produtos/produtos.repository';
 import { PecasRepository } from './pecas.repository';
 import type { CreatePecaInput, UpdatePecaInput } from './pecas.schema';
 
 export class PecasService {
-  constructor(private readonly repo: PecasRepository = new PecasRepository()) {}
+  constructor(
+    private readonly repo: PecasRepository = new PecasRepository(),
+    private readonly produtosRepo: ProdutosRepository = new ProdutosRepository()
+  ) {}
 
   async ListPecas(limit = 50, afterId = 0) {
     return this.repo.List(limit, afterId);
@@ -20,6 +24,8 @@ export class PecasService {
   }
 
   async CreatePeca(data: CreatePecaInput, codUser: number) {
+    await this.AssertProduto(data.codProduto);
+
     return this.repo.Create(data, codUser);
   }
 
@@ -30,6 +36,8 @@ export class PecasService {
         409
       );
     }
+
+    await this.AssertProduto(data.codProduto);
 
     const atualizada = await this.repo.Update(id, data, codUser);
 
@@ -55,5 +63,12 @@ export class PecasService {
     }
 
     await this.repo.Delete(id, codUser);
+  }
+
+  // A peça é faturada como o produto vinculado: ele precisa existir.
+  private async AssertProduto(codProduto: number) {
+    if (!(await this.produtosRepo.FindById(codProduto))) {
+      throw new AppError('Produto informado não existe.', 400);
+    }
   }
 }

@@ -11,8 +11,8 @@ Passo-a-passo de desenvolvimento do sistema, organizado em **épicos** (`EP-NN`)
   **Concluídos até aqui:** EP-00→EP-07, EP-11 e EP-13 (cadastros, financeiro e Contas
   a Pagar/Receber com telas). **Fase 4 (Compras) e Lote C-5:** T-079 a T-083 e T-090
   a T-092 concluídas (NF-e de entrada da compra); T-093/T-094 pendentes, sem prioridade.
-  EP-15 (Vendas e NF-e de saída) concluído. O restante do EP-14 (T-144 a T-146) está
-  **pendente** — ver [Roadmap](09-roadmap.md).
+  EP-15 (Vendas e NF-e de saída) e EP-14 (Lote OS-C, T-144 a T-146 — faturamento da OS
+  pelas Vendas) concluídos — ver [Roadmap](09-roadmap.md).
 - Dentro de um CRUD, siga sempre **consultas (Read) primeiro**, depois Create/Update/Delete.
 - Marque `[x]` ao concluir. Uma task só está "pronta" quando seus **critérios de aceite**
   passam (inclui testes Vitest quando aplicável).
@@ -444,7 +444,9 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
 
 ### Lote OS-C — backend
 
-> ⏸ **T-144 a T-146 pendentes para depois:** o desenvolvimento passa ao EP-15 (Vendas).
+> ✅ **T-144 a T-146 concluídas (revisadas):** o encerramento passou a faturar a OS pelo
+> módulo de Vendas (uma venda das peças com NF-e e uma dos serviços com NFS-e); a condição e
+> as `ParcelasOdS` da T-142 foram removidas.
 
 - [x] **T-142 — Migration de encerramento** — `codCondDePag` na OS, parcelas próprias da OS
       (padrão `CompraParcelas`), estados finais `Concluída`/`Entregue`/`Cancelada`; valor
@@ -464,19 +466,38 @@ Compras — uma transação gera a NFS-e e uma Conta a Receber por parcela (RNF0
     `.../baixar` e `.../baixar/previa`; tela só com Consultar/Registrar baixa. Passam para a
     primeira origem implementada (Vendas, T-152/T-153): geração das contas, cancelamento pela origem e multa/desconto
     pela condição (hoje a baixa mantém os valores gravados).
-- [ ] **T-144 — `encerrarOS()` com NFS-e** — tabela de NFS-e própria (separada da NF-e de
-      produtos) com os serviços da OS como itens; na mesma transação gera a nota e uma Conta
-      a Receber por parcela (chave `numero`, `modelo`, `serie`, `codCliente`, `parcela`).
-  - **Aceite:** falha em qualquer etapa faz rollback total. **Dep:** T-142, T-143
-- [ ] **T-145 — Entrega e cancelamento da OS** — `entreguePara` (a `dtExecucao` já é
-      preenchida no registro da execução); cancelar a OS
-      cancela NFS-e e contas (409 se alguma parcela já foi recebida). **Dep:** T-144
+- [x] **T-144 — Faturamento da OS pelas Vendas (`faturarOS()`)** — migration
+      `faturamento-da-os` (`Pecas.codProduto`, `Vendas.numOdS`, `ContasAReceber.numOdS`,
+      `VendaServico`, `NFSeSaidas`/`ServicoNfseSaidas`; remove `ParcelasOdS` e
+      `OrdemDeServicos.codCondDePag`); módulo `faturamento-os` com prévia dos grupos, parcelas
+      sugeridas e faturamento por grupo: peças → venda de produtos (produto vinculado, preço da
+      OS, baixa de estoque, NF-e de saída); serviços → venda de serviços (NFS-e). Contas a
+      Receber com a OS de origem; OS `Faturada` quando todo grupo com itens está faturado.
+  - **Aceite:** falha em qualquer etapa faz rollback total; testes de service e de rotas
+    (`faturamentoOS.*.test.ts`). **Dep:** T-142, T-143
+- [x] **T-145 — Entrega e cancelamento da OS** — `PATCH .../entrega` (`entreguePara`, só OS
+      faturada → `Entregue`) e `PATCH .../cancelar` (cancela as vendas da OS — notas, contas e
+      estoque — e a OS; 409 se entregue ou com conta baixada). Excluir OS faturada → 409;
+      cancelar à parte a venda de OS faturada a devolve a `Executada`. **Dep:** T-144
+- [x] **T-147 — Ajustes da OS** — situação `Executada` ao salvar a execução (`Concluída` →
+      `Faturada`, migration `situacao-executada-e-faturada`); checklist padrão com todos os
+      procedimentos ativos (excluído fica nas OS abertas; reativação pela edição); execução
+      protegida contra envio por Enter. **Dep:** T-146
+- [x] **T-148 — Ajustes de OS, notas e procedimentos** — `soEq` com até 20 caracteres; estoque
+      inicial editável no cadastro de produto (travado na edição); entrega só com as parcelas
+      das vendas da OS baixadas (`ContarEmAbertoPorOS`, 409); listagem de OS com
+      `vendaPecas`/`vendaServicos`/`parcelasEmAberto` e botões Consultar OS/NF-e/NFS-e; Notas
+      Fiscais com entrada, saída e serviço numa tabela; `Procedimentos.ordem` (migration
+      `procedimentos-ordem`, `PUT /api/procedimentos/ordem`) com a lista ordenável na página
+      Procedimentos; removidos `ProcedimentoModal` e `ProcedimentoConsulta`. **Dep:** T-147
 
 ### Lote OS-C — frontend
 
-- [ ] **T-146 — Telas de encerramento, NFS-e e Contas a Receber** — encerramento com
-      condição e parcelas ajustáveis, entrega, cancelamento; página Notas de Serviço (só
-      consulta); Contas a Receber só com Consultar/Baixar. **Dep:** T-145
+- [x] **T-146 — Telas de faturamento, entrega e cancelamento** — listagem de OS com
+      **Faturar** (resumo dos grupos e formulário de faturamento de cada um), **Entregar** e
+      **Cancelar** (Excluir só antes da execução); produto vinculado no cadastro de Peças;
+      tipo **Serviço — NFS-e** na página Notas Fiscais; colunas Tipo/OS em Vendas e OS em
+      Contas a Receber; consulta da venda de serviços. **Dep:** T-145
 
 ---
 

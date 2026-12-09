@@ -15,6 +15,7 @@ function MakeOsRepo(over: Partial<Record<string, ReturnType<typeof vi.fn>>> = {}
     AtualizarSituacao: vi.fn(),
     VincularEquipamento: vi.fn(),
     Delete: vi.fn(),
+    TemVendaAtiva: vi.fn().mockResolvedValue(false),
     ...over,
   };
 }
@@ -24,6 +25,7 @@ function MakeSimpleRepo(over: Partial<Record<string, ReturnType<typeof vi.fn>>> 
     FindById: vi.fn(),
     Create: vi.fn(),
     Update: vi.fn(),
+    ListAtivos: vi.fn().mockResolvedValue([]),
     ...over,
   };
 }
@@ -184,6 +186,13 @@ describe('OrdensServicoService', () => {
     await expect(service.DeleteOrdemServico(999999, 1)).rejects.toMatchObject({ status: 404 });
   });
 
+  it('DeleteOrdemServico recusa OS já faturada (409): ela deve ser cancelada', async () => {
+    repo.TemVendaAtiva.mockResolvedValue(true);
+
+    await expect(service.DeleteOrdemServico(1, 7)).rejects.toMatchObject({ status: 409 });
+    expect(repo.Delete).not.toHaveBeenCalled();
+  });
+
   it('DeleteOrdemServico desativa a OS (soft delete)', async () => {
     repo.Delete.mockResolvedValue({ numOdS: 1 });
 
@@ -232,6 +241,62 @@ describe('OrdensServicoService', () => {
     expect(equipamentosRepo.Create).not.toHaveBeenCalled();
     expect(repo.Create).toHaveBeenCalledWith(expect.objectContaining({ codAparelho: 10 }), 1, {});
     expect(resultado).toMatchObject({ numOdS: 1 });
+  });
+
+  it('AbrirOS preenche a checklist com todos os procedimentos ativos, na ordem da lista', async () => {
+    clientesRepo.FindById.mockResolvedValue({ codCliente: 1 });
+    aparelhosRepo.Create.mockResolvedValue({ codAparelho: 10, ...aparelho });
+    repo.Create.mockResolvedValue({ numOdS: 5, codAparelho: 10, codEquipamento: null });
+    procedimentosRepo.ListAtivos.mockResolvedValue([
+      { codProcedimento: 3, procedimento: 'LIMPEZA' },
+      { codProcedimento: 7, procedimento: 'TESTE DE MEMÓRIA' },
+    ]);
+
+    await service.AbrirOS(
+      { codCliente: 1, atendente: 'Ana', defeito: 'Não liga', tipoOdS: 'X', aparelho } as never,
+      1
+    );
+
+    expect(procedimentosRepo.ListAtivos).toHaveBeenCalledWith({});
+    expect(procedimentosOdSRepo.CreateEstrutura).toHaveBeenCalledTimes(2);
+    expect(procedimentosOdSRepo.CreateEstrutura).toHaveBeenCalledWith(
+      5,
+      { codProcedimento: 3, ordem: 1 },
+      1,
+      {}
+    );
+    expect(procedimentosOdSRepo.CreateEstrutura).toHaveBeenCalledWith(
+      5,
+      { codProcedimento: 7, ordem: 2 },
+      1,
+      {}
+    );
+  });
+
+  it('DefinirProcedimentosOS recusa acrescentar procedimento excluído (inativo) — 400', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1 });
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+    procedimentosRepo.FindById.mockResolvedValue({ codProcedimento: 4, isActive: false });
+
+    await expect(
+      service.DefinirProcedimentosOS(1, { procedimentos: [{ codProcedimento: 4, ordem: 1 }] }, 1)
+    ).rejects.toMatchObject({ status: 400 });
+    expect(procedimentosOdSRepo.CreateEstrutura).not.toHaveBeenCalled();
+  });
+
+  it('DefinirProcedimentosOS mantém procedimento excluído que a OS já tinha', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, codAparelho: 1, codEquipamento: null });
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([{ numOdS: 1, codProcedimento: 4, ordem: 1 }]);
+    procedimentosRepo.FindById.mockResolvedValue({ codProcedimento: 4, isActive: false });
+    aparelhosRepo.FindById.mockResolvedValue({});
+
+    await service.DefinirProcedimentosOS(
+      1,
+      { procedimentos: [{ codProcedimento: 4, ordem: 2 }] },
+      1
+    );
+
+    expect(procedimentosOdSRepo.UpdateOrdem).toHaveBeenCalledWith(1, 4, 2, 1, {});
   });
 
   it('DefinirProcedimentosOS lança 404 quando a OS não existe', async () => {
@@ -618,6 +683,32 @@ describe('OrdensServicoService', () => {
     // O responsável é gravado em cada linha da execução (não vem mais do catálogo de serviços).
     expect(servicosOdSRepo.Create).toHaveBeenCalledWith(1, item, 1, {});
     expect(repo.RegistrarExecucao).toHaveBeenCalledWith(1, 'Placa-mãe trocada', 1, {});
+  });
+
+  it('RegistrarExecucao marca a OS como Executada', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, situacao: 'Em execução' });
+    aparelhosRepo.FindById.mockResolvedValue({});
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+    servicosOdSRepo.ListByOS.mockResolvedValue([]);
+    repo.RegistrarExecucao.mockResolvedValue({ numOdS: 1 });
+
+    await service.RegistrarExecucao(1, { servicos: [], obsTecnica: 'OK' }, 1);
+
+    expect(repo.AtualizarSituacao).toHaveBeenCalledWith(1, 'Executada', 1, {});
+  });
+
+  it.each([
+    ['com peça aguardando aprovação', 'Aguardando aprovação'],
+    ['já faturada', 'Faturada'],
+    ['entregue', 'Entregue'],
+    ['cancelada', 'Cancelada'],
+  ])('RegistrarExecucao recusa OS %s (409)', async (_caso, situacao) => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, situacao });
+
+    await expect(
+      service.RegistrarExecucao(1, { servicos: [], obsTecnica: null }, 1)
+    ).rejects.toMatchObject({ status: 409 });
+    expect(repo.RegistrarExecucao).not.toHaveBeenCalled();
   });
 
   it('RegistrarExecucao atualiza o responsável de um serviço já lançado', async () => {

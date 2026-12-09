@@ -68,6 +68,11 @@ export function PecaConsulta({ onSelecionar, onCancelar, codigosPermitidos }: Pr
         <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
       ),
     }),
+    columnHelper.accessor('codProduto', { meta: { numerico: true }, header: 'Cód. Produto' }),
+    columnHelper.accessor('produto', {
+      header: 'Produto vinculado',
+      cell: (info) => <InfoBlock title={info.getValue()}>{info.getValue()}</InfoBlock>,
+    }),
     columnHelper.accessor('isActive', { header: 'Status' }),
     ...(codigosPermitidos
       ? []

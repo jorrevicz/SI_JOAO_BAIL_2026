@@ -5,9 +5,10 @@ import type Aparelhos from '../../db/types/public/Aparelhos';
 export type CreateAparelhoInput = {
   aparelho?: string | null;
   serie?: string | null;
-  modelo: string;
+  // Opcionais: nem sempre conhecidos no balcão.
+  modelo?: string | null;
   voltagem: string;
-  garantia: string;
+  garantia?: string | null;
 };
 
 export class AparelhosRepository {
@@ -43,9 +44,9 @@ export class AparelhosRepository {
             (
                 ${aparelho.aparelho ?? null},
                 ${aparelho.serie ?? null},
-                ${aparelho.modelo},
+                ${aparelho.modelo ?? null},
                 ${aparelho.voltagem},
-                ${aparelho.garantia},
+                ${aparelho.garantia ?? null},
                 ${codUser}
             )
             RETURNING *

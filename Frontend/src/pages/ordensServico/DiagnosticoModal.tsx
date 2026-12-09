@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../services/api';
 import {
   ordensServicoService,
@@ -172,6 +172,16 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
     setOrcamentoPecas((anterior) => anterior.filter((item) => item._uid !== uid));
   };
 
+  // O erro da ficha fica no alto do modal: ao recebê-lo, a seção é trazida à vista (senão o
+  // botão Salvar só "pisca" lá embaixo, sem mostrar o porquê).
+  const secaoEquipamento = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (errosCampo.equipamento) {
+      secaoEquipamento.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [errosCampo.equipamento]);
+
   const HandleAtualizarEquipamento = (campo: Partial<EquipamentoInput>) => {
     setEquipamento((anterior) => ({ ...anterior, ...campo }));
   };
@@ -247,12 +257,23 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
         disabled={somenteAprovacao}
         style={{ display: 'contents', border: 0, margin: 0, padding: 0 }}
       >
-        <div>
+        <div ref={secaoEquipamento}>
           <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Equipamento</h4>
+          {fichaEquipamentoPreenchida && (
+            <p style={{ marginBottom: '0.75rem' }}>
+              A ficha é opcional, mas, começada, os campos marcados com * são obrigatórios.
+            </p>
+          )}
           <FormSecao>
-            <FormCampo label="Equipamento" colunas={6} htmlFor="equipamento">
+            <FormCampo
+              label="Equipamento"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={6}
+              htmlFor="equipamento"
+            >
               <input
                 id="equipamento"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.equipamento}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ equipamento: evento.target.value.toUpperCase() })
@@ -272,20 +293,32 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Sistema operacional" colunas={3} htmlFor="soEq">
+            <FormCampo
+              label="Sistema operacional"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={3}
+              htmlFor="soEq"
+            >
               <input
                 id="soEq"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.soEq}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ soEq: evento.target.value.toUpperCase() })
                 }
-                maxLength={8}
+                maxLength={20}
               />
             </FormCampo>
 
-            <FormCampo label="Socket" colunas={3} htmlFor="socketEq">
+            <FormCampo
+              label="Socket"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={3}
+              htmlFor="socketEq"
+            >
               <input
                 id="socketEq"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.socketEq}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ socketEq: evento.target.value.toUpperCase() })
@@ -294,9 +327,15 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Memória RAM" colunas={3} htmlFor="memoriaRam">
+            <FormCampo
+              label="Memória RAM"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={3}
+              htmlFor="memoriaRam"
+            >
               <input
                 id="memoriaRam"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.memoriaRam}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ memoriaRam: evento.target.value.toUpperCase() })
@@ -305,9 +344,15 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Office" colunas={3} htmlFor="tipoOffice">
+            <FormCampo
+              label="Office"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={3}
+              htmlFor="tipoOffice"
+            >
               <input
                 id="tipoOffice"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.tipoOffice}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ tipoOffice: evento.target.value.toUpperCase() })
@@ -316,9 +361,15 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Placa-mãe" colunas={4} htmlFor="placaMae">
+            <FormCampo
+              label="Placa-mãe"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={4}
+              htmlFor="placaMae"
+            >
               <input
                 id="placaMae"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.placaMae}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ placaMae: evento.target.value.toUpperCase() })
@@ -327,9 +378,15 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="BIOS" colunas={4} htmlFor="bios">
+            <FormCampo
+              label="BIOS"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={4}
+              htmlFor="bios"
+            >
               <input
                 id="bios"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.bios}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ bios: evento.target.value.toUpperCase() })
@@ -338,9 +395,15 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Capacidade de RAM" colunas={4} htmlFor="capacidadeRam">
+            <FormCampo
+              label="Capacidade de RAM"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={4}
+              htmlFor="capacidadeRam"
+            >
               <input
                 id="capacidadeRam"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.capacidadeRam}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ capacidadeRam: evento.target.value.toUpperCase() })
@@ -349,9 +412,15 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Capacidade de armazenamento" colunas={4} htmlFor="capacidadeArmz">
+            <FormCampo
+              label="Capacidade de armazenamento"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={4}
+              htmlFor="capacidadeArmz"
+            >
               <input
                 id="capacidadeArmz"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.capacidadeArmz}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ capacidadeArmz: evento.target.value.toUpperCase() })
@@ -360,9 +429,15 @@ export default function DiagnosticoModal({ os, onSalvo, onCancelar }: Props) {
               />
             </FormCampo>
 
-            <FormCampo label="Uso de armazenamento" colunas={4} htmlFor="usoArmz">
+            <FormCampo
+              label="Uso de armazenamento"
+              obrigatorio={fichaEquipamentoPreenchida}
+              colunas={4}
+              htmlFor="usoArmz"
+            >
               <input
                 id="usoArmz"
+                required={fichaEquipamentoPreenchida}
                 value={equipamento.usoArmz}
                 onChange={(evento) =>
                   HandleAtualizarEquipamento({ usoArmz: evento.target.value.toUpperCase() })

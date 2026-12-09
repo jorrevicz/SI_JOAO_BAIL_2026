@@ -312,6 +312,16 @@ export default function OrdemServicoConsulta({ numOdS, onFechar }: Props) {
         />
         <ResumoOrcamentoPecas pecas={os.orcamentoPecas} />
 
+        {os.justificativaCancelamento && (
+          <FormSecao>
+            <Texto
+              rotulo="Justificativa do cancelamento"
+              valor={os.justificativaCancelamento}
+              colunas={12}
+            />
+          </FormSecao>
+        )}
+
         <FormSecao>
           <FormCampo label="Status" colunas={2}>
             <CaixaSelecao value={os.isActive} onChange={() => undefined} desabilitado />

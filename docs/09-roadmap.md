@@ -17,9 +17,10 @@ referem-se ao [Modelo de Domínio](05-modelo-de-dominio.md) e os requisitos ao
    consultas.
 5. **Login** completo: decisão e detalhamento **adiados** ([Fase 6](#fase-6--acesso-e-fluxos-adiados)).
    **Compras** teve prioridade sobre as Ordens de Serviço (ver [Fase 4](#fase-4--compras-e-nf-e--prioridade-sobre-a-fase-os));
-   o encerramento da OS ([Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega),
-   **pendente, adiado**) e as **Vendas** ([Fase 5](#fase-5--vendas-e-nf-e-de-saída)) seguem o mesmo modelo de Compras:
-   lançamento atômico que gera a nota e uma conta por parcela.
+   as **Vendas** ([Fase 5](#fase-5--vendas-e-nf-e-de-saída)) seguem o mesmo modelo de Compras —
+   lançamento atômico que gera a nota e uma conta por parcela — e o encerramento da OS
+   ([Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega), concluído) fatura a
+   OS por elas.
 6. **TDD obrigatório para services:** ao criar ou modificar qualquer *service* de
    backend, aplicar o ciclo Red → Green → Refactor antes de avançar para o próximo
    método. Detalhes em [CLAUDE.md](../CLAUDE.md#princípios-obrigatórios).
@@ -230,8 +231,9 @@ ou despesa e apenas exibe o resultado; o repository só lê o produto com trava 
 > ([Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega)) e pelas Vendas
 > ([Fase 5](#fase-5--vendas-e-nf-e-de-saída)).
 >
-> A [Fase 5 — Vendas](#fase-5--vendas-e-nf-e-de-saída) está concluída. O restante do
-> [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) segue **pendente**.
+> A [Fase 5 — Vendas](#fase-5--vendas-e-nf-e-de-saída) e o
+> [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) (faturamento da OS
+> pelas Vendas, entrega e cancelamento) estão concluídos.
 > T-093/T-094 (EP-09) seguem pendentes, sem prioridade.
 
 ## Fase OS — Ordem de Serviço ⭐ módulo central da Kaneko Informática
@@ -368,42 +370,49 @@ de backend + frontend, consultas antes de escrita:
 > documentado como classificação livre da OS, não status — ver
 > [Modelo de Domínio § Atendimento](05-modelo-de-dominio.md#8-atendimento-ordem-de-serviço).
 >
-> **▶ Próximo passo:** Lote OS-B concluído — o [Lote OS-C](#lote-os-c--encerramento-nfs-e--contas-a-receber-e-entrega) ficou adiado; seguir para a [Fase 5](#fase-5--vendas-e-nf-e-de-saída).
+> **▶ Lote OS-C concluído** (faturamento pelas Vendas) — a Fase OS está completa.
 
 ### Lote OS-C — Encerramento (NFS-e + Contas a Receber) e Entrega
 
-> ⏸ **Pendente para depois (decisão de 04/12/2026):** o desenvolvimento passa à
-> [Fase 5 — Vendas](#fase-5--vendas-e-nf-e-de-saída). Os itens 1 e 3 estão concluídos; 2, 4 e 5
-> aguardam a retomada. Em aberto: decidir se as peças substituídas entram como itens da NFS-e.
+> ✅ **Concluído (revisado em 08/12/2026):** por decisão do responsável pelo projeto, o
+> encerramento deixou de ter NFS-e e parcelas próprias da OS e passou a **reaproveitar o
+> módulo de Vendas** — o "faturamento" da OS. Decisões: peças entram numa **NF-e de saída
+> separada** da NFS-e dos serviços (desmembramento 1 → N: uma OS gera até duas vendas); a
+> peça é vendida como um **produto vinculado** a ela (`Pecas.codProduto`, com estoque); o
+> número da nota é **informado manualmente**, como na venda; `ParcelasOdS` e
+> `OrdemDeServicos.codCondDePag` (T-142) foram **removidos**.
 
-Segue o modelo do lançamento de Compras: uma única transação (RNF06) encerra a OS, gera a
-nota e **uma Conta a Receber por parcela**; cancelar a OS cancela tudo junto. A OS emite
-**NFS-e** (nota de serviço) **própria**, separada da NF-e de produtos da
-[Fase 5](#fase-5--vendas-e-nf-e-de-saída).
+Uma única transação (RNF06) por grupo: venda vinculada à OS (`Vendas.numOdS`), itens, nota e
+**uma Conta a Receber por parcela** (com `numOdS`); cancelar a OS cancela tudo junto.
 
-1. [x] **Backend:** migration — condição de pagamento na OS (`codCondDePag`), parcelas
-       próprias da OS (`ParcelasOdS`, padrão `CompraParcelas`, reconciliadas por `numParcela`) e estados
-       finais `Concluída`/`Entregue`/`Cancelada` em `situacao`. O valor total é
-       **calculado, não persistido** (Σ `ServicosOdS` + Σ `SubstituirPecasOdS`, 3FN).
-2. [ ] **Backend:** `encerrarOS()` — na mesma transação gera a **NFS-e** (tabela e itens
-       próprios: serviços da OS; decidir no início do lote se as peças substituídas entram
-       como itens) e uma Conta a Receber por parcela, **em aberto**, com a chave da nota
-       (`numero`, `modelo`, `serie`, `codCliente`, `parcela`). Parcelas pela condição da OS
-       reaproveitando `CalcularParcelasCompra`/`DecomporParcelasPrice` (extrair para
-       `shared/` se preciso).
-3. [x] **Backend:** **Contas a Receber passam a ser geradas** (igual a Contas a Pagar) —
-       remover o `POST` manual e o `PATCH .../cancelar` avulso; migration para
-       `valorBaixa`/`dtBaixa` voltarem a ser anuláveis (como `contas-a-pagar-em-aberto`);
-       baixa (`PATCH .../baixar` + `POST .../baixar/previa`) com multa/desconto pela
-       condição da origem (`CalcularEncargosBaixa`); cancelamento só pela origem
-       (padrão de `CancelarContasDaCompra`).
-4. [ ] **Backend:** entrega (`entreguePara`; `dtExecucao` já é preenchida pela execução) e
-       cancelamento da OS — cancela
-       NFS-e e contas a receber; 409 se alguma parcela já foi recebida; reautenticação só
-       visual até o EP-10.
-5. [ ] **Frontend:** encerramento (condição + parcelas ajustáveis, como em `CompraParcelas`),
-       entrega e cancelamento da OS; página **Notas de Serviço** (só consulta); Contas a
-       Receber só com Consultar/Baixar (remover "Lançar conta" e Cancelar).
+1. [x] **Backend:** migration — estados finais `Faturada` (antes `Concluída`)/`Entregue`/`Cancelada` em
+       `situacao` (T-142); valor total **calculado, não persistido**. A condição e as
+       parcelas da OS (T-142) foram substituídas pelas da venda (item 2).
+2. [x] **Backend:** migration `faturamento-da-os` (`Pecas.codProduto`, `Vendas.numOdS`,
+       `ContasAReceber.numOdS`, `VendaServico`, `NFSeSaidas`/`ServicoNfseSaidas`,
+       `OrdemDeServicos.justificativaCancelamento`; remove `ParcelasOdS`/`codCondDePag`) e
+       módulo `faturamento-os`: prévia dos grupos, parcelas sugeridas e `faturarOS()` (peças
+       → venda de produtos ao preço da OS, com baixa de estoque e NF-e de saída; serviços →
+       venda de serviços com NFS-e). `VendasService.Lancar` passou a servir à venda avulsa e
+       ao faturamento; a OS fica `Faturada` quando todo grupo com itens está faturado.
+3. [x] **Backend:** **Contas a Receber geradas pela origem** (T-143), agora com a OS de origem.
+4. [x] **Backend:** entrega (`entreguePara`, só de OS faturada) e cancelamento da OS
+       (cancela as vendas — notas, contas e estoque —; 409 se entregue ou com conta baixada;
+       reautenticação só visual até o EP-10). Excluir OS faturada → 409. Cancelar à parte a
+       venda de uma OS faturada a devolve a `Executada`.
+6. [x] **Ajustes (09/12/2026):** situação `Executada` ao salvar a execução e `Concluída`
+       renomeada para `Faturada` (migration `situacao-executada-e-faturada`); checklist da OS
+       nasce com todos os procedimentos ativos (excluir procedimento o mantém nas OS abertas;
+       reativar pela edição); Enter não salva a execução; botão **Confirmar** no faturamento.
+7. [x] **Ajustes (09/12/2026, T-148):** SO com até 20 caracteres; estoque inicial no
+       cadastro de produto; **Consultar OS**/**Consultar NF-e**/**Consultar NFS-e** na
+       listagem; Notas Fiscais com todos os tipos numa tabela; entrega só com as parcelas
+       recebidas; ordem da checklist na página Procedimentos (migration `procedimentos-ordem`)
+       e fim da tela de procedimentos da OS.
+5. [x] **Frontend:** **Faturar** (resumo dos grupos + formulário de faturamento de cada um,
+       com parcelas como em `CompraParcelas`), **Entregar** e **Cancelar** na listagem de OS;
+       produto vinculado no cadastro de Peças; tipo **Serviço — NFS-e** na página Notas
+       Fiscais; colunas Tipo/OS em Vendas e OS em Contas a Receber.
 
 ## Fase 5 — Vendas e NF-e de saída
 

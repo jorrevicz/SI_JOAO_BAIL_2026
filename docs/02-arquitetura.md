@@ -39,7 +39,7 @@ Ferramentas e versões em [Stack Tecnológica](03-stack-tecnologica.md).
 /Backend
   /DB                  → migrations SQL, seed
     /migrations        → migrations SQL versionadas (node-pg-migrate)
-    seed.ts            → dados iniciais (idempotente, INSERT ... ON CONFLICT)
+    seed.ts            → dados iniciais (idempotente; cadastros em seedCadastros.ts, cenários em seedCenarios.ts)
   /src                 → código-fonte da API
     /lib               → instância compartilhada do cliente postgres.js (`sql`)
     /db                → arquivos relacionados ao postgresql

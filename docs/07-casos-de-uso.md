@@ -240,8 +240,9 @@ Ativação comum: **clicar no item de menu** correspondente.
 ### Gerenciar Contas a Receber
 - **Ator:** Usuário · **RF:** RF12
 - **RN004 — Gerada pela origem:** não há cadastro, edição, exclusão nem cancelamento avulso.
-  A conta nasce **em aberto**, gerada pelas Vendas e, quando retomado, pelo encerramento da OS;
-  só a origem a cancela.
+  A conta nasce **em aberto**, gerada pelas Vendas — inclusive as do faturamento da OS, que
+  levam também a OS de origem (`numOdS`; coluna **OS** na listagem e filtro
+  `?numOdS=` na API) —; só a origem a cancela.
 - **RN005 — Data da baixa no lugar da emissão:** mesma regra de Contas a Pagar (sem
   `dtEmissao`; `dtVencimento` e `dtBaixa` obrigatórios, sem checagem cruzada) — ver RN005 de [Gerenciar Contas a Pagar](#gerenciar-contas-a-pagar).
 - **RN006 — Ordenação da listagem:** a listagem é ordenada por **cliente**, depois por
@@ -330,9 +331,53 @@ Ativação comum: **clicar no item de menu** correspondente.
   - **Pós-condição:** gerenciar cadastros de apoio (`Cargos`, `Funcionarios`,
     `Servicos`, `Pecas`), registrar execução de serviços/peças, aprovar/reprovar
     orçamento de peças e registrar substituição efetiva de peças.
-- **Lote OS-C (encerramento, entrega, cancelamento):** regras de negócio detalhadas
-  quando o lote for implementado — ver
-  [Roadmap](09-roadmap.md#fase-os--ordem-de-serviço-⭐-módulo-central-da-kaneko-informática).
+- **Lote OS-C (faturamento, entrega, cancelamento):**
+  - **RN011 — Faturamento pelas Vendas:** a OS é faturada pelo módulo de Vendas, em até
+    **duas vendas** vinculadas à OS: uma das **peças substituídas** (NF-e de saída; cada
+    peça é vendida como o **produto vinculado** a ela no cadastro de Peças, ao preço da OS,
+    baixando o estoque) e uma dos **serviços executados** (NFS-e). Cliente, itens e
+    valores são herdados da OS e ficam travados; o usuário informa o documento fiscal
+    emitido (modelo, série e número — validados como na venda), a condição de pagamento
+    (pré-preenchida com a do cliente), as parcelas (ajustáveis, como na compra) e, nas
+    peças, transportadora, saída e frete por conta. Cada venda gera suas Contas a Receber
+    com a OS de origem. O número da OS nunca é o número da nota.
+  - **RN012 — Quando faturar:** só OS **Executada** (execução salva) e com o grupo ainda
+    não faturado (409); grupo sem itens não é faturado (400) — no resumo do faturamento o
+    botão **Confirmar** de cada grupo só aparece quando há algo feito nele. Quando todos os
+    grupos com itens estão faturados, a OS passa a **Faturada**.
+  - **RN013 — Entrega:** só da OS faturada e com todas as parcelas a receber das vendas
+    da OS já baixadas (409 enquanto houver parcela em aberto); registra quem retirou
+    (`entreguePara`) e passa a **Entregue**.
+  - **RN014 — Cancelamento:** com justificativa e confirmação de identidade (popup só
+    visual até o EP-10); cancela na mesma transação as vendas da OS (notas, contas e
+    estorno do estoque) e a OS (**Cancelada**, inativa). Recusado se a OS foi entregue ou
+    se alguma conta a receber já foi baixada (409). Antes da execução a OS é **excluída**
+    (soft delete); depois de faturada, só cancelada (excluir responde 409).
+  - **RN015 — Venda da OS cancelada à parte:** cancelar pela tela de Vendas uma venda de
+    OS faturada devolve a OS a *Executada*, e o grupo pode ser faturado de novo; venda
+    de OS entregue não pode ser cancelada.
+  - **RN016 — Peça com produto vinculado:** o cadastro de Peças exige o produto vendido no
+    faturamento (`codProduto`, escolhido pela consulta de produtos; 400 se não existe).
+  - **RN017 — Situação da execução:** salvar a execução passa a OS a **Executada** — o
+    serviço técnico está feito, sem confundir com **Faturada** nem com **Entregue** (o
+    equipamento já retirado pelo cliente). A execução é recusada com peça aguardando
+    aprovação (a ação some da listagem nesse caso) e na OS faturada, entregue ou cancelada.
+  - **RN018 — Checklist padrão:** a OS nasce com todos os procedimentos ativos do
+    cadastro. Excluir um procedimento (soft delete, permitido mesmo em uso) o mantém nas OS
+    já abertas e o tira das próximas; reativá-lo pela edição (status ativo) o devolve.
+    Procedimento em uso não pode ser renomeado.
+  - **Telas:** na listagem de OS, **Consultar OS**; **Consultar NF-e**/**Consultar NFS-e**
+    depois do faturamento de cada grupo; **Faturar** (OS executada) abre o resumo dos
+    grupos, com **Confirmar** ou **Consultar venda** em cada um; **Entregar** (OS faturada e
+    quitada); **Cancelar** (OS executada e não entregue; antes da execução, **Excluir**). Os
+    rótulos não quebram linha. A página **Notas Fiscais** lista numa só tabela todas as
+    notas geradas — entrada, saída e serviço (coluna Tipo e OS). Vendas mostra as colunas
+    Tipo e OS, e a consulta da venda de serviços mostra os serviços e a NFS-e.
+  - **RN019 — Ordem da checklist:** a página **Procedimentos** é a lista da checklist
+    padrão, na ordem em que entra nas OS (mover para cima/baixo e salvar), com Editar e
+    Excluir em cada linha. A OS não tem mais tela própria de procedimentos.
+  - **Pós-condição:** OS faturada (vendas, notas e contas a receber geradas), entregue ou
+    cancelada.
 
 ### Gerenciar Compras
 - **Ator:** Usuário · **RF:** RF13

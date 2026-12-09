@@ -12,11 +12,11 @@ export default interface Aparelhos {
 
   serie: string | null;
 
-  modelo: string;
+  modelo: string | null;
 
   voltagem: string;
 
-  garantia: string;
+  garantia: string | null;
 
   dtCriacao: Date;
 
@@ -35,11 +35,11 @@ export interface AparelhosInitializer {
 
   serie?: string | null;
 
-  modelo: string;
+  modelo?: string | null;
 
   voltagem: string;
 
-  garantia: string;
+  garantia?: string | null;
 
   /** Default value: CURRENT_TIMESTAMP */
   dtCriacao?: Date;
@@ -61,11 +61,11 @@ export interface AparelhosMutator {
 
   serie?: string | null;
 
-  modelo?: string;
+  modelo?: string | null;
 
   voltagem?: string;
 
-  garantia?: string;
+  garantia?: string | null;
 
   dtCriacao?: Date;
 

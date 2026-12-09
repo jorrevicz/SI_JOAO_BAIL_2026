@@ -23,8 +23,8 @@ export class ContasReceberService {
     private readonly condicoesRepo: CondicoesPagamentoRepository = new CondicoesPagamentoRepository()
   ) {}
 
-  async ListContas(limit = 50, afterCursor?: ContaAReceberId) {
-    return (await this.repo.List(limit, afterCursor)).map(ComVlrTotal);
+  async ListContas(limit = 50, afterCursor?: ContaAReceberId, numOdS?: number) {
+    return (await this.repo.List(limit, afterCursor, numOdS)).map(ComVlrTotal);
   }
 
   async FindConta(id: ContaAReceberId) {
@@ -71,7 +71,8 @@ export class ContasReceberService {
   }
 
   /**
-   * Uma conta em aberto por parcela da venda, na transação do lançamento. Como em Contas a
+   * Uma conta em aberto por parcela da venda, na transação do lançamento, com a OS de origem
+   * quando a venda vem do faturamento de uma OS. Como em Contas a
    * Pagar, a prestação se divide em amortização (`valor`) e juro; `vlrTotal` é o total à vista.
    */
   async CreateRecebimentosPorVenda(
@@ -105,6 +106,7 @@ export class ContasReceberService {
           juro: partes[indice].juro,
           desconto: '0.00',
           multa: '0.00',
+          numOdS: venda.numOdS ?? null,
         },
         codUser,
         transaction

@@ -127,8 +127,27 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
   const CalcularValorTotal = (item: ServicoOdSLocal) =>
     (Number(item.valorUnitario) * item.qtdServico).toFixed(2);
 
+  // Enter num campo (código, quantidade…) não salva a execução: ela só é salva pelo botão,
+  // depois de tudo preenchido — inclusive as observações técnicas, que não podem ser
+  // editadas depois (a ação Execução some da listagem).
+  const BloquearEnter = (evento: React.KeyboardEvent) => {
+    if (evento.key === 'Enter' && (evento.target as HTMLElement).tagName === 'INPUT') {
+      evento.preventDefault();
+    }
+  };
+
   const submit = async (evento: React.SyntheticEvent) => {
     evento.preventDefault();
+
+    if (
+      !obsTecnica.trim() &&
+      !window.confirm(
+        'Salvar a execução sem observações técnicas? Depois de salva, a execução não pode ser editada.'
+      )
+    ) {
+      return;
+    }
+
     setSalvando(true);
     setErro('');
 
@@ -172,117 +191,119 @@ export default function ExecucaoModal({ os, onSalvo, onCancelar }: Props) {
       onFechar={onCancelar}
       onSubmit={submit}
     >
-      <div>
-        <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Serviços executados</h4>
-        <ServicoOdSForm onAdicionar={HandleAdicionarServico} />
-        {servicos.length > 0 && (
-          <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '200px' }}>
-            <Tabela>
-              <thead>
-                <tr>
-                  <th className="numerico">Código do Serviço</th>
-                  <th>Descrição</th>
-                  <th>Técnico</th>
-                  <th className="numerico">Quantidade</th>
-                  <th className="numerico">Valor Total</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {servicos.map((item) => (
-                  <tr key={item._uid}>
-                    <td className="numerico">{item.codServico}</td>
-                    <td>
-                      <InfoBlock title={item.nomeServico}>{item.nomeServico}</InfoBlock>
-                    </td>
-                    <td>
-                      <InfoBlock title={item.nomeFuncionario}>{item.nomeFuncionario}</InfoBlock>
-                    </td>
-                    <td className="numerico">{item.qtdServico}</td>
-                    <td className="numerico">{CalcularValorTotal(item)}</td>
-                    <td>
-                      <GrupoBotoes>
-                        <Botao
-                          type="button"
-                          $variante="perigo"
-                          onClick={() => HandleRemoverServico(item._uid)}
-                        >
-                          Excluir
-                        </Botao>
-                      </GrupoBotoes>
-                    </td>
+      <div onKeyDown={BloquearEnter} style={{ display: 'contents' }}>
+        <div>
+          <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Serviços executados</h4>
+          <ServicoOdSForm onAdicionar={HandleAdicionarServico} />
+          {servicos.length > 0 && (
+            <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '200px' }}>
+              <Tabela>
+                <thead>
+                  <tr>
+                    <th className="numerico">Código do Serviço</th>
+                    <th>Descrição</th>
+                    <th>Técnico</th>
+                    <th className="numerico">Quantidade</th>
+                    <th className="numerico">Valor Total</th>
+                    <th>Ações</th>
                   </tr>
-                ))}
-              </tbody>
-            </Tabela>
-          </TabelaWrapper>
-        )}
-      </div>
+                </thead>
+                <tbody>
+                  {servicos.map((item) => (
+                    <tr key={item._uid}>
+                      <td className="numerico">{item.codServico}</td>
+                      <td>
+                        <InfoBlock title={item.nomeServico}>{item.nomeServico}</InfoBlock>
+                      </td>
+                      <td>
+                        <InfoBlock title={item.nomeFuncionario}>{item.nomeFuncionario}</InfoBlock>
+                      </td>
+                      <td className="numerico">{item.qtdServico}</td>
+                      <td className="numerico">{CalcularValorTotal(item)}</td>
+                      <td>
+                        <GrupoBotoes>
+                          <Botao
+                            type="button"
+                            $variante="perigo"
+                            onClick={() => HandleRemoverServico(item._uid)}
+                          >
+                            Excluir
+                          </Botao>
+                        </GrupoBotoes>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabela>
+            </TabelaWrapper>
+          )}
+        </div>
 
-      <div>
-        <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Peças substituídas</h4>
-        {codigosPecasAprovadas.size > 0 ? (
-          <SubstituirPecaOdSForm
-            codigosPecasAprovadas={codigosPecasAprovadas}
-            onAdicionar={HandleAdicionarPecaSubstituida}
-          />
-        ) : (
-          !carregando && (
-            <p style={{ fontSize: '0.875rem' }}>
-              Nenhuma peça aprovada no orçamento desta OS — não há substituição a registrar.
-            </p>
-          )
-        )}
-        {substituicaoPecas.length > 0 && (
-          <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '200px' }}>
-            <Tabela>
-              <thead>
-                <tr>
-                  <th className="numerico">Código da Peça</th>
-                  <th>Peça</th>
-                  <th className="numerico">Quantidade</th>
-                  <th className="numerico">Valor Unitário</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {substituicaoPecas.map((item) => (
-                  <tr key={item._uid}>
-                    <td className="numerico">{item.codPeca}</td>
-                    <td>
-                      <InfoBlock title={item.nomePeca}>{item.nomePeca}</InfoBlock>
-                    </td>
-                    <td className="numerico">{item.qtdPeca}</td>
-                    <td className="numerico">{item.vlrUnitarioPeca.toFixed(2)}</td>
-                    <td>
-                      <GrupoBotoes>
-                        <Botao
-                          type="button"
-                          $variante="perigo"
-                          onClick={() => HandleRemoverPecaSubstituida(item._uid)}
-                        >
-                          Excluir
-                        </Botao>
-                      </GrupoBotoes>
-                    </td>
+        <div>
+          <h4 style={{ marginBottom: '0.75rem', fontWeight: 600 }}>Peças substituídas</h4>
+          {codigosPecasAprovadas.size > 0 ? (
+            <SubstituirPecaOdSForm
+              codigosPecasAprovadas={codigosPecasAprovadas}
+              onAdicionar={HandleAdicionarPecaSubstituida}
+            />
+          ) : (
+            !carregando && (
+              <p style={{ fontSize: '0.875rem' }}>
+                Nenhuma peça aprovada no orçamento desta OS — não há substituição a registrar.
+              </p>
+            )
+          )}
+          {substituicaoPecas.length > 0 && (
+            <TabelaWrapper style={{ marginTop: '0.75rem', height: 'auto', maxHeight: '200px' }}>
+              <Tabela>
+                <thead>
+                  <tr>
+                    <th className="numerico">Código da Peça</th>
+                    <th>Peça</th>
+                    <th className="numerico">Quantidade</th>
+                    <th className="numerico">Valor Unitário</th>
+                    <th>Ações</th>
                   </tr>
-                ))}
-              </tbody>
-            </Tabela>
-          </TabelaWrapper>
-        )}
-      </div>
+                </thead>
+                <tbody>
+                  {substituicaoPecas.map((item) => (
+                    <tr key={item._uid}>
+                      <td className="numerico">{item.codPeca}</td>
+                      <td>
+                        <InfoBlock title={item.nomePeca}>{item.nomePeca}</InfoBlock>
+                      </td>
+                      <td className="numerico">{item.qtdPeca}</td>
+                      <td className="numerico">{item.vlrUnitarioPeca.toFixed(2)}</td>
+                      <td>
+                        <GrupoBotoes>
+                          <Botao
+                            type="button"
+                            $variante="perigo"
+                            onClick={() => HandleRemoverPecaSubstituida(item._uid)}
+                          >
+                            Excluir
+                          </Botao>
+                        </GrupoBotoes>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabela>
+            </TabelaWrapper>
+          )}
+        </div>
 
-      <FormSecao>
-        <FormCampo label="Observações técnicas" colunas={12} htmlFor="obsTecnica">
-          <textarea
-            id="obsTecnica"
-            value={obsTecnica}
-            onChange={(evento) => setObsTecnica(evento.target.value.toUpperCase())}
-            maxLength={244}
-          />
-        </FormCampo>
-      </FormSecao>
+        <FormSecao>
+          <FormCampo label="Observações técnicas" colunas={12} htmlFor="obsTecnica">
+            <textarea
+              id="obsTecnica"
+              value={obsTecnica}
+              onChange={(evento) => setObsTecnica(evento.target.value.toUpperCase())}
+              maxLength={244}
+            />
+          </FormCampo>
+        </FormSecao>
+      </div>
 
       <FormAcoes>
         <Botao type="button" $variante="secundario" onClick={onCancelar}>

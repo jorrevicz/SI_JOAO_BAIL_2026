@@ -19,6 +19,8 @@ export interface CreateContaAReceberInput extends ContaAReceberId {
   juro: string;
   desconto: string;
   multa: string;
+  // OS de origem (faturamento da OS); nula na venda avulsa.
+  numOdS?: number | null;
 }
 
 export interface DadosBaixa {
@@ -36,9 +38,11 @@ export interface ContaAReceberListagem extends ContasAReceber {
 }
 
 export class ContasReceberRepository {
+  // `numOdS` filtra as contas geradas pelo faturamento de uma OS (peças e serviços juntos).
   async List(
     limit: number,
     afterCursor?: ContaAReceberId,
+    numOdS?: number,
     transaction?: postgres.TransactionSql
   ): Promise<ContaAReceberListagem[]> {
     const client = transaction ?? sql;
@@ -52,17 +56,34 @@ export class ContasReceberRepository {
                    ON parceiro."codCliente" = conta."codCliente"
             LEFT   JOIN "FormaDePagamento" forma
                    ON forma."codFormaDePag" = conta."codFormaDePag"
+            WHERE  TRUE
+            ${numOdS ? client`AND conta."numOdS" = ${numOdS}` : client``}
             ${
               afterCursor
                 ? client`
-                        WHERE ( conta."numero", conta."modelo", conta."serie", conta."codCliente", conta."parcela" ) >
-                              ( ${afterCursor.numero}, ${afterCursor.modelo}, ${afterCursor.serie}, ${afterCursor.codCliente}, ${afterCursor.parcela} )
+                        AND ( conta."numero", conta."modelo", conta."serie", conta."codCliente", conta."parcela" ) >
+                            ( ${afterCursor.numero}, ${afterCursor.modelo}, ${afterCursor.serie}, ${afterCursor.codCliente}, ${afterCursor.parcela} )
                       `
                 : client``
             }
             ORDER BY conta."numero", conta."modelo", conta."serie", conta."codCliente", conta."parcela"
             LIMIT  ${limit}
         `;
+  }
+
+  // Parcelas ativas ainda sem baixa geradas pelo faturamento da OS (bloqueiam a entrega).
+  async ContarEmAbertoPorOS(
+    numOdS: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<number> {
+    const client = transaction ?? sql;
+    const [row] = await client<{ total: number }[]>`
+            SELECT COUNT(*)::int AS "total"
+            FROM   "ContasAReceber"
+            WHERE  "numOdS" = ${numOdS} AND "isActive" = true AND "dtBaixa" IS NULL
+        `;
+
+    return row.total;
   }
 
   async FindById(
@@ -122,6 +143,7 @@ export class ContasReceberRepository {
                 "juro",
                 "desconto",
                 "multa",
+                "numOdS",
                 "codUser"
             )
             VALUES
@@ -137,6 +159,7 @@ export class ContasReceberRepository {
                 ${conta.juro ?? null},
                 ${conta.desconto ?? null},
                 ${conta.multa ?? null},
+                ${conta.numOdS ?? null},
                 ${codUser}
             )
             RETURNING *

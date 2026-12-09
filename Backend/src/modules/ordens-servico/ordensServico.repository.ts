@@ -17,12 +17,25 @@ export type RegistrarDiagnosticoRow = {
   historicoManutencao?: string | null;
 };
 
+// Chave de uma venda gerada pelo faturamento da OS.
+interface ChaveVendaOS {
+  numero: string;
+  modelo: string;
+  serie: string;
+  codCliente: number;
+}
+
 // Linha da listagem: a OS acrescida do nome do cliente e do aparelho (LEFT JOIN),
 // exibidos ao lado dos códigos nas tabelas do Frontend. O nome do aparelho sai como
 // "nomeAparelho" porque, no detalhe (FindOrdemServico), "aparelho" é o objeto completo.
 export interface OrdemServicoListagem extends OrdemDeServicos {
   cliente: string | null;
   nomeAparelho: string | null;
+  // Vendas ativas do faturamento (chave, ou null) e parcelas ainda sem baixa — a listagem
+  // mostra "Consultar NF-e"/"Consultar NFS-e" e só libera a entrega com tudo recebido.
+  vendaPecas: ChaveVendaOS | null;
+  vendaServicos: ChaveVendaOS | null;
+  parcelasEmAberto: number;
 }
 
 export class OrdensServicoRepository {
@@ -37,7 +50,14 @@ export class OrdensServicoRepository {
     return client<OrdemServicoListagem[]>`
             SELECT ordem.*,
                    cliente."cliente",
-                   aparelho."aparelho" AS "nomeAparelho"
+                   aparelho."aparelho" AS "nomeAparelho",
+                   ${this.VendaDoGrupo(client, false)} AS "vendaPecas",
+                   ${this.VendaDoGrupo(client, true)} AS "vendaServicos",
+                   ( SELECT COUNT(*)::int
+                     FROM   "ContasAReceber" conta
+                     WHERE  conta."numOdS" = ordem."numOdS"
+                     AND    conta."isActive" = true AND conta."dtBaixa" IS NULL
+                   ) AS "parcelasEmAberto"
             FROM   "OrdemDeServicos" ordem
             LEFT   JOIN "Clientes" cliente
                    ON cliente."codCliente" = ordem."codCliente"
@@ -47,6 +67,21 @@ export class OrdensServicoRepository {
             ${codCliente ? client`AND ordem."codCliente" = ${codCliente}` : client``}
             ORDER BY ordem."numOdS"
             LIMIT  ${limit}
+        `;
+  }
+
+  // Chave da venda ativa da OS de um grupo: serviços (com VendaServico) ou peças (sem).
+  private VendaDoGrupo(client: postgres.Sql | postgres.TransactionSql, servicos: boolean) {
+    return client`
+            ( SELECT json_build_object( 'numero', venda."numero", 'modelo', venda."modelo",
+                                        'serie', venda."serie", 'codCliente', venda."codCliente" )
+              FROM   "Vendas" venda
+              WHERE  venda."numOdS" = ordem."numOdS" AND venda."isActive" = true
+              AND    ${servicos ? client`` : client`NOT`} EXISTS (
+                       SELECT 1 FROM "VendaServico" item
+                       WHERE  item."numero" = venda."numero" AND item."modelo" = venda."modelo"
+                       AND    item."serie" = venda."serie" AND item."codCliente" = venda."codCliente" )
+              LIMIT  1 )
         `;
   }
 
@@ -183,6 +218,63 @@ export class OrdensServicoRepository {
         `;
 
     return row ?? null;
+  }
+
+  // Entrega da OS concluída: quem retirou o equipamento e a situação final.
+  async RegistrarEntrega(
+    numOdS: number,
+    entreguePara: string,
+    situacao: string,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<OrdemDeServicos | null> {
+    const client = transaction ?? sql;
+    const [row] = await client<OrdemDeServicos[]>`
+            UPDATE "OrdemDeServicos"
+            SET "entreguePara" = ${entreguePara},
+                "situacao"     = ${situacao},
+                "codUser"      = ${codUser},
+                "dtEdicao"     = CURRENT_TIMESTAMP
+            WHERE "numOdS"     = ${numOdS}
+            AND "isActive"     = true
+            RETURNING *
+        `;
+
+    return row ?? null;
+  }
+
+  // Cancelamento = soft delete com justificativa e situação final; a OS segue visível.
+  async Cancelar(
+    numOdS: number,
+    justificativaCancelamento: string,
+    situacao: string,
+    codUser: number,
+    transaction?: postgres.TransactionSql
+  ): Promise<OrdemDeServicos | null> {
+    const client = transaction ?? sql;
+    const [row] = await client<OrdemDeServicos[]>`
+            UPDATE "OrdemDeServicos"
+            SET "justificativaCancelamento" = ${justificativaCancelamento},
+                "situacao"  = ${situacao},
+                "isActive"  = false,
+                "codUser"   = ${codUser},
+                "dtEdicao"  = CURRENT_TIMESTAMP
+            WHERE "numOdS"  = ${numOdS}
+            AND "isActive"  = true
+            RETURNING *
+        `;
+
+    return row ?? null;
+  }
+
+  // Venda ativa gerada pelo faturamento: a OS não pode ser excluída, só cancelada.
+  async TemVendaAtiva(numOdS: number, transaction?: postgres.TransactionSql): Promise<boolean> {
+    const client = transaction ?? sql;
+    const [row] = await client`
+            SELECT 1 FROM "Vendas" WHERE "numOdS" = ${numOdS} AND "isActive" = true LIMIT 1
+        `;
+
+    return row !== undefined;
   }
 
   async Delete(

@@ -23,11 +23,15 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
   let codServico: number;
   let codPeca: number;
   let codPecaReprovada: number;
+  let codProduto: number;
+  // OS aberta sem modelo nem garantia, usada nos testes da ficha do equipamento.
+  let numOdSSemModelo: number;
   let codCondDePag: number;
 
   beforeAll(async () => {
     await sql`DELETE FROM "Servicos" WHERE "servico" = 'Formatação ExecTst'`;
     await sql`DELETE FROM "Pecas" WHERE "peca" IN ( 'Placa ExecTst', 'Placa ExecTst Rep' )`;
+    await sql`DELETE FROM "Produtos" WHERE "produto" = 'PRODUTO EXECTST'`;
     await sql`DELETE FROM "Funcionarios" WHERE "funcFone" IN ( '19933333333', '19944444444' )`;
     await sql`DELETE FROM "Cargos" WHERE "cargo" IN ( ${CARGO_TESTE.cargo}, ${CARGO_NAO_TECNICO.cargo} )`;
     await sql`DELETE FROM "Clientes" WHERE "cliente" = 'Cliente ExecTst'`;
@@ -60,8 +64,16 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     const servico = await request(app)
       .post('/api/servicos')
       .send({ servico: 'Formatação ExecTst', valor: '150.00' });
-    const peca = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst' });
-    const pecaReprovada = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst Rep' });
+    const [produto] = await sql<{ codProd: number }[]>`
+      INSERT INTO "Produtos" ( "produto", "undProduto", "codUser" )
+      VALUES ( 'PRODUTO EXECTST', 'UN', 1 )
+      RETURNING "codProd"
+    `;
+    codProduto = produto.codProd;
+    const peca = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst', codProduto });
+    const pecaReprovada = await request(app)
+      .post('/api/pecas')
+      .send({ peca: 'Placa ExecTst Rep', codProduto });
     const [condicao] = await sql<{ codCondDePag: number }[]>`
       INSERT INTO "CondicaoDePagamento"
           ( "descricao", "juroCondPag", "multaCondPag", "descontoCondPag", "codUser" )
@@ -110,12 +122,17 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
   });
 
   afterAll(async () => {
+    if (numOdSSemModelo) {
+      await sql`DELETE FROM "ProcedimentosOdS" WHERE "numOdS" = ${numOdSSemModelo}`;
+      await sql`DELETE FROM "OrdemDeServicos" WHERE "numOdS" = ${numOdSSemModelo}`;
+    }
     await sql`DELETE FROM "SubstituirPecasOdS" WHERE "numOdS" = ${numOdS}`;
     await sql`DELETE FROM "OrcamentoPecasOdS" WHERE "numOdS" = ${numOdS}`;
     await sql`DELETE FROM "ServicosOdS" WHERE "numOdS" = ${numOdS}`;
     await sql`DELETE FROM "OrdemDeServicos" WHERE "numOdS" = ${numOdS}`;
     await sql`DELETE FROM "Servicos" WHERE "codServico" = ${codServico}`;
     await sql`DELETE FROM "Pecas" WHERE "codPeca" IN ( ${codPeca}, ${codPecaReprovada} )`;
+    await sql`DELETE FROM "Produtos" WHERE "codProd" = ${codProduto}`;
     await sql`DELETE FROM "Clientes" WHERE "codCliente" = ${codCliente}`;
     await sql`DELETE FROM "CondicaoDePagamento" WHERE "codCondDePag" = ${codCondDePag}`;
     await sql`DELETE FROM "Funcionarios" WHERE "codFuncionario" IN ( ${codFuncionario}, ${codFuncionarioNaoTecnico} )`;
@@ -123,6 +140,17 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     await sql`DELETE FROM "Cidades" WHERE "codCidade" = ${codCidade}`;
 
     await sql.end();
+  });
+
+  it('a OS nasce com a checklist de todos os procedimentos ativos, na ordem da página Procedimentos', async () => {
+    const ativos = await sql<{ codProcedimento: number }[]>`
+      SELECT "codProcedimento" FROM "Procedimentos" WHERE "isActive" = true ORDER BY "ordem", "codProcedimento"
+    `;
+    const res = await request(app).get(`/api/ordens-servico/${numOdS}`);
+
+    expect(
+      res.body.procedimentos.map((item: { codProcedimento: number }) => item.codProcedimento)
+    ).toEqual(ativos.map((procedimento) => procedimento.codProcedimento));
   });
 
   it('a OS nasce com situacao=Aberta', async () => {
@@ -250,6 +278,13 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     expect(res.body.servicos[0]).toMatchObject({ codFuncionario, funcionario: 'Ana Silva' });
     expect(res.body.obsTecnica).toBe('Placa-mãe trocada');
     expect(res.body.dtExecucao).not.toBeNull();
+    expect(res.body.situacao).toBe('Executada');
+  });
+
+  it('GET da OS executada mantém as observações técnicas gravadas', async () => {
+    const res = await request(app).get(`/api/ordens-servico/${numOdS}`);
+
+    expect(res.body.obsTecnica).toBe('Placa-mãe trocada');
   });
 
   it('PATCH .../diagnostico depois da execução registrada retorna 409', async () => {
@@ -262,5 +297,68 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
       });
 
     expect(res.status).toBe(409);
+  });
+
+  describe('aparelho e ficha do equipamento', () => {
+    const FICHA = {
+      equipamento: 'COMPUTADOR NVIDIA 2015',
+      grupoUser: null,
+      soEq: 'WINDOWS 10',
+      socketEq: '1155',
+      memoriaRam: '12G',
+      tipoOffice: 'NÃO',
+      placaMae: 'INTEL',
+      bios: 'LEGACY',
+      capacidadeRam: '12GB',
+      possuiSSD: true,
+      possuiHD: true,
+      capacidadeArmz: '1T',
+      usoArmz: '50%',
+    };
+
+    it('POST abre a OS sem modelo nem garantia do aparelho (opcionais)', async () => {
+      const res = await request(app)
+        .post('/api/ordens-servico')
+        .send({
+          codCliente,
+          atendente: 'Ana',
+          defeito: 'Não liga',
+          tipoOdS: 'Normal',
+          aparelho: { modelo: '', voltagem: '110', garantia: null },
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.aparelho).toMatchObject({ modelo: null, garantia: null });
+
+      numOdSSemModelo = res.body.numOdS;
+    });
+
+    it('PATCH .../diagnostico com campo da ficha em branco responde 400 em português, citando o campo', async () => {
+      const res = await request(app)
+        .patch(`/api/ordens-servico/${numOdSSemModelo}/diagnostico`)
+        .send({
+          historicoManutencao: null,
+          procedimentos: [],
+          orcamentoPecas: [],
+          equipamento: { ...FICHA, capacidadeRam: '' },
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.erros.equipamento).toBe('Informe a capacidade de RAM do equipamento.');
+    });
+
+    it('PATCH .../diagnostico aceita sistema operacional com números e armazenamento "1T"', async () => {
+      const res = await request(app)
+        .patch(`/api/ordens-servico/${numOdSSemModelo}/diagnostico`)
+        .send({
+          historicoManutencao: null,
+          procedimentos: [],
+          orcamentoPecas: [],
+          equipamento: FICHA,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.equipamento).toMatchObject({ soEq: 'WINDOWS 10', capacidadeArmz: '1T' });
+    });
   });
 });

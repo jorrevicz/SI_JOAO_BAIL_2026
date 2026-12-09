@@ -31,6 +31,8 @@ interface Props {
 // e a confirmação de identidade.
 export default function VendaConsulta({ modo, venda, onConcluido, onFechar }: Props) {
   const cancelando = modo === 'cancelar';
+  // Venda de serviços (faturamento da OS): NFS-e, sem transporte nem despesas.
+  const ehServicos = venda.tipo === 'servicos';
   const [justificativa, setJustificativa] = useState(venda.justificativaCancelamento ?? '');
   const [confirmandoSenha, setConfirmandoSenha] = useState(false);
   const [erro, setErro] = useState('');
@@ -105,7 +107,13 @@ export default function VendaConsulta({ modo, venda, onConcluido, onFechar }: Pr
   return (
     <>
       <FormModal
-        titulo={cancelando ? 'Cancelar venda' : 'Consultar venda (nota fiscal)'}
+        titulo={
+          cancelando
+            ? 'Cancelar venda'
+            : ehServicos
+              ? 'Consultar venda de serviços (NFS-e)'
+              : 'Consultar venda (nota fiscal)'
+        }
         erro={erro}
         onFechar={onFechar}
         onSubmit={(evento) => {
@@ -115,8 +123,10 @@ export default function VendaConsulta({ modo, venda, onConcluido, onFechar }: Pr
       >
         <Alerta role="status">
           {venda.isActive ? 'Venda lançada.' : 'Venda cancelada.'}
+          {venda.numOdS !== null && ` Faturamento da ordem de serviço ${venda.numOdS}.`}
           {cancelando &&
             ' Cancelar desativa a nota fiscal e as contas a receber e devolve os produtos ao estoque. Não é possível se alguma parcela já foi recebida.'}
+          {cancelando && venda.numOdS !== null && ' A OS volta a ficar pendente de faturamento.'}
         </Alerta>
 
         {/* Mesma disposição da consulta da nota de entrada (NotasEntrada) */}
@@ -130,7 +140,8 @@ export default function VendaConsulta({ modo, venda, onConcluido, onFechar }: Pr
         {/* Datas da nota = emissão e saída da venda */}
         <FormSecao>
           {campo('Emissão', formatarData(venda.dtEmissao), 2.3)}
-          {campo('Saída', venda.dtSaida ? formatarData(venda.dtSaida) : '', 2.3)}
+          {!ehServicos && campo('Saída', venda.dtSaida ? formatarData(venda.dtSaida) : '', 2.3)}
+          {venda.numOdS !== null && campo('Ordem de serviço', venda.numOdS, 2, true)}
         </FormSecao>
 
         {titulo('Destinatário')}
@@ -140,9 +151,10 @@ export default function VendaConsulta({ modo, venda, onConcluido, onFechar }: Pr
           {campo('Nome Destinatário', venda.cliente, 6)}
         </FormSecao>
 
-        {titulo('Transportadora')}
+        {/* A NFS-e não tem transporte. */}
+        {!ehServicos && titulo('Transportadora')}
 
-        {venda.codTransp === null ? (
+        {ehServicos ? null : venda.codTransp === null ? (
           <FormSecao>
             {campo('Nome transportadora', '— (venda sem transportadora)', 4)}
             {campo('Frete por conta', venda.notaFiscal?.fretePorConta ?? '—', 2.3)}
@@ -156,48 +168,77 @@ export default function VendaConsulta({ modo, venda, onConcluido, onFechar }: Pr
           </FormSecao>
         )}
 
-        {/* Itens — preço e unidade vêm do cadastro do produto */}
-        {titulo('Dados do Produto')}
+        {/* Itens — preço e unidade vêm do cadastro do produto (ou da OS, no faturamento) */}
+        {titulo(ehServicos ? 'Dados do Serviço' : 'Dados do Produto')}
 
-        <TabelaWrapper>
-          <Tabela>
-            <thead>
-              <tr>
-                <th className="numerico">Código</th>
-                <th>Produto</th>
-                <th>Und.</th>
-                <th className="numerico">Qtd.</th>
-                <th className="numerico">Valor unit. (R$)</th>
-                <th className="numerico">Desconto (R$)</th>
-                <th className="numerico">Valor (R$)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {venda.itens.map((item) => (
-                <tr key={item.codProduto}>
-                  <td className="numerico">{item.codProduto}</td>
-                  <td>
-                    <InfoBlock title={item.produto}>{item.produto}</InfoBlock>
-                  </td>
-                  <td>{item.unidade}</td>
-                  <td className="numerico">{item.quantidade}</td>
-                  <td className="numerico">{item.valorUnitario}</td>
-                  <td className="numerico">{item.desconto}</td>
-                  <td className="numerico">{item.valorLiquido}</td>
+        {ehServicos ? (
+          <TabelaWrapper>
+            <Tabela>
+              <thead>
+                <tr>
+                  <th className="numerico">Código</th>
+                  <th>Serviço</th>
+                  <th className="numerico">Qtd.</th>
+                  <th className="numerico">Valor unit. (R$)</th>
+                  <th className="numerico">Valor (R$)</th>
                 </tr>
-              ))}
-            </tbody>
-          </Tabela>
-        </TabelaWrapper>
+              </thead>
+              <tbody>
+                {venda.servicos.map((item) => (
+                  <tr key={item.codServico}>
+                    <td className="numerico">{item.codServico}</td>
+                    <td>
+                      <InfoBlock title={item.servico}>{item.servico}</InfoBlock>
+                    </td>
+                    <td className="numerico">{item.quantidade}</td>
+                    <td className="numerico">{item.valorUnitario}</td>
+                    <td className="numerico">{item.valorTotal}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabela>
+          </TabelaWrapper>
+        ) : (
+          <TabelaWrapper>
+            <Tabela>
+              <thead>
+                <tr>
+                  <th className="numerico">Código</th>
+                  <th>Produto</th>
+                  <th>Und.</th>
+                  <th className="numerico">Qtd.</th>
+                  <th className="numerico">Valor unit. (R$)</th>
+                  <th className="numerico">Desconto (R$)</th>
+                  <th className="numerico">Valor (R$)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {venda.itens.map((item) => (
+                  <tr key={item.codProduto}>
+                    <td className="numerico">{item.codProduto}</td>
+                    <td>
+                      <InfoBlock title={item.produto}>{item.produto}</InfoBlock>
+                    </td>
+                    <td>{item.unidade}</td>
+                    <td className="numerico">{item.quantidade}</td>
+                    <td className="numerico">{item.valorUnitario}</td>
+                    <td className="numerico">{item.desconto}</td>
+                    <td className="numerico">{item.valorLiquido}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabela>
+          </TabelaWrapper>
+        )}
 
         {/* Totais — calculados pelo Backend */}
         {titulo('Totais')}
 
         <FormSecao>
-          {campo('Total dos produtos (R$)', venda.totalProdutos, 2.4, true)}
-          {campo('Frete (R$)', venda.frete, 2.4, true)}
-          {campo('Seguro (R$)', venda.seguro, 2.4, true)}
-          {campo('Outras despesas (R$)', venda.despesas, 2.4, true)}
+          {!ehServicos && campo('Total dos produtos (R$)', venda.totalProdutos, 2.4, true)}
+          {!ehServicos && campo('Frete (R$)', venda.frete, 2.4, true)}
+          {!ehServicos && campo('Seguro (R$)', venda.seguro, 2.4, true)}
+          {!ehServicos && campo('Outras despesas (R$)', venda.despesas, 2.4, true)}
           <FormCampo label="Total da nota (R$)" colunas={2.4}>
             <input
               className="numerico"
@@ -252,7 +293,7 @@ export default function VendaConsulta({ modo, venda, onConcluido, onFechar }: Pr
           <FormCampo label="Informações complementares" colunas={12} htmlFor="infoCompl">
             <textarea
               id="infoCompl"
-              value={venda.notaFiscal?.infoCompl ?? ''}
+              value={(ehServicos ? venda.notaServico : venda.notaFiscal)?.infoCompl ?? ''}
               rows={2}
               disabled
               readOnly

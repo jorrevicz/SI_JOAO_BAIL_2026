@@ -9,8 +9,14 @@ export interface VendaId {
   codCliente: number;
 }
 
+// Uma venda tem só produtos (NF-e de saída) ou só serviços (NFS-e — faturamento da OS).
+export type TipoVenda = 'produtos' | 'servicos';
+
 export interface Venda extends VendaId {
   cliente: string;
+  tipo: TipoVenda;
+  // OS de origem, quando a venda veio do faturamento de uma ordem de serviço.
+  numOdS: number | null;
   codTransp: number | null;
   transportadora: string | null;
   codCondDePag: number;
@@ -37,8 +43,16 @@ export interface VendaDetalhe extends Venda {
     desconto: string;
     valorLiquido: string;
   }[];
+  servicos: {
+    codServico: number;
+    servico: string;
+    quantidade: number;
+    valorUnitario: string;
+    valorTotal: string;
+  }[];
   parcelas: ParcelaCompra[];
   notaFiscal: { fretePorConta: string; infoCompl: string | null; isActive: boolean } | null;
+  notaServico: { dtEmissao: string; infoCompl: string | null; isActive: boolean } | null;
 }
 
 // Preço e unidade não são enviados: vêm do cadastro do produto.

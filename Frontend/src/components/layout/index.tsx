@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   Shell,
+  Cabecalho,
+  Corpo,
   Sidebar,
   Marca,
   Conteudo,
@@ -119,46 +121,50 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <Shell>
-      <Sidebar>
+      <Cabecalho>
         <Marca to="/">
           <h1>KANEKO INFORMÁTICA</h1>
         </Marca>
-        <nav>
-          {GRUPOS.map(({ titulo, Icone, links }) => {
-            const aberto = abertos.has(titulo);
-            const idSubLinks = `menu-${titulo}`;
+      </Cabecalho>
+      <Corpo>
+        <Sidebar>
+          <nav>
+            {GRUPOS.map(({ titulo, Icone, links }) => {
+              const aberto = abertos.has(titulo);
+              const idSubLinks = `menu-${titulo}`;
 
-            return (
-              <NavGrupo key={titulo}>
-                <NavGrupoBotao
-                  type="button"
-                  aria-expanded={aberto}
-                  aria-controls={idSubLinks}
-                  $ativo={grupoDaRota(pathname) === titulo}
-                  onClick={() => alternar(titulo)}
-                >
-                  <NavGrupoIcone>
-                    <Icone />
-                  </NavGrupoIcone>
-                  <span>{titulo}</span>
-                  <IconeSeta aberto={aberto} />
-                </NavGrupoBotao>
+              return (
+                <NavGrupo key={titulo}>
+                  <NavGrupoBotao
+                    type="button"
+                    aria-expanded={aberto}
+                    aria-controls={idSubLinks}
+                    $ativo={grupoDaRota(pathname) === titulo}
+                    onClick={() => alternar(titulo)}
+                  >
+                    <NavGrupoIcone>
+                      <Icone />
+                    </NavGrupoIcone>
+                    <span>{titulo}</span>
+                    <IconeSeta aberto={aberto} />
+                  </NavGrupoBotao>
 
-                {aberto && (
-                  <NavSubLinks id={idSubLinks}>
-                    {links.map(({ rota, rotulo }) => (
-                      <NavSubLink key={rota} to={rota}>
-                        {rotulo}
-                      </NavSubLink>
-                    ))}
-                  </NavSubLinks>
-                )}
-              </NavGrupo>
-            );
-          })}
-        </nav>
-      </Sidebar>
-      <Conteudo>{children}</Conteudo>
+                  {aberto && (
+                    <NavSubLinks id={idSubLinks}>
+                      {links.map(({ rota, rotulo }) => (
+                        <NavSubLink key={rota} to={rota}>
+                          {rotulo}
+                        </NavSubLink>
+                      ))}
+                    </NavSubLinks>
+                  )}
+                </NavGrupo>
+              );
+            })}
+          </nav>
+        </Sidebar>
+        <Conteudo>{children}</Conteudo>
+      </Corpo>
     </Shell>
   );
 }

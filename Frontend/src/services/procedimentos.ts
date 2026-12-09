@@ -3,6 +3,8 @@ import api from './api';
 export interface Procedimento {
   codProcedimento: number;
   procedimento: string;
+  // Posição na checklist padrão (com que toda OS nasce), definida na página Procedimentos.
+  ordem: number;
   dtCriacao: string;
   dtEdicao: string;
   codUser: number | null;
@@ -30,4 +32,7 @@ export const procedimentosService = {
     api.put<Procedimento>(`/api/procedimentos/${id}`, dados).then((resposta) => resposta.data),
 
   remover: (id: number) => api.delete(`/api/procedimentos/${id}`),
+
+  // Grava a ordem da checklist padrão: os códigos na ordem desejada.
+  reordenar: (codigos: number[]) => api.put('/api/procedimentos/ordem', { procedimentos: codigos }),
 };

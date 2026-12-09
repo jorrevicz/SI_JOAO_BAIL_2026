@@ -41,6 +41,15 @@ export class ProcedimentosController {
     }
   };
 
+  ReordenarProcedimentosController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.service.ReordenarProcedimentos(req.body.procedimentos, req.codUser!);
+      res.status(204).send();
+    } catch (err) {
+      next(err);
+    }
+  };
+
   RemoveProcedimentosController = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.service.DeleteProcedimento(Number(req.params.id), req.codUser!);
