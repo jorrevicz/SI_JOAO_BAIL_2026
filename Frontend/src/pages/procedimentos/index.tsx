@@ -1,47 +1,47 @@
 import { useEffect, useState } from 'react';
-import {
-  useReactTable,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  flexRender,
-  createColumnHelper,
-  type PaginationState,
-} from '@tanstack/react-table';
-import { useTabelaOrdenada, getSortedRowModelInativosAoFinal } from '../../hooks/tabela';
 import { formatarData } from '../../utils/formatters';
 import { InfoBlock } from '../../components/tabela/style';
+import { classeLinha } from '../../components/tabela/colunas';
 import { procedimentosService, type Procedimento } from '../../services/procedimentos';
 import {
   Toolbar,
   GrupoBotoes,
   Botao,
-  InputBusca,
   TabelaWrapper,
   Tabela,
-  RodapeTabela,
-  Paginacao,
-  PaginacaoInfo,
+  TrSelecionavel,
   Alerta,
 } from './style';
 import ProcedimentoForm from './ProcedimentoForm';
-import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
-const columnHelper = createColumnHelper<Procedimento>();
+// Ativos na ordem da checklist e, ao final, os excluídos (inativos), também pela ordem.
+const ordenar = (lista: Procedimento[]) =>
+  [...lista].sort(
+    (primeiro, segundo) =>
+      Number(segundo.isActive) - Number(primeiro.isActive) || primeiro.ordem - segundo.ordem
+  );
 
+/**
+ * Procedimentos: a lista é a checklist padrão com que toda OS nasce (só os ativos), na ordem
+ * mostrada. Selecione uma linha e mova-a para cima ou para baixo; "Salvar ordem" grava a
+ * nova sequência, que vale para as OS abertas daqui em diante. Editar e Excluir ficam em
+ * cada linha; o excluído sai das próximas OS e volta ao ser reativado pela edição.
+ */
 export default function ProcedimentosPage() {
-  'use no memo';
   const [dados, setDados] = useState<Procedimento[]>([]);
+  const [selecionado, setSelecionado] = useState<number | null>(null);
+  const [ordemAlterada, setOrdemAlterada] = useState(false);
+  const [salvandoOrdem, setSalvandoOrdem] = useState(false);
   const [editando, setEditando] = useState<Partial<Procedimento> | null>(null);
   const [erro, setErro] = useState('');
-  const { sorting, setSorting } = useTabelaOrdenada('procedimento');
-  const [globalFilter, setGlobalFilter] = useState('');
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
 
   const carregar = () =>
     procedimentosService
-      .listar()
-      .then(setDados)
+      .listar({ limit: 100 })
+      .then((lista) => {
+        setDados(ordenar(lista));
+        setOrdemAlterada(false);
+      })
       .catch((err: Error) => setErro(err.message));
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export default function ProcedimentosPage() {
   }, []);
 
   const excluir = async (id: number) => {
-    if (!confirm('Confirma a exclusão deste procedimento?')) {
+    if (!confirm('Confirma a exclusão deste procedimento? Ele continua nas OS já abertas.')) {
       return;
     }
     setErro('');
@@ -62,71 +62,38 @@ export default function ProcedimentosPage() {
     }
   };
 
-  const columns = [
-    columnHelper.accessor('codProcedimento', { meta: { numerico: true }, header: 'Código' }),
-    columnHelper.accessor('procedimento', {
-      header: 'Procedimento',
-      cell: (info) => (
-        <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
-      ),
-    }),
-    columnHelper.accessor('dtCriacao', {
-      header: 'Criação',
-      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
-    }),
-    columnHelper.accessor('dtEdicao', {
-      header: 'Edição',
-      cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,
-    }),
-    columnHelper.accessor('codUser', {
-      meta: { numerico: true },
-      header: 'Código Usuário',
-      cell: (info) => info.getValue() ?? '-',
-    }),
-    columnHelper.accessor('isActive', { header: 'Status' }),
-    columnHelper.display({
-      id: 'acoes',
-      header: 'Ações',
-      cell: ({ row }) => (
-        <GrupoBotoes>
-          <Botao
-            $variante="secundario"
-            onClick={(evento) => {
-              evento.stopPropagation();
-              setEditando(row.original);
-            }}
-          >
-            Editar
-          </Botao>
-          {row.original.isActive && (
-            <Botao
-              $variante="perigo"
-              onClick={(evento) => {
-                evento.stopPropagation();
-                excluir(row.original.codProcedimento);
-              }}
-            >
-              Excluir
-            </Botao>
-          )}
-        </GrupoBotoes>
-      ),
-    }),
-  ];
+  const indiceSelecionado = dados.findIndex((item) => item.codProcedimento === selecionado);
+  const ativos = dados.filter((item) => item.isActive).length;
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
-    data: dados,
-    columns,
-    state: { sorting, globalFilter, pagination },
-    onSortingChange: setSorting,
-    onGlobalFilterChange: setGlobalFilter,
-    onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModelInativosAoFinal(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  });
+  // Só os ativos se movem (os excluídos ficam ao final, fora da checklist).
+  const mover = (direcao: -1 | 1) => {
+    const destino = indiceSelecionado + direcao;
+
+    if (indiceSelecionado < 0 || destino < 0 || destino >= ativos) {
+      return;
+    }
+
+    const copia = [...dados];
+    [copia[indiceSelecionado], copia[destino]] = [copia[destino], copia[indiceSelecionado]];
+    setDados(copia);
+    setOrdemAlterada(true);
+  };
+
+  const salvarOrdem = async () => {
+    setSalvandoOrdem(true);
+    setErro('');
+
+    try {
+      await procedimentosService.reordenar(dados.map((item) => item.codProcedimento));
+      await carregar();
+    } catch (err) {
+      setErro((err as Error).message);
+    } finally {
+      setSalvandoOrdem(false);
+    }
+  };
+
+  const selecionadoAtivo = indiceSelecionado >= 0 && indiceSelecionado < ativos;
 
   return (
     <section>
@@ -135,74 +102,112 @@ export default function ProcedimentosPage() {
         <Botao onClick={() => setEditando({})}>Novo Procedimento</Botao>
       </Toolbar>
 
-      <InputBusca
-        placeholder="Buscar procedimentos…"
-        value={globalFilter}
-        onChange={(evento) => setGlobalFilter(evento.target.value)}
-      />
+      <p style={{ marginBottom: '0.75rem' }}>
+        Checklist padrão das ordens de serviço: toda OS nova nasce com os procedimentos ativos,
+        nesta ordem. Selecione uma linha para movê-la.
+      </p>
+
+      <GrupoBotoes style={{ marginBottom: '0.75rem' }}>
+        <Botao
+          type="button"
+          $variante="secundario"
+          disabled={!selecionadoAtivo || indiceSelecionado <= 0}
+          onClick={() => mover(-1)}
+        >
+          ▲ Mover para cima
+        </Botao>
+        <Botao
+          type="button"
+          $variante="secundario"
+          disabled={!selecionadoAtivo || indiceSelecionado >= ativos - 1}
+          onClick={() => mover(1)}
+        >
+          ▼ Mover para baixo
+        </Botao>
+        <Botao
+          type="button"
+          disabled={!ordemAlterada || salvandoOrdem}
+          onClick={() => void salvarOrdem()}
+        >
+          {salvandoOrdem ? 'Salvando…' : 'Salvar ordem'}
+        </Botao>
+        {ordemAlterada && (
+          <Botao type="button" $variante="secundario" onClick={() => void carregar()}>
+            Descartar alterações
+          </Botao>
+        )}
+      </GrupoBotoes>
 
       {erro && <Alerta role="alert">{erro}</Alerta>}
 
       <TabelaWrapper>
         <Tabela>
           <thead>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th
-                    key={header.id}
-                    className={classeAlinhamento(header.column)}
-                    onClick={header.column.getToggleSortingHandler()}
-                  >
-                    {flexRender(header.column.columnDef.header, header.getContext())}
-                    {header.column.getIsSorted() === 'asc'
-                      ? ' ↑'
-                      : header.column.getIsSorted() === 'desc'
-                        ? ' ↓'
-                        : ''}
-                  </th>
-                ))}
-              </tr>
-            ))}
+            <tr>
+              <th className="numerico">Ordem</th>
+              <th className="numerico">Código</th>
+              <th>Procedimento</th>
+              <th>Criação</th>
+              <th>Edição</th>
+              <th className="numerico">Código Usuário</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
           </thead>
           <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr className={classeLinha(row.original)} key={row.id}>
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className={classeAlinhamento(cell.column)}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
-              </tr>
+            {dados.map((item, indice) => (
+              <TrSelecionavel
+                key={item.codProcedimento}
+                className={classeLinha(item)}
+                $selecionado={selecionado === item.codProcedimento}
+                onClick={() =>
+                  setSelecionado((atual) =>
+                    atual === item.codProcedimento ? null : item.codProcedimento
+                  )
+                }
+              >
+                <td className="numerico">{item.isActive ? indice + 1 : '—'}</td>
+                <td className="numerico">{item.codProcedimento}</td>
+                <td>
+                  <InfoBlock title={item.procedimento}>{item.procedimento}</InfoBlock>
+                </td>
+                <td>
+                  <InfoBlock>{formatarData(item.dtCriacao)}</InfoBlock>
+                </td>
+                <td>
+                  <InfoBlock>{formatarData(item.dtEdicao)}</InfoBlock>
+                </td>
+                <td className="numerico">{item.codUser ?? '-'}</td>
+                <td>{item.isActive ? 'Ativo' : 'Inativo'}</td>
+                <td>
+                  <GrupoBotoes>
+                    <Botao
+                      $variante="secundario"
+                      onClick={(evento) => {
+                        evento.stopPropagation();
+                        setEditando(item);
+                      }}
+                    >
+                      Editar
+                    </Botao>
+                    {item.isActive && (
+                      <Botao
+                        $variante="perigo"
+                        onClick={(evento) => {
+                          evento.stopPropagation();
+                          void excluir(item.codProcedimento);
+                        }}
+                      >
+                        Excluir
+                      </Botao>
+                    )}
+                  </GrupoBotoes>
+                </td>
+              </TrSelecionavel>
             ))}
           </tbody>
         </Tabela>
       </TabelaWrapper>
-
-      <RodapeTabela>
-        <Paginacao>
-          <GrupoBotoes>
-            <Botao
-              $variante="secundario"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
-            >
-              ← Anterior
-            </Botao>
-            <PaginacaoInfo>
-              Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()} ·{' '}
-              {table.getFilteredRowModel().rows.length} itens
-            </PaginacaoInfo>
-            <Botao
-              $variante="secundario"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
-            >
-              Próxima →
-            </Botao>
-          </GrupoBotoes>
-        </Paginacao>
-      </RodapeTabela>
 
       {editando !== null && (
         <ProcedimentoForm
