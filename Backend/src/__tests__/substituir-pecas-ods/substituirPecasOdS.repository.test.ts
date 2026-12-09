@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import sql from '../../lib/db';
 import type postgres from 'postgres';
 import withTestTransaction from '../helpers/db-helper';
-import { criarCidadeDeTeste } from '../helpers/fixtures';
+import { criarCidadeDeTeste, criarProdutoDeTeste } from '../helpers/fixtures';
 import { SubstituirPecasOdSRepository } from '../../modules/substituir-pecas-ods/substituirPecasOdS.repository';
 import { PecasRepository } from '../../modules/pecas/pecas.repository';
 import { OrdensServicoRepository } from '../../modules/ordens-servico/ordensServico.repository';
@@ -54,7 +54,8 @@ async function CriarOSEPecaDeTeste(transaction: postgres.TransactionSql) {
     1,
     transaction
   );
-  const peca = await pecasRepo.Create({ peca: 'Placa-mãe' }, 1, transaction);
+  const codProduto = await criarProdutoDeTeste(transaction);
+  const peca = await pecasRepo.Create({ peca: 'Placa-mãe', codProduto }, 1, transaction);
 
   return { os, peca };
 }

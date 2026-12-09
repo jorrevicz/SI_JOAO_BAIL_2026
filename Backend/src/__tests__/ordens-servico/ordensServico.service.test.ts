@@ -15,6 +15,7 @@ function MakeOsRepo(over: Partial<Record<string, ReturnType<typeof vi.fn>>> = {}
     AtualizarSituacao: vi.fn(),
     VincularEquipamento: vi.fn(),
     Delete: vi.fn(),
+    TemVendaAtiva: vi.fn().mockResolvedValue(false),
     ...over,
   };
 }
@@ -182,6 +183,13 @@ describe('OrdensServicoService', () => {
     repo.Delete.mockResolvedValue(null);
 
     await expect(service.DeleteOrdemServico(999999, 1)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('DeleteOrdemServico recusa OS já faturada (409): ela deve ser cancelada', async () => {
+    repo.TemVendaAtiva.mockResolvedValue(true);
+
+    await expect(service.DeleteOrdemServico(1, 7)).rejects.toMatchObject({ status: 409 });
+    expect(repo.Delete).not.toHaveBeenCalled();
   });
 
   it('DeleteOrdemServico desativa a OS (soft delete)', async () => {
@@ -618,6 +626,32 @@ describe('OrdensServicoService', () => {
     // O responsável é gravado em cada linha da execução (não vem mais do catálogo de serviços).
     expect(servicosOdSRepo.Create).toHaveBeenCalledWith(1, item, 1, {});
     expect(repo.RegistrarExecucao).toHaveBeenCalledWith(1, 'Placa-mãe trocada', 1, {});
+  });
+
+  it('RegistrarExecucao marca a OS como Executada', async () => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, situacao: 'Em execução' });
+    aparelhosRepo.FindById.mockResolvedValue({});
+    procedimentosOdSRepo.ListByOS.mockResolvedValue([]);
+    servicosOdSRepo.ListByOS.mockResolvedValue([]);
+    repo.RegistrarExecucao.mockResolvedValue({ numOdS: 1 });
+
+    await service.RegistrarExecucao(1, { servicos: [], obsTecnica: 'OK' }, 1);
+
+    expect(repo.AtualizarSituacao).toHaveBeenCalledWith(1, 'Executada', 1, {});
+  });
+
+  it.each([
+    ['com peça aguardando aprovação', 'Aguardando aprovação'],
+    ['já faturada', 'Faturada'],
+    ['entregue', 'Entregue'],
+    ['cancelada', 'Cancelada'],
+  ])('RegistrarExecucao recusa OS %s (409)', async (_caso, situacao) => {
+    repo.FindById.mockResolvedValue({ numOdS: 1, situacao });
+
+    await expect(
+      service.RegistrarExecucao(1, { servicos: [], obsTecnica: null }, 1)
+    ).rejects.toMatchObject({ status: 409 });
+    expect(repo.RegistrarExecucao).not.toHaveBeenCalled();
   });
 
   it('RegistrarExecucao atualiza o responsável de um serviço já lançado', async () => {

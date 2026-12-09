@@ -1066,19 +1066,32 @@ async function seedRecursosHumanos(): Promise<void> {
     }
   }
 
-  // Peças
+  // Peças — cada uma vinculada a um produto de mesmo nome, vendido (com estoque) quando a OS
+  // é faturada.
   const PECAS = [
-    'TELA NOTEBOOK 15.6"',
-    'BATERIA DE NOTEBOOK',
-    'MEMÓRIA RAM 8GB DDR4',
-    'PASTA TÉRMICA',
+    { peca: 'TELA NOTEBOOK 15.6"', precoVenda: '450.00' },
+    { peca: 'BATERIA DE NOTEBOOK', precoVenda: '280.00' },
+    { peca: 'MEMÓRIA RAM 8GB DDR4', precoVenda: '220.00' },
+    { peca: 'PASTA TÉRMICA', precoVenda: '35.00' },
   ];
-  for (const peca of PECAS) {
+  for (const { peca, precoVenda } of PECAS) {
     const existing = await sql`SELECT "codPeca" FROM "Pecas" WHERE "peca" = ${peca} LIMIT 1`;
     if (existing.length === 0) {
+      let [produto] = await sql<{ codProd: number }[]>`
+        SELECT "codProd" FROM "Produtos" WHERE "produto" = ${peca} LIMIT 1
+      `;
+
+      if (!produto) {
+        [produto] = await sql<{ codProd: number }[]>`
+          INSERT INTO "Produtos" ( "produto", "undProduto", "precoVenda", "estoque" )
+          VALUES ( ${peca}, 'UN', ${precoVenda}, 10 )
+          RETURNING "codProd"
+        `;
+      }
+
       await sql`
-        INSERT INTO "Pecas" ( "peca" )
-        VALUES ( ${peca} )
+        INSERT INTO "Pecas" ( "peca", "codProduto" )
+        VALUES ( ${peca}, ${produto.codProd} )
       `;
     }
   }
@@ -1200,7 +1213,7 @@ async function seedOrdensServico(codProcedimentoMap: Record<string, number>): Pr
       VALUES
         ( ${carlos.codCliente}, 'JULIANA PEREIRA DIAS', ${aparelho2.codAparelho},
          'LENTIDÃO EXCESSIVA', 'CLIENTE RELATA LENTIDÃO AO ABRIR PROGRAMAS', 'MANUTENÇÃO',
-         ${equipamento2.codEquipamento}, 'Em execução', now() - interval '2 days', now(),
+         ${equipamento2.codEquipamento}, 'Executada', now() - interval '2 days', now(),
          'MEMÓRIA RAM INSUFICIENTE PARA O USO RELATADO — RECOMENDADA TROCA/AMPLIAÇÃO.',
          'MEMÓRIA SUBSTITUÍDA E SISTEMA OTIMIZADO; DESEMPENHO NORMALIZADO NOS TESTES.' )
       RETURNING "numOdS"

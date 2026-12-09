@@ -30,7 +30,10 @@ export class VendasController {
             }
           : undefined;
 
-      const filtros = { codCliente: Number(codCliente) || undefined };
+      const filtros = {
+        codCliente: Number(codCliente) || undefined,
+        numOdS: Number(req.query.numOdS) || undefined,
+      };
 
       res.status(200).json(await this.service.ListVendas(limit, afterCursor, filtros));
     } catch (err) {
@@ -44,6 +47,20 @@ export class VendasController {
       const filtros = { codCliente: Number(req.query.codCliente) || undefined };
 
       res.status(200).json(await this.service.ListNotasSaida(limit, filtros));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  ListNotasServicoController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const limit = Math.min(Number(req.query.limit) || 50, 100);
+      const filtros = {
+        codCliente: Number(req.query.codCliente) || undefined,
+        numOdS: Number(req.query.numOdS) || undefined,
+      };
+
+      res.status(200).json(await this.service.ListNotasServico(limit, filtros));
     } catch (err) {
       next(err);
     }

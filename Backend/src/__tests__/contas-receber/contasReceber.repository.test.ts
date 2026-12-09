@@ -193,7 +193,7 @@ describe('ContasReceberRepository (rollback)', () => {
         transaction
       );
 
-      const pagina = await repo.List(1, primeira, transaction);
+      const pagina = await repo.List(1, primeira, undefined, transaction);
 
       expect(pagina).toHaveLength(1);
       expect(pagina[0].numero).toBe(segunda.numero);
@@ -226,6 +226,7 @@ describe('ContasReceberRepository (rollback)', () => {
       const [listada] = await repo.List(
         1,
         { numero: '000000001', modelo: '01', serie: '01', codCliente, parcela: 0 },
+        undefined,
         transaction
       );
 

@@ -47,6 +47,8 @@ describe('VendasService', () => {
     ExisteDocumento: vi.fn(),
     Create: vi.fn(),
     CreateItem: vi.fn(),
+    CreateServico: vi.fn(),
+    ListServicos: vi.fn(),
     CreateParcela: vi.fn(),
     Cancelar: vi.fn(),
   };
@@ -68,6 +70,14 @@ describe('VendasService', () => {
     Cancelar: vi.fn(),
     List: vi.fn(),
   };
+  const notasServico = {
+    Create: vi.fn(),
+    CreateItem: vi.fn(),
+    FindByVenda: vi.fn(),
+    Cancelar: vi.fn(),
+    List: vi.fn(),
+  };
+  const ordensServico = { FindById: vi.fn(), AtualizarSituacao: vi.fn() };
   let service: VendasService;
 
   beforeEach(() => {
@@ -80,7 +90,9 @@ describe('VendasService', () => {
     repo.FindById.mockResolvedValue(VENDA);
     repo.ListItens.mockResolvedValue(ITENS);
     repo.ListParcelas.mockResolvedValue([{ numParcela: 1 }]);
+    repo.ListServicos.mockResolvedValue([]);
     notas.FindByVenda.mockResolvedValue(null);
+    notasServico.FindByVenda.mockResolvedValue(null);
     service = new VendasService(
       repo as never,
       clientes as never,
@@ -90,7 +102,9 @@ describe('VendasService', () => {
       parcelasCondicao as never,
       formas as never,
       contasReceber as never,
-      notas as never
+      notas as never,
+      notasServico as never,
+      ordensServico as never
     );
   });
 
@@ -256,5 +270,160 @@ describe('VendasService', () => {
       itens: [{ valorUnitario: '50.00', estoqueAtual: 5, estoqueResultante: 3 }],
     });
     expect(produtos.AtualizarEstoqueCusto).not.toHaveBeenCalled();
+  });
+  describe('venda de serviços (faturamento da OS)', () => {
+    const CHAVE_SERVICO = { numero: '000000020', modelo: 'SE', serie: '01', codCliente: 1 };
+    // 2 × 150,00 + 1 × 80,00 = 380,00
+    const LANCAMENTO_SERVICOS = {
+      cabecalho: {
+        ...CHAVE_SERVICO,
+        codTransp: null,
+        codCondDePag: 1,
+        dtEmissao: '2026-01-10',
+        dtSaida: null,
+        frete: '0.00',
+        seguro: '0.00',
+        despesas: '0.00',
+        numOdS: 12,
+      },
+      produtos: [],
+      servicos: [
+        { codServico: 3, quantidade: 2, valorUnitario: '150.00' },
+        { codServico: 4, quantidade: 1, valorUnitario: '80.00' },
+      ],
+      parcelas: [{ numParcela: 1, codFormaDePag: 1, valor: '380.00', dtVencimento: '2026-02-10' }],
+      nota: { fretePorConta: null, infoCompl: 'OS 12' },
+    };
+
+    it('Lancar grava os serviços, a NFS-e e as contas, sem mexer no estoque', async () => {
+      await service.Lancar(LANCAMENTO_SERVICOS, 7, 'tx' as never);
+
+      expect(repo.Create).toHaveBeenCalledWith(
+        expect.objectContaining({ ...CHAVE_SERVICO, numOdS: 12 }),
+        7,
+        'tx'
+      );
+      expect(repo.CreateServico).toHaveBeenCalledWith(
+        CHAVE_SERVICO,
+        { codServico: 3, quantidade: 2, valorUnitario: '150.00' },
+        7,
+        'tx'
+      );
+      expect(notasServico.Create).toHaveBeenCalledWith(
+        CHAVE_SERVICO,
+        { dtEmissao: '2026-01-10', infoCompl: 'OS 12' },
+        7,
+        'tx'
+      );
+      expect(notasServico.CreateItem).toHaveBeenCalledTimes(2);
+      expect(notas.Create).not.toHaveBeenCalled();
+      expect(repo.CreateItem).not.toHaveBeenCalled();
+      expect(produtos.FindByIdForUpdate).not.toHaveBeenCalled();
+      expect(contasReceber.CreateRecebimentosPorVenda).toHaveBeenCalledWith(
+        CHAVE_SERVICO,
+        '380.00',
+        7,
+        'tx'
+      );
+    });
+
+    it('Lancar recusa parcelas que não fecham no total dos serviços (400)', async () => {
+      const lancamento = {
+        ...LANCAMENTO_SERVICOS,
+        parcelas: [{ ...LANCAMENTO_SERVICOS.parcelas[0], valor: '300.00' }],
+      };
+
+      await expect(service.Lancar(lancamento, 7, 'tx' as never)).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(repo.Create).not.toHaveBeenCalled();
+    });
+
+    it('Lancar recusa venda que mistura produtos e serviços (400)', async () => {
+      const lancamento = { ...LANCAMENTO_SERVICOS, produtos: PEDIDO.itens };
+
+      await expect(service.Lancar(lancamento, 7, 'tx' as never)).rejects.toMatchObject({
+        status: 400,
+      });
+    });
+
+    it('Lancar de produtos usa o preço informado (o da OS) em vez do cadastro', async () => {
+      await service.Lancar(
+        {
+          ...LANCAMENTO_SERVICOS,
+          cabecalho: { ...LANCAMENTO_SERVICOS.cabecalho, modelo: '55' },
+          servicos: [],
+          produtos: [{ codProduto: 1, quantidade: 2, desconto: '0.00', valorUnitario: '40.00' }],
+          parcelas: [{ ...LANCAMENTO_SERVICOS.parcelas[0], valor: '80.00' }],
+          nota: { fretePorConta: 'Sem frete', infoCompl: null },
+        },
+        7,
+        'tx' as never
+      );
+
+      expect(repo.CreateItem).toHaveBeenCalledWith(
+        expect.objectContaining({ modelo: '55' }),
+        { codProduto: 1, quantidade: 2, valorUnitario: '40.00', desconto: '0.00', unidade: 'UN' },
+        7,
+        'tx'
+      );
+      expect(produtos.AtualizarEstoqueCusto).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ estoque: 3 }),
+        7,
+        'tx'
+      );
+    });
+
+    it('FindVenda de serviços devolve os serviços, o total e a NFS-e', async () => {
+      repo.FindById.mockResolvedValue({ ...VENDA, ...CHAVE_SERVICO, tipo: 'servicos' });
+      repo.ListItens.mockResolvedValue([]);
+      repo.ListServicos.mockResolvedValue([
+        { codServico: 3, servico: 'FORMATAÇÃO', quantidade: 2, valorUnitario: '150.00' },
+      ]);
+      notasServico.FindByVenda.mockResolvedValue({ infoCompl: 'OS 12' });
+
+      await expect(service.FindVenda(CHAVE_SERVICO)).resolves.toMatchObject({
+        tipo: 'servicos',
+        vlrTotal: '300.00',
+        servicos: [{ codServico: 3, valorTotal: '300.00' }],
+        notaServico: { infoCompl: 'OS 12' },
+      });
+    });
+
+    it('CancelarVenda de serviços cancela a NFS-e e não devolve estoque', async () => {
+      repo.FindById.mockResolvedValue({
+        ...VENDA,
+        ...CHAVE_SERVICO,
+        tipo: 'servicos',
+        numOdS: null,
+        justificativaCancelamento: null,
+      });
+      repo.Cancelar.mockResolvedValue(true);
+      repo.ListItens.mockResolvedValue([]);
+
+      await service.CancelarVenda(CHAVE_SERVICO, 'Erro', 7);
+
+      expect(notasServico.Cancelar).toHaveBeenCalledWith(CHAVE_SERVICO, 'Erro', 7, 'tx');
+      expect(produtos.AtualizarEstoqueCusto).not.toHaveBeenCalled();
+    });
+
+    it('CancelarVenda de OS faturada devolve a OS para "Executada"', async () => {
+      repo.FindById.mockResolvedValue({ ...VENDA, numOdS: 12, justificativaCancelamento: null });
+      repo.Cancelar.mockResolvedValue(true);
+      ordensServico.FindById.mockResolvedValue({ numOdS: 12, situacao: 'Faturada' });
+
+      await service.CancelarVenda(ID, 'Erro', 7);
+
+      expect(ordensServico.AtualizarSituacao).toHaveBeenCalledWith(12, 'Executada', 7, 'tx');
+    });
+
+    it('CancelarVenda recusa venda de OS já entregue (409)', async () => {
+      repo.FindById.mockResolvedValue({ ...VENDA, numOdS: 12, justificativaCancelamento: null });
+      ordensServico.FindById.mockResolvedValue({ numOdS: 12, situacao: 'Entregue' });
+
+      await expect(service.CancelarVenda(ID, 'Erro', 7)).rejects.toMatchObject({ status: 409 });
+      expect(repo.Cancelar).not.toHaveBeenCalled();
+    });
   });
 });

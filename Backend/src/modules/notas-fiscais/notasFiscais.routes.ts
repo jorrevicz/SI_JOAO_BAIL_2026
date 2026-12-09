@@ -14,7 +14,11 @@ const ID_PATH = '/:numero/:modelo/:serie/:codFornecedor';
 
 NotasFiscaisRouter.get('/', controller.ListNotasFiscaisController);
 // NF-e de saída: listagem própria; a consulta pela chave é a da venda (`/api/vendas/...`).
-NotasFiscaisRouter.get('/saidas', new VendasController().ListNotasSaidaController);
+const vendasController = new VendasController();
+
+NotasFiscaisRouter.get('/saidas', vendasController.ListNotasSaidaController);
+// NFS-e (nota de serviço, do faturamento dos serviços da OS): idem, consulta pela venda.
+NotasFiscaisRouter.get('/servicos', vendasController.ListNotasServicoController);
 NotasFiscaisRouter.get(ID_PATH, controller.GetByIdNotaFiscalController);
 
 export default NotasFiscaisRouter;

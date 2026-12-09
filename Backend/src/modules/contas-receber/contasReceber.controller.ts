@@ -32,7 +32,9 @@ export class ContasReceberController {
             }
           : undefined;
 
-      res.status(200).json(await this.service.ListContas(limit, afterCursor));
+      const numOdS = Number(req.query.numOdS) || undefined;
+
+      res.status(200).json(await this.service.ListContas(limit, afterCursor, numOdS));
     } catch (err) {
       next(err);
     }

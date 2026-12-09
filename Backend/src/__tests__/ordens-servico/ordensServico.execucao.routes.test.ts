@@ -23,11 +23,15 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
   let codServico: number;
   let codPeca: number;
   let codPecaReprovada: number;
+  let codProduto: number;
+  // OS aberta sem modelo nem garantia, usada nos testes da ficha do equipamento.
+  let numOdSSemModelo: number;
   let codCondDePag: number;
 
   beforeAll(async () => {
     await sql`DELETE FROM "Servicos" WHERE "servico" = 'Formatação ExecTst'`;
     await sql`DELETE FROM "Pecas" WHERE "peca" IN ( 'Placa ExecTst', 'Placa ExecTst Rep' )`;
+    await sql`DELETE FROM "Produtos" WHERE "produto" = 'PRODUTO EXECTST'`;
     await sql`DELETE FROM "Funcionarios" WHERE "funcFone" IN ( '19933333333', '19944444444' )`;
     await sql`DELETE FROM "Cargos" WHERE "cargo" IN ( ${CARGO_TESTE.cargo}, ${CARGO_NAO_TECNICO.cargo} )`;
     await sql`DELETE FROM "Clientes" WHERE "cliente" = 'Cliente ExecTst'`;
@@ -60,8 +64,16 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     const servico = await request(app)
       .post('/api/servicos')
       .send({ servico: 'Formatação ExecTst', valor: '150.00' });
-    const peca = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst' });
-    const pecaReprovada = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst Rep' });
+    const [produto] = await sql<{ codProd: number }[]>`
+      INSERT INTO "Produtos" ( "produto", "undProduto", "codUser" )
+      VALUES ( 'PRODUTO EXECTST', 'UN', 1 )
+      RETURNING "codProd"
+    `;
+    codProduto = produto.codProd;
+    const peca = await request(app).post('/api/pecas').send({ peca: 'Placa ExecTst', codProduto });
+    const pecaReprovada = await request(app)
+      .post('/api/pecas')
+      .send({ peca: 'Placa ExecTst Rep', codProduto });
     const [condicao] = await sql<{ codCondDePag: number }[]>`
       INSERT INTO "CondicaoDePagamento"
           ( "descricao", "juroCondPag", "multaCondPag", "descontoCondPag", "codUser" )
@@ -116,6 +128,7 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     await sql`DELETE FROM "OrdemDeServicos" WHERE "numOdS" = ${numOdS}`;
     await sql`DELETE FROM "Servicos" WHERE "codServico" = ${codServico}`;
     await sql`DELETE FROM "Pecas" WHERE "codPeca" IN ( ${codPeca}, ${codPecaReprovada} )`;
+    await sql`DELETE FROM "Produtos" WHERE "codProd" = ${codProduto}`;
     await sql`DELETE FROM "Clientes" WHERE "codCliente" = ${codCliente}`;
     await sql`DELETE FROM "CondicaoDePagamento" WHERE "codCondDePag" = ${codCondDePag}`;
     await sql`DELETE FROM "Funcionarios" WHERE "codFuncionario" IN ( ${codFuncionario}, ${codFuncionarioNaoTecnico} )`;
@@ -250,6 +263,13 @@ describe('Ordens de Serviço routes — execução/aprovação (Lote OS-B)', () 
     expect(res.body.servicos[0]).toMatchObject({ codFuncionario, funcionario: 'Ana Silva' });
     expect(res.body.obsTecnica).toBe('Placa-mãe trocada');
     expect(res.body.dtExecucao).not.toBeNull();
+    expect(res.body.situacao).toBe('Executada');
+  });
+
+  it('GET da OS executada mantém as observações técnicas gravadas', async () => {
+    const res = await request(app).get(`/api/ordens-servico/${numOdS}`);
+
+    expect(res.body.obsTecnica).toBe('Placa-mãe trocada');
   });
 
   it('PATCH .../diagnostico depois da execução registrada retorna 409', async () => {

@@ -3,6 +3,7 @@
 
 import type { ClientesCodCliente } from './Clientes';
 import type { FormaDePagamentoCodFormaDePag } from './FormaDePagamento';
+import type { OrdemDeServicosNumOdS } from './OrdemDeServicos';
 
 /** Identifier type for public.ContasAReceber */
 export type ContasAReceberNumero = string & { __brand: 'public.ContasAReceber' };
@@ -53,6 +54,8 @@ export default interface ContasAReceber {
   dtBaixa: string | null;
 
   justificativaCancelamento: string | null;
+
+  numOdS: OrdemDeServicosNumOdS | null;
 }
 
 /** Represents the initializer for the table public.ContasAReceber */
@@ -95,6 +98,8 @@ export interface ContasAReceberInitializer {
   dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
+
+  numOdS?: OrdemDeServicosNumOdS | null;
 }
 
 /** Represents the mutator for the table public.ContasAReceber */
@@ -134,4 +139,6 @@ export interface ContasAReceberMutator {
   dtBaixa?: string | null;
 
   justificativaCancelamento?: string | null;
+
+  numOdS?: OrdemDeServicosNumOdS | null;
 }

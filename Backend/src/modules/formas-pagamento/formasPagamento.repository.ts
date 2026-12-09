@@ -112,11 +112,6 @@ export class FormasPagamentoRepository {
             SELECT 1 FROM "ContasAPagar"    WHERE "codFormaDePag" = ${id} AND "isActive" = true
             UNION ALL
             SELECT 1
-            FROM   "ParcelasOdS" parcela
-            JOIN   "OrdemDeServicos" ordem ON ordem."numOdS" = parcela."numOdS"
-            WHERE  parcela."codFormaDePag" = ${id} AND ordem."isActive" = true
-            UNION ALL
-            SELECT 1
             FROM   "VendaParcelas" parcela
             JOIN   "Vendas" venda
                    ON  venda."numero"     = parcela."numero"

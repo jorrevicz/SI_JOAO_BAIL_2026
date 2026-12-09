@@ -33,7 +33,10 @@ export const SITUACAO_ODS = {
   ABERTA: 'Aberta',
   EM_EXECUCAO: 'Em execução',
   AGUARDANDO_APROVACAO: 'Aguardando aprovação',
-  CONCLUIDA: 'Concluída',
+  // Execução salva: o serviço técnico está feito (ainda não faturado nem entregue).
+  EXECUTADA: 'Executada',
+  // Todas as vendas do faturamento geradas (Lote OS-C).
+  FATURADA: 'Faturada',
   ENTREGUE: 'Entregue',
   CANCELADA: 'Cancelada',
 } as const;
@@ -92,10 +95,18 @@ export class OrdensServicoService {
 
   /**
    * Exclusão é soft delete (`isActive = false`): o histórico da OS (checklist, serviços,
-   * orçamento e substituições) permanece íntegro no banco.
+   * orçamento e substituições) permanece íntegro no banco. OS já faturada não é excluída: o
+   * cancelamento (`PATCH .../cancelar`) é que desfaz as vendas geradas.
    */
   async DeleteOrdemServico(numOdS: number, codUser: number) {
     return WithTransaction(async (transaction) => {
+      if (await this.repo.TemVendaAtiva(numOdS, transaction)) {
+        throw new AppError(
+          'Esta OS já foi faturada e não pode ser excluída; cancele-a para desfazer as vendas.',
+          409
+        );
+      }
+
       const removida = await this.repo.Delete(numOdS, codUser, transaction);
 
       if (!removida) {
@@ -327,6 +338,24 @@ export class OrdensServicoService {
         throw new AppError('Ordem de Serviço não encontrada.', 404);
       }
 
+      if (os.situacao === SITUACAO_ODS.AGUARDANDO_APROVACAO) {
+        throw new AppError(
+          'Há peças aguardando a aprovação do cliente; decida o orçamento antes da execução.',
+          409
+        );
+      }
+
+      if (
+        os.situacao === SITUACAO_ODS.FATURADA ||
+        os.situacao === SITUACAO_ODS.ENTREGUE ||
+        os.situacao === SITUACAO_ODS.CANCELADA
+      ) {
+        throw new AppError(
+          `A execução não pode ser alterada numa OS ${os.situacao.toLowerCase()}.`,
+          409
+        );
+      }
+
       const servicosExistentes = await this.servicosOdSRepo.ListByOS(numOdS, transaction);
       const desejadosServico = new Set(data.servicos.map((item) => item.codServico));
       const existentesServico = new Set(servicosExistentes.map((item) => Number(item.codServico)));
@@ -349,6 +378,10 @@ export class OrdensServicoService {
       }
 
       await this.repo.RegistrarExecucao(numOdS, data.obsTecnica, codUser, transaction);
+
+      if (os.situacao !== SITUACAO_ODS.EXECUTADA) {
+        await this.repo.AtualizarSituacao(numOdS, SITUACAO_ODS.EXECUTADA, codUser, transaction);
+      }
 
       return this.FindOrdemServico(numOdS, transaction);
     });
@@ -452,7 +485,7 @@ export class OrdensServicoService {
   /**
    * Recalcula a situação da OS a partir do orçamento de peças ativo: havendo item
    * ainda não aprovado, a OS aguarda decisão do cliente; do contrário, segue em
-   * execução. Não regride estados finais (Concluída/Entregue/Cancelada — Lote OS-C).
+   * execução. Não regride a OS executada nem os estados finais (Faturada/Entregue/Cancelada — Lote OS-C).
    */
   private async RecomputarSituacaoExecucao(
     numOdS: number,
@@ -466,7 +499,8 @@ export class OrdensServicoService {
     }
 
     if (
-      os.situacao === SITUACAO_ODS.CONCLUIDA ||
+      os.situacao === SITUACAO_ODS.EXECUTADA ||
+      os.situacao === SITUACAO_ODS.FATURADA ||
       os.situacao === SITUACAO_ODS.ENTREGUE ||
       os.situacao === SITUACAO_ODS.CANCELADA
     ) {
