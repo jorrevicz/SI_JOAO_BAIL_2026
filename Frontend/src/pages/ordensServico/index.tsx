@@ -425,27 +425,25 @@ export default function OrdensServicoPage() {
         <Botao onClick={() => setAbrindo(true)}>Nova OS</Botao>
       </Toolbar>
 
-      <Toolbar>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <Botao $variante="secundario" onClick={() => setConsultandoCliente(true)}>
-            Filtrar por cliente
-          </Botao>
-          {clienteFiltro && (
-            <>
-              <span style={{ fontSize: '0.875rem' }}>{clienteFiltro.cliente}</span>
-              <Botao $variante="secundario" onClick={() => setClienteFiltro(null)}>
-                Limpar filtro
-              </Botao>
-            </>
-          )}
-        </div>
-      </Toolbar>
-
-      <InputBusca
-        placeholder="Buscar ordens de serviço…"
-        value={globalFilter}
-        onChange={(evento) => setGlobalFilter(evento.target.value)}
-      />
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '1rem' }}>
+        <InputBusca
+          placeholder="Buscar ordens de serviço…"
+          value={globalFilter}
+          onChange={(evento) => setGlobalFilter(evento.target.value)}
+          style={{ marginBottom: 0 }}
+        />
+        <Botao $variante="secundario" onClick={() => setConsultandoCliente(true)}>
+          Filtrar por cliente
+        </Botao>
+        {clienteFiltro && (
+          <>
+            <span style={{ fontSize: '0.875rem' }}>{clienteFiltro.cliente}</span>
+            <Botao $variante="secundario" onClick={() => setClienteFiltro(null)}>
+              Limpar filtro
+            </Botao>
+          </>
+        )}
+      </div>
 
       {erro && <Alerta role="alert">{erro}</Alerta>}
 
