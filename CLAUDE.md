@@ -516,9 +516,55 @@ compra e financeiro. Web API REST + SPA.
 > (409 se alguma parcela foi recebida). Telas (T-154): páginas Vendas e
 > Notas Fiscais com filtro entrada/saída (`GET /api/notas-fiscais/saidas`).
 >
-> **Próximo passo:** Fase 5 (Vendas) concluída. O restante do Lote OS-C (T-144 a T-146:
-> encerramento da OS com NFS-e, entrega e cancelamento) está **pendente**. Ver
-> [roadmap](docs/09-roadmap.md) e EP-14 do [backlog](docs/11-backlog.md).
+> **Faturamento da OS pelas Vendas (Lote OS-C, T-144 a T-146 — supersede a NFS-e e as
+> parcelas próprias da OS planejadas na T-142):** a OS é faturada pelo módulo de Vendas em até
+> **duas vendas** vinculadas a ela (`Vendas.numOdS`) — **peças** substituídas (NF-e de saída;
+> cada peça é vendida como o **produto vinculado** `Pecas.codProduto`, ao preço da OS, baixando
+> o estoque) e **serviços** executados (`VendaServico` + **NFS-e** `NFSeSaidas`/
+> `ServicoNfseSaidas`); uma venda nunca mistura os dois (`tipo` derivado). Cada venda gera
+> suas Contas a Receber com `numOdS`. Migration `faturamento-da-os` (remove `ParcelasOdS` e
+> `OrdemDeServicos.codCondDePag`; acrescenta `OrdemDeServicos.justificativaCancelamento`).
+> Módulo `faturamento-os` (rotas sob `/api/ordens-servico/:numOdS`: `GET/POST faturamento`,
+> `POST faturamento/parcelas`, `PATCH entrega`, `PATCH cancelar`), apoiado em
+> `VendasService.Lancar`/`CancelarNaTransacao` (transação recebida). Faturar exige execução
+> salva (`Executada`); com todos os grupos faturados a OS fica `Faturada`;
+> entrega só de faturada (`Entregue`); cancelar a OS cancela as vendas (409 se entregue ou
+> com conta baixada); excluir OS faturada → 409; cancelar à parte a venda de OS faturada a
+> devolve a `Executada`. Frontend: **Faturar**/**Entregar**/**Cancelar** na listagem de OS
+> (`FaturamentoModal`, `FaturarGrupoForm`, `EntregaModal`, `CancelarOSModal`), produto
+> vinculado no `PecaForm`, tipo NFS-e em Notas Fiscais (`NotasServico`), colunas Tipo/OS em
+> Vendas e OS em Contas a Receber (`GET /api/contas-receber?numOdS=`).
+>
+> **Situação `Executada` e checklist padrão (T-147):** salvar a execução passa a OS a
+> `Executada` (recusada com peça aguardando aprovação e em OS faturada/entregue/cancelada);
+> `Concluída` virou `Faturada` (migration `situacao-executada-e-faturada`, que também ajusta
+> as OS já executadas). `abrirOS()` cria a checklist com todos os procedimentos ativos
+> (`ProcedimentosRepository.ListAtivos`); excluir procedimento é soft delete mesmo em uso (fica
+> nas OS abertas, sai das próximas e não pode ser acrescentado a outra OS), a edição reativa o
+> inativo (o `Update` de Procedimentos não filtra `isActive`) e renomear procedimento em uso →
+> 409. No `ExecucaoModal`, Enter num campo não salva e salvar sem observações técnicas pede
+> confirmação; no faturamento, o botão de cada grupo é **Confirmar** e só aparece com itens.
+>
+> **Aparelho e ficha do equipamento:** `Aparelhos.modelo`/`garantia` passaram a ser opcionais
+> e `Equipamentos.soEq` a ter 20 caracteres (migration `aparelho-opcionais-so-maior`); no Zod
+> o texto opcional em branco vira `null` e cada campo obrigatório da ficha tem mensagem em
+> português que o cita (antes vinha "Too small…" do Zod). No `DiagnosticoModal`, começada a
+> ficha, os obrigatórios ficam `required` e um erro do Backend rola a seção à vista.
+>
+> **Ajustes de OS, notas e procedimentos (T-148):** entrega só com todas as parcelas das
+> vendas da OS baixadas (`ContasReceberRepository.ContarEmAbertoPorOS`, 409); a listagem de OS
+> traz `vendaPecas`/`vendaServicos`/`parcelasEmAberto` (botões **Consultar OS**, **Consultar
+> NF-e**, **Consultar NFS-e**; **Entregar** só quitada). A página Notas Fiscais junta entrada,
+> saída e NFS-e numa tabela (coluna Tipo). `Procedimentos.ordem` (migration `procedimentos-ordem`)
+> define a checklist padrão: `ListAtivos` ordena por ela, o novo entra no fim e
+> `PUT /api/procedimentos/ordem` grava a sequência; a página Procedimentos virou a lista
+> ordenável (mover/salvar, Editar/Excluir) e a OS perdeu a tela de procedimentos
+> (`ProcedimentoModal`/`ProcedimentoConsulta` removidos; `PATCH .../procedimentos` segue sem
+> tela). O `ProdutoForm` aceita o estoque inicial no cadastro (travado na edição).
+>
+> **Próximo passo:** Fase OS e Fase 5 (Vendas) concluídas. Restam T-093/T-094 (EP-09) sem
+> prioridade e o login (EP-10, decisão adiada). Ver [roadmap](docs/09-roadmap.md) e o
+> [backlog](docs/11-backlog.md).
 
 ## Fonte de verdade: leia `docs/` primeiro
 

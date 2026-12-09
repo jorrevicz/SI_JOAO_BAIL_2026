@@ -225,7 +225,11 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 - **Operações:** `consultarContasPagar()`, `registrarBaixa()` (financeiro); a criação é interna a `adicionarCompra()` (uma conta por parcela, sem cadastro manual); a exclusão é interna a `cancelarCompra()` (`CancelarContasDaCompra`)
 
 ### ContasAReceber
-- **Atributos:** `numero`, `modelo`, `serie`, `parcela`, `codCliente`, `codFormaDePag`, `dtVencimento`, `valor`, `juro`, `desconto`, `multa`, `valorBaixa`, `dtBaixa`, `justificativaCancelamento`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
+- **Atributos:** `numero`, `modelo`, `serie`, `parcela`, `codCliente`, `codFormaDePag`, `dtVencimento`, `valor`, `juro`, `desconto`, `multa`, `valorBaixa`, `dtBaixa`, `justificativaCancelamento`, `numOdS`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
+- `numOdS` (anulável, FK → `OrdemDeServicos`): OS de origem quando a conta vem do
+  faturamento de uma OS — referencia a OS e, pela chave, a nota. Nunca se mistura o número
+  da OS com o da nota: uma OS pode gerar duas notas (peças e serviços), cada uma com suas
+  contas; `GET /api/contas-receber?numOdS=N` reúne as contas da OS.
 - `numero` (VarChar(9) — número da nota), `modelo` (VarChar(2)), `serie` (VarChar(2)),
   `codCliente` (FK para o cliente) e `parcela` (Int) formam a **chave primária composta** —
   chave natural do documento de venda parcelado, substituindo o antigo identificador
@@ -240,7 +244,7 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
   registram o valor e a data da quitação — **nulos enquanto a conta está em aberto**.
   `justificativaCancelamento` é preenchida no cancelamento pela origem.
 - **Geração, baixa e cancelamento:** não há cadastro nem cancelamento avulso. A conta é gerada
-  em aberto pela origem (Vendas; encerramento da OS, adiado) e cancelada só por ela; a única operação
+  em aberto pela origem (Vendas — inclusive as do faturamento da OS) e cancelada só por ela; a única operação
   do usuário é a baixa, uma vez, que grava `valorBaixa` = `vlrTotal`.
 - **Ordenação da listagem:** cliente → número da nota (`numero`) → número da parcela (`parcela`).
 - `vlrTotal` *(calculado, não persistido — 3FN)* — `valor + juro + multa − desconto`, calculado pelo Backend a cada leitura (`shared/conta/contaTotal.ts`) e devolvido junto da conta; `POST .../calcular` dá a prévia ao formulário, que o exibe sob os campos de valor e encargos.
@@ -251,11 +255,17 @@ Condições/formas de pagamento, parcelamento e contas. Estrutura compartilhada 
 ## Vendas *(Fase 5 — backend implementado)*
 
 ### Vendas
-- **Atributos:** `numero`, `modelo`, `serie`, `codCliente`, `codTransp`, `codCondDePag`, `dtEmissao`, `dtSaida`, `frete`, `seguro`, `despesas`, `justificativaCancelamento` e auditoria; itens em `VendaProduto` e parcelas em `VendaParcelas`.
+- **Atributos:** `numero`, `modelo`, `serie`, `codCliente`, `codTransp`, `codCondDePag`, `dtEmissao`, `dtSaida`, `frete`, `seguro`, `despesas`, `numOdS`, `justificativaCancelamento` e auditoria; itens em `VendaProduto` (produtos) **ou** `VendaServico` (serviços) e parcelas em `VendaParcelas`.
+- **Tipo (derivado, não persistido):** uma venda tem só produtos (`tipo = 'produtos'`, gera NF-e de saída e baixa o estoque) ou só serviços (`tipo = 'servicos'`, gera [NFS-e](#nfsesaidas-nfs-e-nota-de-serviço-da-venda-de-serviços), sem transporte nem despesas). Venda de serviços só nasce do faturamento da OS.
+- `numOdS` (anulável, FK → `OrdemDeServicos`): OS de origem quando a venda vem do [faturamento da OS](#ordemdeservico); copiado para as Contas a Receber geradas. Filtro `GET /api/vendas?numOdS=N`.
 - Chave (`numero`, `modelo`, `serie`, `codCliente`). O documento é emitido pela empresa: (`modelo`, `serie`, `numero`) não se repete entre clientes, nem após cancelamento.
 - `vlrTotal` não é persistido: produtos + frete + seguro + despesas, calculado a cada leitura.
 - **Lançamento (`adicionarVenda()`):** o `numero` é informado pelo usuário e a chave é validada antes (`validarChave()`, `GET /api/vendas/validar`; 409 se o documento já foi usado); preço e unidade do item vêm do produto, travados (só desconto por unidade); baixa o estoque sem alterar o custo médio; na mesma transação gera a NF-e de saída e uma Conta a Receber por parcela (`valor` = amortização, `juro` = juro da parcela).
-- **Operações:** `consultarVendas()`, `simularVenda()`, `gerarParcelas()`, `adicionarVenda()`, `cancelarVenda()` (desativa venda, NF-e e contas e devolve o estoque sem alterar o custo médio; 409 se alguma parcela foi recebida).
+- **Operações:** `consultarVendas()`, `simularVenda()`, `gerarParcelas()`, `adicionarVenda()`, `cancelarVenda()` (desativa venda, nota — NF-e ou NFS-e — e contas e devolve o estoque sem alterar o custo médio; 409 se alguma parcela foi recebida). Cancelar a venda de uma OS **faturada** devolve a OS a `Executada` (o grupo pode ser faturado de novo); de OS **entregue**, 409.
+
+### VendaServico *(itens de serviço da venda — faturamento da OS)*
+- **Atributos:** chave da venda + `codServico` (FK → `Servicos`), `quantidade`, `valorUnitario` e auditoria.
+- Copiados dos serviços executados na OS (`ServicosOdS`: quantidade e valor gravado no lançamento). Sem desconto.
 
 ---
 
@@ -410,6 +420,11 @@ atual — termos fiscais explicados no [Glossário](10-glossario.md). Suporte à
 ### VeiculoNfeEntradas
 Documentada em [Logística e Veículos](#veiculonfeentradas) — vincula o veículo de transporte à nota.
 
+### NFSeSaidas *(NFS-e: nota de serviço da venda de serviços)*
+- **Atributos:** `modelo`, `numero`, `serie`, `codCliente` (as chaves da venda, PK e FK para `Vendas`), `dtEmissao`, `infoCompl`, `justificativaCancelamento` e auditoria; itens em `ServicoNfseSaidas` (`codServico`, `quantidade`, `valorUnitario`).
+- Gerada com o lançamento da venda de serviços (faturamento dos serviços da OS), na mesma transação, e cancelada junto com ela. Separada da NF-e de saída (produtos): não tem frete, transportadora nem datas de saída. Total = Σ `quantidade × valorUnitario`, calculado a cada leitura.
+- **Operações:** consulta pela listagem `GET /api/notas-fiscais/servicos` (filtros `codCliente`, `numOdS`); a consulta pela chave é a da venda.
+
 ---
 
 ## 8. Atendimento (Ordem de Serviço)
@@ -435,10 +450,10 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
 ### Aparelhos *(unidade física recebida do cliente)*
 - **Atributos:** `codAparelho`, `aparelho`, `serie`, `modelo`, `voltagem`, `garantia`,
   `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
-- `aparelho` (tipo/nome do aparelho, ex.: "Notebook") e `serie` (número de série) são
-  opcionais — nem toda unidade tem série visível; `modelo`, `voltagem` e `garantia`
-  (texto livre, ex.: "12 meses", "fora de garantia") são obrigatórios e próprios daquela
-  unidade específica (não de um catálogo — duas unidades do mesmo modelo têm garantias
+- `aparelho` (tipo/nome do aparelho, ex.: "Notebook"), `serie` (número de série), `modelo`
+  e `garantia` (texto livre, ex.: "12 meses", "fora de garantia") são opcionais — nem
+  sempre conhecidos no balcão (em branco = nulo); `voltagem` é obrigatória. São próprios
+  daquela unidade específica (não de um catálogo — duas unidades do mesmo modelo têm garantias
   diferentes).
 - **Não é cadastro de apoio pré-existente:** nasce junto com a Ordem de Serviço, na
   mesma transação de `abrirOS()` (RNF06) — não há tela nem rota própria de cadastro.
@@ -451,7 +466,11 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
 - Ficha levantada para o computador **daquela OS específica** (specs reais da máquina
   recebida) — não é catálogo de configurações reaproveitável. `grupoUser` é o nome do
   grupo de usuários com acesso de rede àquele computador (por isso opcional — nem toda
-  máquina está em rede); os demais campos técnicos são obrigatórios.
+  máquina está em rede); os demais campos técnicos são obrigatórios quando a ficha é
+  informada, com mensagem em português que cita o campo (ex.: "Informe a capacidade de RAM
+  do equipamento."). `soEq` aceita até 20 caracteres, inclusive a versão em números. No
+  Frontend, começada a ficha, os obrigatórios ficam marcados (*) e o navegador aponta o que
+  falta; um erro do Backend traz a seção à vista.
 - **Não é cadastro de apoio pré-existente:** não nasce na abertura da OS — é levantada
   pelo técnico durante a **fase de diagnóstico** e criada por `registrarDiagnosticoOS()`
   (na mesma transação do diagnóstico, RNF06; nas chamadas seguintes a mesma ficha é
@@ -461,12 +480,20 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   que é **anulável** — nulo até o diagnóstico registrar a ficha).
 
 ### Procedimentos *(catálogo de checagens padrão)*
-- **Atributos:** `codProcedimento`, `procedimento`, `dtCriacao`, `dtEdicao`, `codUser`,
-  `isActive`
+- **Atributos:** `codProcedimento`, `procedimento`, `ordem`, `dtCriacao`, `dtEdicao`,
+  `codUser`, `isActive`
 - Cadastro de apoio simples (mesmo padrão de `Categorias`) — cada checagem padronizada
   (ex.: "Há lacres?", "Aparelho liga?") é cadastrada uma única vez e reutilizada em
   quantas OS forem necessárias; a resposta de cada checagem por atendimento vive em
   [ProcedimentosOdS](#procedimentosods-checklist-de-checagens---associativa-os--procedimento).
+- `ordem` (obrigatória): posição na **checklist padrão**, definida na página Procedimentos
+  (lista com mover para cima/baixo e "Salvar ordem" → `PUT /api/procedimentos/ordem`, com os
+  códigos na ordem desejada); o novo procedimento entra no fim. Toda OS nasce com todos os
+  procedimentos **ativos**, nessa ordem. `removerProcedimento()` é soft
+  delete mesmo com checagens vinculadas: o procedimento **continua nas OS já abertas** e só
+  deixa de entrar nas próximas (nem pode ser acrescentado a outra OS — 400). A edição
+  também vale para o inativo: voltar o status a ativo o devolve às próximas aberturas.
+  Procedimento já usado em OS não pode ser **renomeado** (409), só ter o status alterado.
 - **Operações:** `consultarProcedimentos()`, `adicionarProcedimento()`,
   `editarProcedimento()`, `removerProcedimento()`
 
@@ -482,7 +509,8 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   preenchidos no diagnóstico — a linha existe antes de ser checada.
 - **Duas operações distintas, com responsabilidades separadas (RN009):**
   - `definirProcedimentosOS()` — gerencia a **estrutura** da checklist (quais
-    procedimentos entram na OS e em que ordem). É a única operação que adiciona, remove
+    procedimentos entram na OS e em que ordem). Sem tela desde a T-148: a checklist da OS
+    é a padrão, definida e ordenada na página Procedimentos. É a única operação que adiciona, remove
     ou reordena itens; reconcilia por diferença de conjuntos pela chave `codProcedimento`
     (mesmo padrão de Parcelas), tocando só `codProcedimento`/`ordem` — nunca os campos de
     checagem.
@@ -511,11 +539,12 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   e, a partir do Lote OS-B, [ServicosOdS](#servicosods-associativa-os--servico),
   [OrcamentoPecasOdS](#orcamentopecasods-associativa-os--peca---orçamento) e
   [SubstituirPecasOdS](#substituirpecasods-associativa-os--peca---substituição-efetiva).
-- `codCondDePag` (anulável) é a condição de pagamento definida no encerramento; as parcelas
-  próprias da OS ficam em `ParcelasOdS` (`numOdS`, `numParcela`, `codFormaDePag`, `valor`,
-  `dtVencimento`). O `valorTotal` **não é persistido**: é calculado a cada consulta (Σ
-  serviços × `ServicosOdS.vlrUnitario`, preço copiado do catálogo no lançamento, + Σ peças
-  substituídas).
+- A OS **não tem condição de pagamento nem parcelas próprias** (a migration
+  `faturamento-da-os` removeu `codCondDePag` e `ParcelasOdS`, criados na T-142): o pagamento
+  é escolhido em cada venda do [faturamento](#ordemdeservico). O `valorTotal` **não é
+  persistido**: é calculado a cada consulta (Σ serviços × `ServicosOdS.vlrUnitario`, preço
+  copiado do catálogo no lançamento, + Σ peças substituídas).
+- `justificativaCancelamento` é preenchida pelo cancelamento da OS.
 - `atendente` (quem abriu a OS) e `solicitante` (quem solicitou o serviço, pode diferir
   do cliente cadastrado) são texto livre; `acessorio`, `obsBalcao`, `entreguePara` e
   `historicoManutencao` são opcionais.
@@ -530,8 +559,11 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   (após o primeiro `registrarDiagnosticoOS()`, e enquanto não há peça orçada pendente) →
   `Aguardando aprovação` (há ao menos uma linha de `OrcamentoPecasOdS` ativa com
   `aprovado = false`) → de volta a `Em execução` quando toda peça orçada é aprovada ou
-  reprovada; os estados finais `Concluída`, `Entregue` e `Cancelada` são reservados para
-  o encerramento/entrega do Lote OS-C.
+  reprovada → `Executada` (execução salva: o serviço técnico está feito, ainda sem
+  faturamento nem entrega) → `Faturada` (todos os grupos com itens faturados) → `Entregue`
+  (equipamento retirado pelo cliente); `Cancelada` pelo cancelamento da OS (Lote OS-C). A
+  migration `situacao-executada-e-faturada` passou as OS já executadas a `Executada` e
+  renomeou `Concluída` (que se confundia com executada/entregue) para `Faturada`.
 - **Abertura (`abrirOS()`):** cria o cabeçalho e, na mesma transação (RNF06), o
   registro de [Aparelhos](#aparelhos-unidade-física-recebida-do-cliente) daquela
   unidade — os dois nascem ou não nascem juntos. A ficha de
@@ -540,6 +572,9 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   (`registrarDiagnosticoOS()`). Preenche `codCliente`, `atendente`,
   `acessorio`, `defeito`, `obsBalcao`, `tipoOdS`, `solicitante`; `situacao` nasce
   `Aberta`; `dtAtendimento`, `dtExecucao`, `obsTecnica` e `entreguePara` começam nulos.
+  A checklist ([ProcedimentosOdS](#procedimentosods-checklist-de-checagens---associativa-os--procedimento))
+  nasce com **todos os procedimentos ativos** do cadastro, na ordem do código; a ação
+  **Procedimentos** ainda ajusta a lista até a execução.
 - **Estrutura da checklist (`definirProcedimentosOS()` — RN009):** operação dedicada e
   separada do diagnóstico que define quais
   [ProcedimentosOdS](#procedimentosods-checklist-de-checagens---associativa-os--procedimento)
@@ -573,7 +608,10 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   prestados ([ServicosOdS](#servicosods-associativa-os--servico), chave `codServico`) e
   atualiza `obsTecnica` — as observações técnicas finais do atendimento, registradas ao
   fim da execução, depois que o trabalho foi concluído (não mais no diagnóstico). Preenche
-  também `dtExecucao` (data da primeira execução, se ainda nula), que fecha o diagnóstico.
+  também `dtExecucao` (data da primeira execução, se ainda nula), que fecha o diagnóstico,
+  e passa a OS a `Executada`. Recusada (409) com peça aguardando aprovação e na OS
+  faturada, entregue ou cancelada. No Frontend, Enter num campo não salva a execução e
+  salvar sem observações técnicas pede confirmação (depois de salva ela não é editada).
 - **Aprovação por item (Lote OS-B):** `aprovarOrcamentoPeca()` marca
   `OrcamentoPecasOdS.aprovado = true` para aquela peça; `reprovarOrcamentoPeca()` remove
   (soft delete) a linha — o cliente recusou aquele item. As duas recalculam `situacao` em
@@ -585,16 +623,39 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
   por diferença de conjuntos (mesma filosofia de lista embutida e atômica de Parcelas ×
   Condição de Pagamento). Só é permitido substituir peça cujo orçamento para aquela OS
   tenha sido aprovado (`OrcamentoPecasOdS.aprovado = true`) — caso contrário, 409 PT.
-- **Ainda fora do Lote OS-B** (ver [Roadmap](09-roadmap.md#fase-os--ordem-de-serviço-⭐-módulo-central-da-kaneko-informática)):
-  não há `valorTotal`, `condicaoDePagamento`, `garantiaDias`, encerramento (geração de
-  Conta a Receber), registro de entrega nem cancelamento formal — chegam no Lote OS-C.
+- **Faturamento (`faturarOS()` — Lote OS-C):** a OS é faturada pelo módulo de
+  [Vendas](#vendas), em até **duas vendas** vinculadas a ela (`Vendas.numOdS`): uma das
+  **peças substituídas** — vendidas como o produto vinculado à peça (`Pecas.codProduto`), ao
+  preço da OS (`vlrUnitarioPeca`), com baixa de estoque e **NF-e de saída** — e uma dos
+  **serviços executados** (`VendaServico`, quantidade e valor da OS, com **NFS-e**). Cada venda
+  gera as próprias Contas a Receber, com `numOdS`. O usuário informa só o documento fiscal
+  emitido (modelo, série e número, validados como na venda), a condição (pré-preenchida
+  com a do cliente), as parcelas e, nas peças, transporte e frete por conta; cliente, itens e
+  valores vêm da OS. Pré-condições: OS `Executada` (execução salva) e grupo com itens ainda
+  não faturado (409/400). Quando todo grupo com
+  itens tem venda ativa, a OS passa a `Faturada`, na mesma transação.
+  `GET /api/ordens-servico/:numOdS/faturamento` dá a prévia dos grupos (itens, totais e venda
+  já gerada); `POST .../faturamento/parcelas` sugere as parcelas; `POST .../faturamento` fatura
+  um grupo (`tipo` = `pecas` | `servicos`).
+- **Entrega (`entregarOS()`):** só da OS `Faturada` **e com todas as parcelas das vendas
+  da OS recebidas** (Contas a Receber com `numOdS` sem baixa → 409); grava `entreguePara` e
+  passa a `Entregue` (`PATCH .../entrega`). A listagem de OS traz `vendaPecas`,
+  `vendaServicos` (chaves das vendas ativas — botões **Consultar NF-e**/**Consultar NFS-e**)
+  e `parcelasEmAberto` (o botão **Entregar** só aparece com zero).
+- **Cancelamento (`cancelarOS()`):** cancela, na mesma transação, as vendas ativas da OS
+  (notas, contas e estorno do estoque das peças; 409 se alguma conta já foi baixada) e a OS
+  (`situacao = 'Cancelada'`, `isActive = false`, justificativa). OS entregue ou já cancelada:
+  409 (`PATCH .../cancelar`). `garantiaDias` segue fora do escopo.
 - **Operações do Lote OS-A:** `consultarOrdensServico()`, `abrirOS()`,
   `definirProcedimentosOS()`, `registrarDiagnosticoOS()`, `excluirOS()`,
   `consultarClientes()`. `excluirOS()` (`DELETE /api/ordens-servico/:numOdS`) é soft delete
   (`isActive = false`): a checklist, os serviços e as peças da OS permanecem no banco;
-  OS inexistente ou já excluída retorna 404.
+  OS inexistente ou já excluída retorna 404; OS com venda ativa (faturada) retorna 409 — ela
+  é cancelada, não excluída.
 - **Operações do Lote OS-B:** `registrarExecucaoOS()`, `aprovarOrcamentoPeca()`,
   `reprovarOrcamentoPeca()`, `registrarSubstituicaoPecasOS()`.
+- **Operações do Lote OS-C:** `faturarOS()`, `entregarOS()`, `cancelarOS()` (módulo
+  `faturamento-os`).
 - **Liga-se a:** [Clientes](#clientes), [Aparelhos](#aparelhos-unidade-física-recebida-do-cliente),
   [Equipamentos](#equipamentos-ficha-técnica-de-hardwaresoftware-da-máquina),
   [Procedimentos](#procedimentos-catálogo-de-checagens-padrão) (via ProcedimentosOdS),
@@ -633,11 +694,16 @@ para a ordem de implementação (lotes OS-A/OS-B/OS-C).
 - **Liga-se a:** [OrdemDeServico](#ordemdeservico) (via ServicosOdS).
 
 ### Pecas *(catálogo de peças da OS)*
-- **Atributos:** `codPeca`, `peca`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
+- **Atributos:** `codPeca`, `peca`, `codProduto`, `dtCriacao`, `dtEdicao`, `codUser`, `isActive`
 - Cadastro de apoio simples — mais enxuto que `Produtos`, que continua sendo o catálogo
-  de revenda; `Pecas` existe só para dar nome/identidade à peça orçada/substituída numa OS.
+  de revenda; `Pecas` dá nome/identidade à peça orçada/substituída numa OS.
+- `codProduto` (obrigatório, FK → `Produtos`): o produto vendido quando a peça é faturada
+  pela OS — é ele que entra na NF-e de saída e tem o estoque baixado. As peças existentes
+  ganharam um produto de mesmo nome (migration `faturamento-da-os`); peças diferentes podem
+  apontar para o mesmo produto.
 - **Operações:** `consultarPecas()`, `adicionarPeca()`, `editarPeca()`, `removerPeca()`
-- **Liga-se a:** [OrdemDeServico](#ordemdeservico) (via OrcamentoPecasOdS/SubstituirPecasOdS).
+- **Liga-se a:** [OrdemDeServico](#ordemdeservico) (via OrcamentoPecasOdS/SubstituirPecasOdS),
+  [Produtos](#produtos).
 
 ### ServicosOdS *(associativa OS × Servico)*
 - **Atributos:** `codServico`, `numOdS`, `qtdServico`, `codFuncionario` → `Funcionarios`,
