@@ -1,12 +1,14 @@
 import api from './api';
+import type { ParcelaCompraInput, ParcelasGeradas } from './compras';
+import type { VendaId } from './vendas';
 
 export interface Aparelho {
   codAparelho: number;
   aparelho: string | null;
   serie: string | null;
-  modelo: string;
+  modelo: string | null;
   voltagem: string;
-  garantia: string;
+  garantia: string | null;
 }
 
 export interface Equipamento {
@@ -78,6 +80,7 @@ export interface OrdemServico {
   historicoManutencao: string | null;
   solicitante: string | null;
   situacao: string;
+  justificativaCancelamento: string | null;
   dtCriacao: string;
   dtEdicao: string;
   codUser: number | null;
@@ -89,6 +92,11 @@ export interface OrdemServico {
 export interface OrdemServicoListagem extends OrdemServico {
   cliente: string | null;
   nomeAparelho: string | null;
+  // Vendas ativas do faturamento (NF-e das peças e NFS-e dos serviços) e parcelas a receber
+  // ainda sem baixa — a entrega só é liberada com todas recebidas.
+  vendaPecas: VendaId | null;
+  vendaServicos: VendaId | null;
+  parcelasEmAberto: number;
 }
 
 export interface OrdemServicoDetalhe extends OrdemServico {
@@ -103,6 +111,7 @@ export interface OrdemServicoDetalhe extends OrdemServico {
 export interface AparelhoInput {
   aparelho?: string | null;
   serie?: string | null;
+  // Opcionais: em branco, o Backend grava nulo.
   modelo: string;
   voltagem: string;
   garantia: string;
@@ -133,15 +142,6 @@ export interface AbrirOrdemServicoInput {
   tipoOdS: string;
   solicitante?: string | null;
   aparelho: AparelhoInput;
-}
-
-export interface ProcedimentoEstruturaOdSInput {
-  codProcedimento: number;
-  ordem: number;
-}
-
-export interface DefinirProcedimentosInput {
-  procedimentos: ProcedimentoEstruturaOdSInput[];
 }
 
 export interface ProcedimentoOdSInput {
@@ -187,6 +187,50 @@ export interface RegistrarSubstituicaoPecasInput {
   pecas: SubstituirPecaOdSInput[];
 }
 
+// Faturamento da OS (Lote OS-C): uma venda das peças (NF-e) e uma dos serviços (NFS-e).
+export type TipoFaturamento = 'pecas' | 'servicos';
+
+export interface GrupoFaturamento<TItem> {
+  itens: TItem[];
+  total: string;
+  // Venda ativa que já faturou o grupo, ou null.
+  venda: { numero: string; modelo: string; serie: string; codCliente: number } | null;
+}
+
+export interface PreviaFaturamento {
+  numOdS: number;
+  situacao: string;
+  codCliente: number;
+  cliente: string | null;
+  codCondDePag: number | null;
+  pecas: GrupoFaturamento<{
+    codProduto: number;
+    produto: string;
+    quantidade: number;
+    valorUnitario: string;
+  }>;
+  servicos: GrupoFaturamento<{
+    codServico: number;
+    servico: string;
+    quantidade: number;
+    valorUnitario: string;
+  }>;
+}
+
+export interface FaturarOSInput {
+  tipo: TipoFaturamento;
+  numero: string;
+  modelo: string;
+  serie: string;
+  codCondDePag: number;
+  dtEmissao: string;
+  codTransp: number | null;
+  dtSaida: string | null;
+  fretePorConta: string | null;
+  infoCompl: string | null;
+  parcelas: ParcelaCompraInput[];
+}
+
 export const ordensServicoService = {
   listar: (params?: { limit?: number; after?: number; codCliente?: number }) =>
     api
@@ -198,11 +242,6 @@ export const ordensServicoService = {
 
   abrir: (dados: AbrirOrdemServicoInput) =>
     api.post<OrdemServicoDetalhe>('/api/ordens-servico', dados).then((resposta) => resposta.data),
-
-  definirProcedimentos: (numOdS: number, dados: DefinirProcedimentosInput) =>
-    api
-      .patch<OrdemServicoDetalhe>(`/api/ordens-servico/${numOdS}/procedimentos`, dados)
-      .then((resposta) => resposta.data),
 
   remover: (numOdS: number) => api.delete(`/api/ordens-servico/${numOdS}`),
 
@@ -220,4 +259,30 @@ export const ordensServicoService = {
     api
       .patch<OrdemServicoDetalhe>(`/api/ordens-servico/${numOdS}/substituicao-pecas`, dados)
       .then((resposta) => resposta.data),
+
+  previaFaturamento: (numOdS: number) =>
+    api
+      .get<PreviaFaturamento>(`/api/ordens-servico/${numOdS}/faturamento`)
+      .then((resposta) => resposta.data),
+
+  gerarParcelasFaturamento: (
+    numOdS: number,
+    dados: { tipo: TipoFaturamento; codCondDePag: number; dtEmissao: string }
+  ) =>
+    api
+      .post<ParcelasGeradas>(`/api/ordens-servico/${numOdS}/faturamento/parcelas`, dados)
+      .then((resposta) => resposta.data),
+
+  faturar: (numOdS: number, dados: FaturarOSInput) =>
+    api
+      .post<PreviaFaturamento>(`/api/ordens-servico/${numOdS}/faturamento`, dados)
+      .then((resposta) => resposta.data),
+
+  entregar: (numOdS: number, dados: { entreguePara: string }) =>
+    api
+      .patch<OrdemServico>(`/api/ordens-servico/${numOdS}/entrega`, dados)
+      .then((resposta) => resposta.data),
+
+  cancelar: (numOdS: number, dados: { justificativaCancelamento: string }) =>
+    api.patch(`/api/ordens-servico/${numOdS}/cancelar`, dados),
 };

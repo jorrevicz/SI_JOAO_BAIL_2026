@@ -25,6 +25,8 @@ export interface ContaAReceber {
   vlrTotal: string;
   dtBaixa: string | null;
   justificativaCancelamento: string | null;
+  // OS de origem (faturamento da OS); nula na venda avulsa.
+  numOdS: number | null;
   dtCriacao: string;
   dtEdicao: string;
   codUser: number | null;

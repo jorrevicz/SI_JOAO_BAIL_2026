@@ -67,6 +67,12 @@ export default function ContasReceberPage() {
     columnHelper.accessor('serie', { meta: { numerico: true }, header: 'Série' }),
     columnHelper.accessor('numero', { meta: { numerico: true }, header: 'Número' }),
     columnHelper.accessor('parcela', { meta: { numerico: true }, header: 'Parcela' }),
+    // OS de origem (faturamento da OS): a busca pelo número reúne as contas das peças e dos serviços.
+    columnHelper.accessor((conta) => conta.numOdS ?? '—', {
+      id: 'numOdS',
+      meta: { numerico: true },
+      header: 'OS',
+    }),
     columnHelper.accessor('codCliente', {
       meta: { numerico: true },
       header: () => (

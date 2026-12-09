@@ -32,8 +32,12 @@ import { InfoBlock } from '../../components/tabela/style';
 import OrdemServicoForm from './OrdemServicoForm';
 import DiagnosticoModal from './DiagnosticoModal';
 import ExecucaoModal from './ExecucaoModal';
-import ProcedimentoModal from './ProcedimentoModal';
+import VendaConsulta from '../vendas/VendaConsulta';
+import { vendasService, type VendaDetalhe, type VendaId } from '../../services/vendas';
 import OrdemServicoConsulta from './OrdemServicoConsulta';
+import FaturamentoModal from './FaturamentoModal';
+import EntregaModal from './EntregaModal';
+import CancelarOSModal from './CancelarOSModal';
 import { ClienteConsulta } from '../clientes/ClienteConsulta';
 import { classeAlinhamento, classeLinha } from '../../components/tabela/colunas';
 
@@ -65,9 +69,12 @@ export default function OrdensServicoPage() {
   const [dados, setDados] = useState<OrdemServicoListagem[]>([]);
   const [abrindo, setAbrindo] = useState(false);
   const [consultando, setConsultando] = useState<number | null>(null);
-  const [editandoProcedimentos, setEditandoProcedimentos] = useState<OrdemServico | null>(null);
+  const [consultandoVenda, setConsultandoVenda] = useState<VendaDetalhe | null>(null);
   const [diagnosticando, setDiagnosticando] = useState<OrdemServico | null>(null);
   const [executando, setExecutando] = useState<OrdemServico | null>(null);
+  const [faturando, setFaturando] = useState<number | null>(null);
+  const [entregando, setEntregando] = useState<OrdemServico | null>(null);
+  const [cancelando, setCancelando] = useState<OrdemServico | null>(null);
   const [clienteFiltro, setClienteFiltro] = useState<Cliente | null>(null);
   const [consultandoCliente, setConsultandoCliente] = useState(false);
   const [erro, setErro] = useState('');
@@ -95,6 +102,16 @@ export default function OrdensServicoPage() {
     try {
       await ordensServicoService.remover(numOdS);
       carregar();
+    } catch (err) {
+      setErro((err as Error).message);
+    }
+  };
+
+  const consultarVenda = async (chave: VendaId) => {
+    setErro('');
+
+    try {
+      setConsultandoVenda(await vendasService.obter(chave));
     } catch (err) {
       setErro((err as Error).message);
     }
@@ -270,7 +287,8 @@ export default function OrdensServicoPage() {
       id: 'acoes',
       header: 'Ações',
       cell: ({ row }) => (
-        <GrupoBotoes>
+        // Rótulos sem quebra de linha: a linha da tabela não cresce com os botões.
+        <GrupoBotoes style={{ whiteSpace: 'nowrap' }}>
           <Botao
             $variante="secundario"
             onClick={(evento) => {
@@ -278,17 +296,29 @@ export default function OrdensServicoPage() {
               setConsultando(row.original.numOdS);
             }}
           >
-            Consultar
+            Consultar OS
           </Botao>
-          {row.original.isActive && (
+          {/* Notas do faturamento: NF-e das peças e NFS-e dos serviços (venda ativa). */}
+          {row.original.vendaPecas && (
             <Botao
               $variante="secundario"
               onClick={(evento) => {
                 evento.stopPropagation();
-                setEditandoProcedimentos(row.original);
+                void consultarVenda(row.original.vendaPecas!);
               }}
             >
-              Procedimentos
+              Consultar NF-e
+            </Botao>
+          )}
+          {row.original.vendaServicos && (
+            <Botao
+              $variante="secundario"
+              onClick={(evento) => {
+                evento.stopPropagation();
+                void consultarVenda(row.original.vendaServicos!);
+              }}
+            >
+              Consultar NFS-e
             </Botao>
           )}
           {AcaoDiagnostico(row.original) !== null && (
@@ -302,10 +332,12 @@ export default function OrdensServicoPage() {
               {AcaoDiagnostico(row.original)}
             </Botao>
           )}
-          {/* Execução só depois do diagnóstico e enquanto não registrada; depois, só pela consulta. */}
+          {/* Execução só depois do diagnóstico, com o orçamento decidido (sem peça aguardando
+              aprovação) e enquanto não registrada; depois, só pela consulta. */}
           {row.original.isActive &&
             row.original.dtAtendimento !== null &&
-            row.original.dtExecucao === null && (
+            row.original.dtExecucao === null &&
+            row.original.situacao !== 'Aguardando aprovação' && (
               <Botao
                 $variante="secundario"
                 onClick={(evento) => {
@@ -316,7 +348,34 @@ export default function OrdensServicoPage() {
                 Execução
               </Botao>
             )}
-          {row.original.isActive && (
+          {/* Faturamento pelas Vendas: depois da execução, com o orçamento decidido. */}
+          {row.original.isActive &&
+            row.original.dtExecucao !== null &&
+            row.original.situacao === 'Executada' && (
+              <Botao
+                onClick={(evento) => {
+                  evento.stopPropagation();
+                  setFaturando(row.original.numOdS);
+                }}
+              >
+                Faturar
+              </Botao>
+            )}
+          {/* Entrega só com todas as parcelas das vendas da OS recebidas (baixadas). */}
+          {row.original.isActive &&
+            row.original.situacao === 'Faturada' &&
+            row.original.parcelasEmAberto === 0 && (
+              <Botao
+                onClick={(evento) => {
+                  evento.stopPropagation();
+                  setEntregando(row.original);
+                }}
+              >
+                Entregar
+              </Botao>
+            )}
+          {/* Antes da execução a OS é excluída; depois, cancelada (desfaz o faturamento). */}
+          {row.original.isActive && row.original.dtExecucao === null && (
             <Botao
               $variante="perigo"
               onClick={(evento) => {
@@ -327,6 +386,19 @@ export default function OrdensServicoPage() {
               Excluir
             </Botao>
           )}
+          {row.original.isActive &&
+            row.original.dtExecucao !== null &&
+            row.original.situacao !== 'Entregue' && (
+              <Botao
+                $variante="perigo"
+                onClick={(evento) => {
+                  evento.stopPropagation();
+                  setCancelando(row.original);
+                }}
+              >
+                Cancelar
+              </Botao>
+            )}
         </GrupoBotoes>
       ),
     }),
@@ -452,14 +524,12 @@ export default function OrdensServicoPage() {
         <OrdemServicoConsulta numOdS={consultando} onFechar={() => setConsultando(null)} />
       )}
 
-      {editandoProcedimentos !== null && (
-        <ProcedimentoModal
-          os={editandoProcedimentos}
-          onSalvo={() => {
-            setEditandoProcedimentos(null);
-            carregar();
-          }}
-          onCancelar={() => setEditandoProcedimentos(null)}
+      {consultandoVenda !== null && (
+        <VendaConsulta
+          modo="consulta"
+          venda={consultandoVenda}
+          onConcluido={() => setConsultandoVenda(null)}
+          onFechar={() => setConsultandoVenda(null)}
         />
       )}
 
@@ -482,6 +552,36 @@ export default function OrdensServicoPage() {
             carregar();
           }}
           onCancelar={() => setExecutando(null)}
+        />
+      )}
+
+      {faturando !== null && (
+        <FaturamentoModal
+          numOdS={faturando}
+          onFaturado={carregar}
+          onFechar={() => setFaturando(null)}
+        />
+      )}
+
+      {entregando !== null && (
+        <EntregaModal
+          os={entregando}
+          onSalvo={() => {
+            setEntregando(null);
+            carregar();
+          }}
+          onCancelar={() => setEntregando(null)}
+        />
+      )}
+
+      {cancelando !== null && (
+        <CancelarOSModal
+          os={cancelando}
+          onSalvo={() => {
+            setCancelando(null);
+            carregar();
+          }}
+          onCancelar={() => setCancelando(null)}
         />
       )}
 

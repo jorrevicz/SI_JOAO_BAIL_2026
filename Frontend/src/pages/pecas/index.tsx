@@ -70,6 +70,11 @@ export default function PecasPage() {
         <InfoBlock title={info.getValue() ?? undefined}>{info.getValue() ?? '—'}</InfoBlock>
       ),
     }),
+    columnHelper.accessor('codProduto', { meta: { numerico: true }, header: 'Cód. Produto' }),
+    columnHelper.accessor('produto', {
+      header: 'Produto vinculado',
+      cell: (info) => <InfoBlock title={info.getValue()}>{info.getValue()}</InfoBlock>,
+    }),
     columnHelper.accessor('dtCriacao', {
       header: 'Criação',
       cell: (info) => <InfoBlock>{formatarData(info.getValue())}</InfoBlock>,

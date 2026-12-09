@@ -189,6 +189,13 @@ export default function ContaReceberForm({
         <Campo rotulo="Nome do cliente" valor={inicial.cliente} colunas={5.5} />
       </FormSecao>
 
+      {/* Conta gerada pelo faturamento de uma OS (peças ou serviços). */}
+      {inicial.numOdS != null && (
+        <FormSecao>
+          <Campo rotulo="Ordem de serviço" valor={inicial.numOdS} colunas={2} />
+        </FormSecao>
+      )}
+
       <FormSecao>
         <FormCampo label="Data da baixa" colunas={2} htmlFor="dtBaixa" erro={erroDtBaixa}>
           <input

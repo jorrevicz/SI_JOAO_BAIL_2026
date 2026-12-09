@@ -72,6 +72,19 @@ export default function VendasPage() {
       header: 'Cliente',
       cell: (info) => <InfoBlock title={info.getValue() ?? undefined}>{info.getValue()}</InfoBlock>,
     }),
+    columnHelper.accessor(
+      (venda) => (venda.tipo === 'servicos' ? 'Serviços (NFS-e)' : 'Produtos (NF-e)'),
+      {
+        id: 'tipo',
+        header: 'Tipo',
+        cell: (info) => <InfoBlock title={info.getValue()}>{info.getValue()}</InfoBlock>,
+      }
+    ),
+    columnHelper.accessor((venda) => venda.numOdS ?? '—', {
+      id: 'numOdS',
+      meta: { numerico: true },
+      header: 'OS',
+    }),
     columnHelper.accessor('dtEmissao', {
       header: 'Emissão',
       cell: (info) => {
