@@ -194,16 +194,31 @@ As regras de negócio (RN002 dos [Casos de Uso](07-casos-de-uso.md)) determinam 
 
 ## Scripts de seed
 
-`/Backend/src/db/seed.ts` popula o banco de forma **idempotente** (`INSERT ... ON CONFLICT
-DO NOTHING/UPDATE`), respeitando a ordem de dependências:
+`/Backend/src/db/seed.ts` (com `seedCadastros.ts`, `seedCenarios.ts` e `seedHelpers.ts`) popula o
+banco de forma **idempotente** — a chave natural evita duplicar — com dados para testar consulta,
+edição, exclusão, cancelamento e cadastro (`npm run seed`). Ordem de dependências:
 
 ```
 Paises → Estados → Cidades
-Categorias → Produtos → ProdutoCategoria (vínculo produto × categoria)
-Fornecedores → CondicaoDePagamento → Clientes
-Veiculos → Transportadoras
-ProdutoFornecedor (vínculo produto × fornecedor)
+Categorias → Produtos → ProdutoCategoria (N:N)
+FormaDePagamento → CondicaoDePagamento → Parcelas
+Fornecedores → Clientes → Veiculos → Transportadoras → ProdutoFornecedor
+Cargos → Funcionarios → Servicos → Pecas (+ Produto vinculado) → Procedimentos
+Compras → Vendas → OrdemDeServicos (cenários transacionais)
 ```
+
+**Cadastros** trazem variações de propósito: registros com todos os campos opcionais preenchidos e
+só com os obrigatórios, pessoa física × jurídica, ativos × inativos e registros **em uso** (a
+exclusão é bloqueada) × **sem dependentes** (excluíveis). Estoque, custos e preço de venda do
+produto são gravados só na criação — pertencem às movimentações e o seed não os reescreve.
+
+**Cenários** (compras, vendas e OS) passam pelos próprios *services* da aplicação, então estoque,
+custo médio, Contas a Pagar/Receber, NF-e/NFS-e e a situação da OS saem consistentes com as
+regras vigentes. As datas são relativas a hoje (vencidas, a vencer e do dia continuam coerentes).
+Cobrem: compras com juros, frete/seguro/despesas, transportadora, parcelas pagas em dia, com
+atraso (multa) e antecipadas (desconto), vencidas, a vencer e cancelada; vendas equivalentes (com
+e sem saída, entrada + saldo, inadimplência, cancelada); e OS aberta, com diagnóstico, aguardando
+aprovação, executada, faturada (NFS-e), faturada parcialmente, entregue e cancelada.
 
 Dados armazenados sem máscara (CEP, CPF/CNPJ, fone em dígitos puros).
 
